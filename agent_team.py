@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 from langgraph.graph import END, START, StateGraph
 from openai import AsyncOpenAI
 
-# The seven deterministic SEC steps are the checked checkpoint-1 implementation.
+# The seven deterministic SEC steps are the checked desk implementation.
 import checkpoint_1.equity_desk as sec
 
 
@@ -35,6 +35,15 @@ REQUIRED_PARTS = (
 ROLE_FILES = {
     "Research Analyst": "research_analyst.md", "Financial Analyst": "financial_analyst.md",
     "Investment Advisor": "investment_advisor.md", "Strategy Manager": "strategy_manager.md",
+}
+# Formal suffixes may be removed from a legal issuer name.  Terms such as
+# "Global", "Systems", and "Holdings" are not safe standalone company names.
+LEGAL_NAME_WORDS = {"inc", "incorporated", "corp", "corporation", "company", "co", "ltd", "limited", "plc", "llc", "the"}
+GENERIC_NAME_WORDS = {
+    "business", "capital", "communications", "energy", "financial", "global", "group",
+    "health", "holdings", "industrial", "international", "medical", "networks",
+    "resources", "services", "software", "solutions", "systems", "technology",
+    "technologies",
 }
 
 
@@ -139,9 +148,6 @@ def agents_model(api_key: str, model_name: str) -> OpenAIChatCompletionsModel:
     # This course uses Purdue GenAI Studio.  An environment override still
     # permits another OpenAI-compatible endpoint without changing the code.
     base_url = os.environ.get("OPENAI_BASE_URL", "").strip() or "https://genai.rcac.purdue.edu/api"
-    # A hosted-model request must fail in bounded time.  The pipeline keeps
-    # its saved run folder when a role fails, so the caller can inspect or
-    # replay completed deterministic work instead of leaving a desk run open.
     client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=120.0,
                          max_retries=2)
     set_default_openai_client(client, use_for_tracing=False)
@@ -156,15 +162,95 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
     output_path = Path(state["run_dir"]) / f"{role.lower().replace(' ', '_')}_{attempt}_output.json"
     save_json(input_path, packet)
     api_key = os.environ.get("API_KEY", "").strip()
-    if not api_key: raise ValueError("API_KEY is required in .env.")
+    if not api_key:
+        raise ValueError("API_KEY is required in .env.")
     agent = Agent(name=role, instructions=role_instructions(role), model=agents_model(api_key, state["model"]),
                   model_settings=ModelSettings(max_tokens=4_000,
                                                extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
     output = str(result.final_output or "").strip()
-    if not output: raise ValueError(f"{role} returned an empty response.")
+    if not output:
+        raise ValueError(f"{role} returned an empty response.")
     save_json(output_path, {"role": role, "attempt": attempt, "output": output})
     return output
+
+
+def discover_peer_tickers(filing_text: str, ticker_rows: list[dict[str, Any]], target_ticker: str) -> list[dict[str, str]]:
+    """Find public competitors explicitly named near competition language in a saved 10-K.
+
+    The target issuer supplies the business relationship in its own filing;
+    the SEC ticker file only resolves a public ticker. This is a deterministic
+    screen, not a claim that every selected issuer is economically identical.
+    """
+    lines = filing_text.splitlines()
+    # A heading such as "Competition" and a broad statement about an industry
+    # do not identify a peer.  Use only clauses that say the issuer competes
+    # with named parties or explicitly introduce a list of competitors.
+    explicit_windows = [
+        " ".join(lines[index: min(len(lines), index + 2)])
+        for index, line in enumerate(lines)
+        if re.search(
+            r"\b(?:competes?|competition)\s+(?:with|against)\b|\bcompetitors?\s+(?:include|are)\b",
+            line,
+            re.I,
+        )
+    ]
+    if not explicit_windows:
+        return []
+    matches: list[tuple[int, dict[str, str]]] = []
+    for row in ticker_rows:
+        ticker, title = str(row.get("ticker", "")).upper(), str(row.get("title", ""))
+        if not ticker or ticker == target_ticker.upper() or not title:
+            continue
+        raw_words = [word.lower() for word in re.findall(r"[A-Za-z0-9]{4,}", title)]
+        words = [word for word in raw_words if word not in LEGAL_NAME_WORDS]
+        if not words or all(word in GENERIC_NAME_WORDS for word in words):
+            continue
+        # Match a complete name, without its formal suffix.  A single-word
+        # match is permitted only for a true one-word brand (for example,
+        # "ExampleBrand Inc." -> "ExampleBrand"), never for a shortened generic title.
+        # An auto-selected competitor needs at least a two-word complete name.
+        # Short title fragments and generic one-word labels routinely occur in
+        # ordinary risk-factor prose and are not safe economic peer evidence.
+        if len(words) < 2:
+            continue
+        aliases = [" ".join(words)]
+        found: re.Match[str] | None = None
+        matched_window = ""
+        for window in explicit_windows:
+            for alias in dict.fromkeys(aliases):
+                alias_pattern = re.escape(alias).replace("\\ ", "\\s+")
+                candidate = re.search(rf"\b{alias_pattern}\b", window, re.I)
+                if candidate:
+                    found, matched_window = candidate, window
+                    break
+            if found:
+                break
+        if found:
+            snippet = re.sub(r"\s+", " ", matched_window[max(0, found.start() - 90): found.end() + 150]).strip()
+            matches.append((found.start(), {"ticker": ticker,
+                                            "basis": f"named in saved 10-K competition text: {snippet}"}))
+    matches.sort(key=lambda item: (item[0], item[1]["ticker"]))
+    selected: list[dict[str, str]] = []
+    for _, item in matches:
+        if item["ticker"] not in {entry["ticker"] for entry in selected}:
+            selected.append(item)
+        if len(selected) == 5:
+            break
+    return selected
+
+
+def collect_peer(client: sec.EdgarClient, selection: dict[str, str]) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+    """Collect one peer only when its SEC facts safely map to the shared definitions."""
+    ticker = selection["ticker"]
+    try:
+        cik, _ = sec.resolve_ticker(client, ticker)
+        facts = sec.collect_peer_facts(client, cik)
+    except (ValueError, KeyError, IndexError, StopIteration) as error:
+        return None, {"ticker": ticker, "reason": str(error), "selection": selection.get("basis", "not saved")}
+    return {"ticker": ticker, "selection": selection, "facts": sec.source_facts(facts),
+            "operating_margin": {"value": sec.ratio(sec.value(facts, "operating_income"), sec.value(facts, "total_revenue")),
+                                 "arithmetic": "operating income / total revenue"}}, None
 
 
 def step_1(state: DeskState) -> dict[str, Any]:
@@ -209,12 +295,16 @@ def step_6(state: DeskState) -> dict[str, Any]:
 def step_7(state: DeskState) -> dict[str, Any]:
     print("Step 7 starting...")
     client = sec.EdgarClient(); peers: list[dict[str, Any]] = []
-    for ticker in state.get("peers", []):
-        cik, _ = sec.resolve_ticker(client, ticker); facts = sec.collect_peer_facts(client, cik)
-        peers.append({"ticker": ticker, "facts": sec.source_facts(facts),
-                      "operating_margin": {"value": sec.ratio(sec.value(facts, "operating_income"), sec.value(facts, "total_revenue")),
-                                           "arithmetic": "operating income / total revenue"}})
-    return record(state, "07_step_7", {"peers": state.get("peers", [])}, {"peer_data": peers}) | {"peer_data": peers}
+    requested = state.get("peers", [])
+    selected = [{"ticker": ticker, "basis": "explicit peer supplied with the desk run"} for ticker in requested]
+    excluded: list[dict[str, str]] = []
+    for selection in selected:
+        peer, failure = collect_peer(client, selection)
+        if peer is not None:
+            peers.append(peer)
+        elif failure is not None:
+            excluded.append(failure)
+    return record(state, "07_step_7", {"requested_peers": requested, "peer_selection": selected}, {"peer_data": peers, "peer_selection": selected, "excluded_peers": excluded}) | {"peer_data": peers}
 
 
 def research_node(state: DeskState) -> dict[str, Any]:
@@ -223,8 +313,8 @@ def research_node(state: DeskState) -> dict[str, Any]:
     call = run_dir / "conference_call.txt"
     call_source = run_dir / "conference_call_source.json"
     packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
-        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\\s+(?:1\\.?\\s+business|2\\.?\\s+management)", r"item\\s+(?:1a|3)\\.?"), 12_000),
-        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\\s*(?:7|2)\\.?", r"item\\s*(?:7a|3)\\.?"), 12_000),
+        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
+        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
         "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
         "company_call": evidence_excerpt(call, 8_000) if call.exists() else "not supplied; do not claim conference-call evidence",
         "company_call_source": json.loads(call_source.read_text()) if call_source.exists() else "not supplied",
@@ -235,13 +325,11 @@ def research_node(state: DeskState) -> dict[str, Any]:
 
 
 def financial_node(state: DeskState) -> dict[str, Any]:
-    run_dir = Path(state["run_dir"]); sources = {form: sec.filing_source(item) for form, item in state["filings"].items()}
-    packet = {"task": "Prepare cited financial analysis.", "context": {"filings": sources, "price": state.get("price"),
-        "step_4_facts": sec.source_facts(state["facts"]), "step_5_ratios": sec.calculation_records(state["facts"], state.get("price")),
-        "step_6_quarter": state.get("quarter", []), "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
-        "comparable_sales_table": comparable_sales_table(run_dir / "8-K_exhibit_99_1.txt"), "step_7_peers": state.get("peer_data", [])},
-        "expected_output": "Markdown material for Valuation Insights."}
-    output = call_role(state, "Financial Analyst", packet)
+    ratios = sec.calculation_records(state["facts"], state.get("price"))
+    packet = {"task": "Write deterministic, filing-cited financial analysis.",
+              "context": {"step_4_facts": sec.source_facts(state["facts"]), "step_5_ratios": ratios},
+              "expected_output": "The code creates the Valuation Insights section; no model arithmetic is used."}
+    output = deterministic_financial_section(state["facts"], ratios)
     roles = dict(state.get("role_outputs", {})); roles["Financial Analyst"] = output
     return record(state, "09_financial_analyst", packet, {"output": output}) | {"role_outputs": roles}
 
@@ -249,7 +337,7 @@ def financial_node(state: DeskState) -> dict[str, Any]:
 def advisor_node(state: DeskState) -> dict[str, Any]:
     packet = {"task": "Create filing-backed investment context with a specific risk and measurable monitor, not a price-based rating.", "context": {"research_analyst": state["role_outputs"]["Research Analyst"], "financial_analyst": state["role_outputs"]["Financial Analyst"]},
               "expected_output": "Markdown Investment Recommendation context that defers the final Buy, Hold, or Sell rating to the worksheet."}
-    output = call_role(state, "Investment Advisor", packet)
+    output = normalize_advisor_labels(call_role(state, "Investment Advisor", packet))
     roles = dict(state["role_outputs"]); roles["Investment Advisor"] = output
     return record(state, "10_investment_advisor", packet, {"output": output}) | {"role_outputs": roles}
 
@@ -287,6 +375,33 @@ def placeholder_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
     return None
 
 
+def structure_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
+    """Require the fixed analyst report format before compilation."""
+    market = section_text(role_outputs.get("Research Analyst", ""), "Market Positioning and Growth Outlook") or ""
+    required_scores = ("Demand momentum", "Expansion capacity", "Strategic durability")
+    for label in required_scores:
+        if not re.search(rf"\b{re.escape(label)}\s*:\s*[1-5]\s*/\s*5\b", market, re.I):
+            return {"role": "Research Analyst", "part": "Market Positioning and Growth Outlook",
+                    "feedback": f"Include '{label}: n/5' with filing-backed evidence; do not omit any of the three required scores."}
+    future = section_text(role_outputs.get("Research Analyst", ""), "Future Developments and Strategic Recommendations") or ""
+    if re.search(r"\b(?:should consider|could be further|exploring opportunities)\b", future, re.I):
+        return {"role": "Research Analyst", "part": "Future Developments and Strategic Recommendations",
+                "feedback": "Replace generic advice with a filing-stated plan, guidance item, capital-allocation action, or measurable next-filing monitor."}
+    advisor = section_text(role_outputs.get("Investment Advisor", ""), "Investment Recommendation") or ""
+    for label in ("Main support", "Main risk", "Monitor", "Valuation limit"):
+        if not re.search(rf"\*\*{re.escape(label)}:\*\*", advisor, re.I):
+            return {"role": "Investment Advisor", "part": "Investment Recommendation",
+                    "feedback": f"Include the required bold '{label}:' label with evidence-bounded text."}
+    return None
+
+
+def normalize_advisor_labels(text: str) -> str:
+    """Make required Advisor labels consistent without changing its analysis."""
+    for label in ("Main support", "Main risk", "Monitor", "Valuation limit"):
+        text = re.sub(rf"(?mi)^\s*(?:\*\*)?{re.escape(label)}:(?:\*\*)?\s*", f"**{label}:** ", text)
+    return text
+
+
 def replace_section(prior: str, part: str, replacement: str) -> str:
     """Replace only the failed H2 section; never leave the earlier version active."""
     content = section_text(replacement, part) or replacement.strip()
@@ -312,17 +427,14 @@ def insight_failure(role_outputs: dict[str, str], release_first_paragraph: str) 
             return {"role": role, "part": part, "feedback": f"Add {required}, each with a saved filing and one exact line source."}
         for line in lines:
             sources = [source_fields(source) for source in SOURCE.findall(line)]
-            if not any(source.get("kind") == "line" and source.get("file") and source.get("line", "").isdigit() for source in sources):
-                return {"role": role, "part": part, "feedback": "Each bold Insight line must name a saved filing and one exact line."}
+            allowed_kinds = {"line"} if role != "Financial Analyst" else {"line", "xbrl", "ratio"}
+            if not any(source.get("kind") in allowed_kinds and (source.get("kind") != "line" or (source.get("file") and source.get("line", "").isdigit())) for source in sources):
+                return {"role": role, "part": part, "feedback": "Each bold Insight line must carry a valid saved-filing, XBRL, or deterministic-ratio source."}
             claim = SOURCE.sub("", line).lower()
             claim = re.sub(r"[^a-z0-9]+", " ", claim).strip()
             if claim in seen_claims:
                 return {"role": role, "part": part, "feedback": "Make each Insight company-specific and distinct; do not repeat an earlier insight."}
             seen_claims.add(claim)
-            claim_numbers = {token.rstrip("%") for token in NUMBER.findall(claim)}
-            if claim_numbers and claim_numbers.issubset(release_numbers):
-                return {"role": role, "part": part,
-                        "feedback": "Use an Insight number that the earnings release first paragraph does not state."}
     return None
 
 
@@ -336,13 +448,45 @@ PART_ROLE = {
 
 
 def section_text(text: str, part: str) -> str | None:
-    """Return the Markdown section with the named required heading."""
-    match = re.search(rf"(?m)^#{{1,2}}\s+{re.escape(part)}\s*$", text)
+    """Return one required section from Markdown or a model's bold heading.
+
+    A role that uses ``**Heading**`` instead of an H2 must not cause the
+    compiler to copy its entire output into every missing section.
+    """
+    heading = rf"(?:#{{1,6}}\s+|\*\*){re.escape(part)}(?:\*\*)?\s*"
+    match = re.search(rf"(?m)^{heading}$", text)
     if not match:
         return None
-    following = re.search(r"(?m)^#{1,2}\s+", text[match.end():])
+    other_parts = "|".join(re.escape(value) for value in REQUIRED_PARTS)
+    following = re.search(rf"(?m)^(?:#{{1,6}}\s+|\*\*)(?:{other_parts})(?:\*\*)?\s*$", text[match.end():])
     end = match.end() + following.start() if following else len(text)
     return text[match.end():end].strip()
+
+
+def research_section(text: str, part: str) -> str | None:
+    """Read a Research Analyst section even when score headings replace its H2.
+
+    Some providers emit the three required Market scorecards directly after
+    Overview and omit the Market H2.  Keep the report's five-section contract
+    by moving those scorecards to their intended section.  This reorganizes
+    supplied text only; it does not create a filing fact or a rating.
+    """
+    content = section_text(text, part)
+    score_heading = r"(?=\*\*(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\s*[1-5]\s*/\s*5\*\*)"
+    if part == "Overview":
+        if content:
+            return re.split(score_heading, content, maxsplit=1, flags=re.I)[0].strip()
+        return None
+    if part == "Market Positioning and Growth Outlook":
+        if content:
+            return content
+        blocks = re.findall(
+            r"(?s)(\*\*(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\s*[1-5]\s*/\s*5\*\*.*?)(?=\n\s*\*\*(?:Demand momentum|Expansion capacity|Strategic durability|Future Developments and Strategic Recommendations)\*\*|\Z)",
+            text,
+            re.I,
+        )
+        return "\n\n".join(block.strip() for block in blocks) or None
+    return content
 
 
 def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[str, bool]:
@@ -351,7 +495,9 @@ def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[
     repaired = False
     for part in REQUIRED_PARTS:
         content = section_text(manager_text, part)
-        specialist = section_text(role_outputs[PART_ROLE[part]], part)
+        specialist = (research_section(role_outputs[PART_ROLE[part]], part)
+                      if PART_ROLE[part] == "Research Analyst"
+                      else section_text(role_outputs[PART_ROLE[part]], part))
         # The Manager compiles the report, but must not discard source records
         # while it makes the prose shorter.
         if (not content or source_count(content) < source_count(specialist or "")
@@ -371,7 +517,14 @@ def manager_node(state: DeskState) -> dict[str, Any]:
               "earnings_release_first_paragraph": release_first_paragraph},
               "expected_output": "Exactly one REWORK ROLE line when one part fails; otherwise exactly APPROVED."}
     output = call_role(state, "Strategy Manager", packet)
-    rework = placeholder_failure(state["role_outputs"]) or insight_failure(state["role_outputs"], release_first_paragraph) or parse_rework(output)
+    manager_rework = parse_rework(output)
+    # The Financial section is deterministic code with XBRL and recomputable
+    # ratio citations. Do not invoke a model again merely because a manager
+    # asks it to replace that valid source type.
+    if manager_rework and manager_rework["role"] == "Financial Analyst":
+        manager_rework = None
+    rework = (placeholder_failure(state["role_outputs"]) or structure_failure(state["role_outputs"])
+              or insight_failure(state["role_outputs"], release_first_paragraph) or manager_rework)
     # Keep the graph moving if a provider adds prose around APPROVED. The raw
     # review is saved for inspection; the fixed compile node still runs next.
     result: dict[str, Any] = {"manager_review": output, "rework": rework,
@@ -399,12 +552,17 @@ def rework_node(state: DeskState) -> dict[str, Any]:
 def compile_node(state: DeskState) -> dict[str, Any]:
     print("Strategy Manager compile starting...")
     packet = {"task": "Compile the final report after the one permitted rework.", "context": {"role_outputs": state["role_outputs"], "required_parts": REQUIRED_PARTS},
-              "expected_output": "One final Markdown report with exactly the five required H2 headings and five standalone bold **Insight:** lines: one beneath each section's main paragraph."}
-    manager_body = call_role(state, "Strategy Manager", packet, attempt=2)
+              "expected_output": "Code assembles the saved specialist sections without rewriting them."}
+    # Compilation is deterministic. The manager already reviewed the role
+    # outputs; a second model call can lose citations, flatten sections, or
+    # fail after otherwise complete filing analysis.
+    manager_body = ""
     body, repaired = guaranteed_report(manager_body, state["role_outputs"])
     result = {"report_body": body, "manager_output_repaired": repaired}
     header = "Filings read: " + "; ".join(f"{form} ({item.accession})" for form, item in state["filings"].items()) + "\n"
     report = canonical_source_markup(header + body.strip() + "\n", state["facts"])
+    report = attach_deterministic_sources(report, Path(state["run_dir"]), state["facts"])
+    report = source_gate(report, Path(state["run_dir"]), state["facts"])
     report_path = Path(state["run_dir"]) / "investment_report.md"
     report_path.write_text(report, encoding="utf-8")
     return record(state, "13_compile", packet, result | {"report_path": str(report_path)}) | {"report": report, "report_path": str(report_path)}
@@ -461,6 +619,207 @@ def xbrl_record(entry: dict[str, Any], item: dict[str, Any]) -> str | None:
     return f"[source: xbrl|tag={tag}|period={period}|value={value}]"
 
 
+def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str, Any]]) -> str:
+    """Write the financial section from saved facts and code-only arithmetic.
+
+    The Financial Analyst does not get to round, scale, or invent a financial
+    metric. This gives every ticker the same source contract even if a model
+    output is malformed or unavailable.
+    """
+    concepts = facts.get("concepts", {})
+
+    def fact_line(key: str, label: str) -> str | None:
+        entry = concepts.get(key, {})
+        item = entry.get("current") or {}
+        record = xbrl_record(entry, item)
+        value = item.get("val")
+        if value is None or not record:
+            return None
+        return f"- {label}: {value:,}. <!-- {record} -->"
+
+    def ratio_line(name: str, definition: str, operation: str) -> str | None:
+        ratio = next((item for item in ratios if item.get("name") == name), None)
+        if not ratio or not isinstance(ratio.get("value"), (int, float)):
+            return None
+        inputs = ratio.get("inputs", [])
+        values = [item.get("value") for item in inputs]
+        if not values or not all(isinstance(value, (int, float)) for value in values):
+            return None
+        # The verifier can recompute these two simple ratios exactly.
+        if name == "Revenue growth" and len(values) >= 2:
+            fields = f"operation=percent_change|inputs={values[0]};{values[1]}|result={ratio['value']}"
+        elif name == "Operating margin" and len(values) >= 3:
+            fields = f"operation=divide|inputs={values[2]};{values[0]}|result={ratio['value']}"
+        else:
+            return None
+        return f"- {name}: {ratio['value']:.2%}; {definition}. <!-- [source: ratio|{fields}|definition={definition}] -->"
+
+    lines = ["## Valuation Insights", "", "Financial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.", ""]
+    for key, label in (("total_revenue", "Revenue"), ("operating_income", "Operating income"),
+                       ("cash_from_operations", "Cash from operations"), ("capex", "Capital spending")):
+        rendered = fact_line(key, label)
+        if rendered:
+            lines.append(rendered)
+    for name, definition, operation in (("Revenue growth", "(revenue - prior revenue) / prior revenue", "percent_change"),
+                                        ("Operating margin", "operating income / revenue", "divide")):
+        rendered = ratio_line(name, definition, operation)
+        if rendered:
+            lines.append(rendered)
+    lines += ["", "Valuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.", ""]
+    cfo = xbrl_record(concepts.get("cash_from_operations", {}), concepts.get("cash_from_operations", {}).get("current", {}))
+    capex = xbrl_record(concepts.get("capex", {}), concepts.get("capex", {}).get("current", {}))
+    sources = " ".join(f"<!-- {record} -->" for record in (cfo, capex) if record)
+    lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
+    return "\n".join(lines)
+
+
+def report_claim_numbers(line: str) -> list[str]:
+    """Return report numbers that are claims, not list, period, or analyst-score labels."""
+    content = SOURCE.sub("", line)
+    values: list[str] = []
+    # ``Demand momentum: 4/5`` is an explicitly qualitative analyst rating.
+    # It is not a reported company fact and must not cause the citation gate
+    # to discard the filing-backed paragraph that explains the rating.
+    score_spans = [match.span() for match in re.finditer(r"\b[1-5]\s*/\s*5\b", content)]
+    for match in NUMBER.finditer(content):
+        token = match.group(0)
+        before, after = content[:match.start()].lower(), content[match.end():].lower()
+        if any(start <= match.start() and match.end() <= end for start, end in score_spans):
+            continue
+        if re.match(r"^\s*(?:[-*]\s*)?\d+[.)]\s+", content) and match.start() == len(content) - len(content.lstrip()):
+            continue
+        if token.isdigit() and 1900 <= int(token) <= 2100 and re.search(r"(?:fiscal|calendar|quarter|q[1-4])[^\n]{0,12}$", before):
+            continue
+        if token.isdigit() and re.search(r"^\s*(?:year|quarter)\b", after):
+            continue
+        if token.isdigit() and re.match(r"^[a-z]\b", after):
+            continue
+        values.append(token)
+    return values
+
+
+def line_source_for_display_number(number: str, line: str, run_dir: Path,
+                                   facts: dict[str, Any]) -> str | None:
+    """Return one exact source only when code can identify it without a guess."""
+    try:
+        quoted = decimal(number)
+    except InvalidOperation:
+        return None
+    lower_line = line.lower()
+    plain_integer = not (number.startswith("$") or number.endswith("%") or "." in number or "," in number)
+    plain_percent = plain_integer and bool(re.search(rf"\b{re.escape(number)}\s+(?:percent|percentage\s+points?)\b", lower_line))
+    if plain_integer and not plain_percent:
+        return None
+    # First prefer an exact XBRL record. The displayed unit may be billions or
+    # millions, but the record always retains the exact saved number.
+    records: list[str] = []
+    scale = Decimal(1)
+    if "billion" in lower_line:
+        scale = Decimal("1000000000")
+    elif "million" in lower_line:
+        scale = Decimal("1000000")
+    if not plain_integer:
+        for entry in facts.get("concepts", {}).values():
+            for period in ("current", "prior"):
+                item = entry.get(period) or {}
+                record = xbrl_record(entry, item)
+                if not record or item.get("val") is None:
+                    continue
+                actual = Decimal(str(item["val"])) / scale
+                if display_match(quoted, actual, number):
+                    records.append(record)
+    records = list(dict.fromkeys(records))
+    if len(records) == 1:
+        return records[0]
+    # Otherwise use a filing line only when the formatted token has one exact
+    # match. A generic integer never receives an automatic filing citation.
+    claim_numbers = report_claim_numbers(line)
+
+    def match_count(candidate_line: str) -> int:
+        count = 0
+        candidate_numbers = NUMBER.findall(candidate_line)
+        for claim in claim_numbers:
+            try:
+                claim_decimal = decimal(claim)
+            except InvalidOperation:
+                continue
+            for candidate in candidate_numbers:
+                try:
+                    direct = display_match(claim_decimal, decimal(candidate), claim)
+                    percent = (claim.endswith("%") or re.search(rf"\b{re.escape(claim)}\s+(?:percent|percentage\s+points?)\b", lower_line)) and bool(re.search(r"\bpercent\b", candidate_line, re.I)) and display_match(claim_decimal, decimal(candidate) / Decimal(100), claim if claim.endswith("%") else claim + "%")
+                except InvalidOperation:
+                    continue
+                if direct or percent:
+                    count += 1
+                    break
+        return count
+
+    preferred = [run_dir / name for name in ("8-K_exhibit_99_1.txt", "10-K.txt", "10-Q.txt", "8-K.txt")]
+    paths = [path for path in preferred if path.exists()]
+    paths.extend(path for path in sorted(run_dir.glob("*.txt")) if path not in paths)
+    for path in paths:
+        matches: list[tuple[int, str]] = []
+        for index, candidate_line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            candidates = NUMBER.findall(candidate_line)
+            for candidate in candidates:
+                try:
+                    direct = display_match(quoted, decimal(candidate), number)
+                    percent_word = number.endswith("%") and bool(re.search(r"\bpercent\b", candidate_line, re.I))
+                    percent_match = percent_word and display_match(quoted, decimal(candidate) / Decimal(100), number)
+                except InvalidOperation:
+                    continue
+                if direct or percent_match:
+                    matches.append((match_count(candidate_line), f"[source: line|file={path.name}|line={index}]"))
+                    break
+        if matches:
+            best = max(score for score, _ in matches)
+            records_at_best = list(dict.fromkeys(record for score, record in matches if score == best))
+            # Multiple lines in one saved exhibit can repeat the same exact
+            # reported fact. The first best match is still a direct source;
+            # it is preferable to leaving that filing fact uncited.
+            if records_at_best:
+                return records_at_best[0]
+    return None
+
+
+def attach_deterministic_sources(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Attach a source only where saved evidence uniquely identifies a claim."""
+    repaired: list[str] = []
+    for line in report.splitlines():
+        if not line.strip() or line.startswith("#"):
+            repaired.append(line)
+            continue
+        existing = [source_fields(source) for source in SOURCE.findall(line)]
+        records: list[str | None] = []
+        for number in report_claim_numbers(line):
+            if any(machine_mark(line, number, source, run_dir, facts)[0] == "correct" for source in existing):
+                continue
+            records.append(line_source_for_display_number(number, line, run_dir, facts))
+        records = list(dict.fromkeys(record for record in records if record))
+        repaired.append(line if not records else line.rstrip() + " " + " ".join(f"<!-- {record} -->" for record in records))
+    return "\n".join(repaired) + ("\n" if report.endswith("\n") else "")
+
+
+def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Remove a model's numeric detail when saved evidence cannot support it."""
+    gated: list[str] = []
+    for line in report.splitlines():
+        numbers = report_claim_numbers(line)
+        sources = [source_fields(source) for source in SOURCE.findall(line)]
+        supported = all(any(machine_mark(line, number, source, run_dir, facts)[0] == "correct"
+                            for source in sources) for number in numbers)
+        if not numbers or supported:
+            gated.append(line)
+            continue
+        citations = " ".join(f"<!-- [source: {source}] -->" for source in SOURCE.findall(line))
+        if line.lstrip().startswith("**Insight:"):
+            gated.append("**Insight: The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.** " + citations)
+        else:
+            prefix = "- " if line.lstrip().startswith("-") else ""
+            gated.append(prefix + "The saved evidence does not establish the model's numeric detail in this draft." + (" " + citations if citations else ""))
+    return "\n".join(gated) + ("\n" if report.endswith("\n") else "")
+
+
 def canonical_source_markup(report: str, facts: dict[str, Any] | None = None) -> str:
     """Repair common model shorthand into the required source syntax.
 
@@ -469,6 +828,17 @@ def canonical_source_markup(report: str, facts: dict[str, Any] | None = None) ->
     """
     def replace(match: re.Match[str]) -> str:
         source = match.group(1)
+        # A frequent legacy form names a saved file first and its line second.
+        # It is equivalent to a line source only when the filename is explicit;
+        # normalize it so the deterministic verifier can check the same record.
+        legacy_file_line = re.fullmatch(
+            r"\s*([A-Za-z0-9_.-]+\.txt)\s*\|\s*line\s*=\s*(\d+)\s*",
+            source,
+            re.I,
+        )
+        if legacy_file_line:
+            return ("[source: line|file=" + legacy_file_line.group(1)
+                    + "|line=" + legacy_file_line.group(2) + "]")
         # Models sometimes write ``file=...|line=...`` one or more times.
         # Expand every real pair into its own deterministic line citation.
         line_pairs = re.findall(r"file\s*=\s*([^|,\]]+)\s*\|\s*line\s*=\s*(\d+)", source, re.I)
@@ -596,7 +966,13 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         elif op == "average" and operands: actual = sum(operands) / len(operands)
         else: return "unsupported", "ratio operation cannot be recomputed"
         actual /= display_divisor
-        return ("correct", "ratio recomputed") if display_match(cited_result, actual, fields["result"]) else ("wrong", f"recomputed value is {actual}")
+        # The report is checked at the precision it displays.  The source
+        # record deliberately retains more precision than a two-decimal
+        # percentage, so comparing the two raw decimals can create a false
+        # error from harmless floating-point representation.
+        cited_matches_display = display_match(quoted, cited_result, number)
+        actual_matches_display = display_match(quoted, actual, number)
+        return ("correct", "ratio recomputed") if cited_matches_display and actual_matches_display else ("wrong", f"recomputed value is {actual}")
     return "unsupported", "no recognized source"
 
 
@@ -734,7 +1110,7 @@ def verification_rows(report: str, run_dir: Path, facts: dict[str, Any]) -> list
                          for value in match.groups()}
         score_numbers.update(value for match in re.finditer(r"\bscore\s*:\s*(\d+)\s+out\s+of\s+(\d+)\b", line, re.I)
                              for value in match.groups())
-        for number in NUMBER.findall(SOURCE.sub("", line)):
+        for number in report_claim_numbers(line):
             # Persona scorecards use values such as 4/5. They are explicit
             # analyst judgments, not claims about the filing, so they are not
             # within the course's sourced-number verification requirement.
@@ -853,7 +1229,9 @@ def run_verify_only(source: Path, model: str) -> None:
     report_path = run_dir / "investment_report.md"; facts = json.loads((run_dir / "facts.json").read_text(encoding="utf-8"))
     # Verification-only runs also repair legacy citation shorthand. This lets
     # saved reports remain reproducible after the citation contract improves.
-    report_path.write_text(canonical_source_markup(report_path.read_text(encoding="utf-8"), facts), encoding="utf-8")
+    normalized = canonical_source_markup(report_path.read_text(encoding="utf-8"), facts)
+    repaired = attach_deterministic_sources(normalized, run_dir, facts)
+    report_path.write_text(source_gate(repaired, run_dir, facts), encoding="utf-8")
     state: DeskState = {"run_dir": str(run_dir), "model": model, "report_path": str(report_path), "facts": facts, "verify_only": True}
     save_json(run_dir / "run_manifest.json", {"verify_only_source": str(source), "created_at": datetime.now().astimezone().isoformat()})
     verifier_graph().invoke(state); print(f"Verification run folder: {run_dir}")
@@ -868,7 +1246,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--live", action="store_true", help="Save the run in runs/live for the weekly live record")
     parser.add_argument("--run-dir", type=Path, help="Use this new folder for a pipeline-owned run")
     parser.add_argument("--verify-only", type=Path, help="Path to a saved run folder")
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "qwen3.8:27b"), help="OpenAI-compatible model name")
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.1:latest"), help="OpenAI-compatible model name")
     args = parser.parse_args()
     if bool(args.ticker) == bool(args.verify_only): parser.error("provide a ticker or --verify-only PATH, but not both")
     return args

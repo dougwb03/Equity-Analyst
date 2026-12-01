@@ -43,6 +43,45 @@ class FilingSelectionTests(unittest.TestCase):
         self.assertEqual(selected, row)
         self.assertIn("Consolidated total revenue", definition)
 
+    def test_net_revenue_is_a_consolidated_revenue_line(self):
+        row = {
+            "label": "Net revenue",
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "val": 100.0,
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "instant": False,
+        }
+        selected, definition = sec.select_total_revenue_row([row], "2026-01-31")
+        self.assertEqual(selected, row)
+        self.assertIn("Net revenue", definition)
+
+    def test_revenue_net_label_is_a_consolidated_revenue_line(self):
+        row = {
+            "label": "Revenue, net",
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "val": 100.0,
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "instant": False,
+        }
+        selected, definition = sec.select_total_revenue_row([row], "2026-01-31")
+        self.assertEqual(selected, row)
+        self.assertIn("Revenue, net", definition)
+
+    def test_unmapped_annual_revenue_becomes_unavailable_instead_of_stopping_the_run(self):
+        annual = sec.Filing("10-K", "0000000000-00-000001", "2026-02-01", "annual.htm", "2026-01-31")
+
+        class AnnualClient:
+            def get_json(self, _url):
+                return {"facts": {}}
+
+        with patch.object(sec, "submissions", return_value=[annual]), \
+             patch.object(sec, "filing_statement_rows", return_value=[]):
+            facts = sec.collect_facts(AnnualClient(), "0000000001")
+        self.assertIsNone(facts["concepts"]["total_revenue"]["current"])
+        self.assertIn("could not map", facts["concepts"]["total_revenue"]["unavailable_note"].lower())
+
     def test_non_earnings_exhibit_has_no_quarterly_evidence_instead_of_a_guess(self):
         with tempfile.NamedTemporaryFile(suffix=".html") as handle:
             handle.write(b"<html><body>Other event only.</body></html>")

@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Compare one issuer's trailing P/E and operating quality with selected peers.
+
+Peer companies come from an explicit desk input or from companies named in the
+target's saved 10-K competition discussion.  This module never treats a lower
+multiple alone as proof of undervaluation.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+READER = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_data_reader.py"
+
+
+def automatic_peer_packet(run_dir: Path, packet: dict[str, Any]) -> dict[str, Any]:
+    """Collect filing-named peers after, never during, the core team report.
+
+    The peer feature is optional. A failed lookup returns an empty peer packet
+    and cannot alter the already-saved agent-team report.
+    """
+    if packet.get("peer_data") or packet.get("peer_selection"):
+        return packet
+    try:
+        from dotenv import load_dotenv
+        import checkpoint_1.equity_desk as sec
+        from agent_team import collect_peer, discover_peer_tickers
+
+        load_dotenv(ROOT / ".env")
+        manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+        client = sec.EdgarClient()
+        ticker_rows = list(client.get_json("https://www.sec.gov/files/company_tickers.json").values())
+        filing_text = (run_dir / "10-K.txt").read_text(encoding="utf-8", errors="replace")
+        selected = discover_peer_tickers(filing_text, ticker_rows, manifest["ticker"])
+        peers, excluded = [], []
+        for selection in selected:
+            peer, failure = collect_peer(client, selection)
+            if peer is not None:
+                peers.append(peer)
+            elif failure is not None:
+                excluded.append(failure)
+        return {"peer_data": peers, "peer_selection": selected, "excluded_peers": excluded}
+    except Exception as error:
+        return {"peer_data": [], "peer_selection": [], "excluded_peers": [],
+                "feature_limit": f"automatic peer lookup unavailable: {type(error).__name__}"}
+
+
+def fact_value(facts: list[dict[str, Any]], key: str, period: str = "current") -> float | None:
+    item = next((entry for entry in facts if entry.get("key") == key and entry.get("period") == period), None)
+    value = item.get("value") if item else None
+    return float(value) if isinstance(value, (int, float)) else None
+
+
+def measures(facts: list[dict[str, Any]], price: float | None) -> dict[str, float | None]:
+    revenue, prior_revenue = fact_value(facts, "total_revenue"), fact_value(facts, "total_revenue", "prior")
+    operating_income, eps = fact_value(facts, "operating_income"), fact_value(facts, "diluted_eps")
+    return {
+        "p_e": price / eps if price is not None and eps not in (None, 0) and eps > 0 else None,
+        "revenue_growth": (revenue - prior_revenue) / prior_revenue if revenue is not None and prior_revenue not in (None, 0) else None,
+        "operating_margin": operating_income / revenue if operating_income is not None and revenue not in (None, 0) else None,
+        "eps": eps,
+        "fiscal_year_end": next((entry.get("end") for entry in facts if entry.get("key") == "diluted_eps" and entry.get("period") == "current"), None),
+        "filing": next((entry.get("filing") for entry in facts if entry.get("key") == "diluted_eps" and entry.get("period") == "current"), None),
+    }
+
+
+def median(values: list[float | None]) -> float | None:
+    usable = [value for value in values if value is not None]
+    return statistics.median(usable) if usable else None
+
+
+def classify_relative_value(target_pe: float | None, peer_pes: list[float | None],
+                            target_growth: float | None, peer_growth: list[float | None],
+                            target_margin: float | None, peer_margins: list[float | None]) -> dict[str, str | float | None]:
+    """Apply a stated quality-adjusted P/E rule; no missing input is estimated."""
+    median_pe, median_growth, median_margin = median(peer_pes), median(peer_growth), median(peer_margins)
+    if target_pe is None or median_pe is None:
+        return {"classification": "not established", "reason": "target or peer trailing P/E is not available", "peer_median_p_e": median_pe}
+    growth_support = target_growth is not None and median_growth is not None and target_growth >= median_growth
+    margin_support = target_margin is not None and median_margin is not None and target_margin >= median_margin
+    weaker_growth = target_growth is not None and median_growth is not None and target_growth <= median_growth
+    weaker_margin = target_margin is not None and median_margin is not None and target_margin <= median_margin
+    if target_pe < median_pe and growth_support and margin_support:
+        classification = "potentially undervalued versus the selected peer set"
+        reason = "trailing P/E is below the peer median while both reported revenue growth and operating margin meet or exceed their peer medians"
+    elif target_pe > median_pe and weaker_growth and weaker_margin:
+        classification = "potentially overvalued versus the selected peer set"
+        reason = "trailing P/E is above the peer median while both reported revenue growth and operating margin are at or below their peer medians"
+    elif target_pe < median_pe:
+        classification = "trades at a peer P/E discount; undervaluation is not established"
+        reason = "the lower P/E is not supported by both reported growth and margin versus the peer medians"
+    elif target_pe > median_pe:
+        classification = "trades at a peer P/E premium; overvaluation is not established"
+        reason = "the higher P/E may reflect reported growth or margin differences, so the premium alone is not a conclusion"
+    else:
+        classification = "near the selected peer median P/E"
+        reason = "the target trailing P/E equals the selected peer median"
+    return {"classification": classification, "reason": reason, "peer_median_p_e": median_pe,
+            "peer_median_growth": median_growth, "peer_median_margin": median_margin}
+
+
+def reader_output(run_dir: Path, ticker: str, accepted: str) -> dict[str, Any]:
+    output = run_dir / f"peer_market_data_{ticker}.json"
+    command = [sys.executable, str(READER), "--symbol", ticker, "--output", str(output), "--period", "1y", "--accepted", accepted]
+    subprocess.run(command, cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return json.loads(output.read_text(encoding="utf-8"))
+
+
+def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
+    choice = data.get("valuation_price")
+    if not isinstance(choice, dict) or not isinstance(choice.get("close"), (int, float)):
+        return None, None
+    return float(choice["close"]), str(choice.get("date") or "not known")
+
+
+def render(result: dict[str, Any]) -> str:
+    lines = ["## Peer-relative valuation", "",
+             "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
+             "- Peer selection: public competitors are either supplied with the run or named in the target's saved 10-K competition discussion. The desk does not infer an unnamed competitor."]
+    if not result["peers"]:
+        excluded = result.get("excluded_peers", [])
+        exclusion_line = ("- Excluded peers: " + "; ".join(f"{item['ticker']} — {item['reason']}" for item in excluded) + ".") if excluded else "- Excluded peers: none."
+        limit_line = ["- Feature limitation: " + result["feature_limit"] + "."] if result.get("feature_limit") else []
+        return "\n".join(lines + ["- not computed: no selected peer has a safely mapped SEC fact set.", exclusion_line, *limit_line,
+                                    "- Relative valuation conclusion: not established.",
+                                    "- Limitation: the absence of selected peers is not evidence that the target has no competitors.", ""])
+    lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin | Filing / selection |",
+              "|---|---:|---|---:|---:|---:|---|"]
+    for item in [result["target"], *result["peers"]]:
+        value = lambda key, percent=False: ("not computed" if item.get(key) is None else f"{item[key]:.2%}" if percent else f"{item[key]:.2f}")
+        price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
+        lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {item.get('filing') or 'not known'}; {item.get('selection', 'target issuer')} |")
+    verdict = result["classification"]
+    lines += ["", f"- **Relative valuation conclusion: {verdict}.** {result['reason']}",
+              "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
+              "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
+    return "\n".join(lines)
+
+
+def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
+    facts = json.loads((run_dir / "facts.json").read_text(encoding="utf-8"))
+    peer_packet = automatic_peer_packet(
+        run_dir, json.loads((run_dir / "07_step_7_output.json").read_text(encoding="utf-8"))
+    )
+    selected = json.loads((run_dir / "market_data.json").read_text(encoding="utf-8"))
+    accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
+    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    target_price, target_price_date = selected_price(selected)
+    target_facts = []
+    for key, entry in facts.get("concepts", {}).items():
+        for period in ("current", "prior"):
+            item = entry.get(period)
+            if item:
+                target_facts.append({"key": key, "period": period, "value": item.get("val"), "filing": item.get("accn"), "end": item.get("end")})
+    target = {"ticker": manifest["ticker"], "price": target_price, "price_date": target_price_date,
+              "selection": "target filing-time regular-way close", **measures(target_facts, target_price)}
+    peers = []
+    for entry in peer_packet.get("peer_data", []):
+        ticker = entry["ticker"].upper()
+        try:
+            peer_price, peer_date = selected_price(reader_output(run_dir, ticker, accepted))
+        except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
+            peer_price, peer_date = None, None
+        peers.append({"ticker": ticker, "price": peer_price, "price_date": peer_date,
+                      "selection": entry.get("selection", {}).get("basis", "selection basis not saved"),
+                      **measures(entry.get("facts", []), peer_price)})
+    classification = classify_relative_value(target["p_e"], [item["p_e"] for item in peers],
+                                             target["revenue_growth"], [item["revenue_growth"] for item in peers],
+                                             target["operating_margin"], [item["operating_margin"] for item in peers])
+    result = {"target": target, "peers": peers, "excluded_peers": peer_packet.get("excluded_peers", []),
+              "peer_selection": peer_packet.get("peer_selection", []),
+              "feature_limit": peer_packet.get("feature_limit"), **classification}
+    output = run_dir / "peer_relative_valuation.md"
+    output.write_text(render(result), encoding="utf-8")
+    (run_dir / "peer_relative_valuation.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return result, output
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir", type=Path, required=True)
+    args = parser.parse_args()
+    _, output = build(args.run_dir)
+    print(output)
+
+
+if __name__ == "__main__":
+    main()

@@ -24,7 +24,7 @@ Change the context when the deciding metric weakens, a one-time benefit drives t
 
 ## Output
 
-Write the Investment Recommendation section in 200 words or fewer. Begin with `Filing-backed investment context, not the final client view.` State one deciding number, the main support, the main company-specific risk, and the next measurable trigger that could change the thesis. You must not issue the final Buy, Hold, or Sell rating. The worksheet, which runs after it receives the filing-time LSEG price, supplies the sole authoritative client view and final rating. Do not change the magnitude of a supplied number: for example, a 48.4x P/E is not nearly 5x. Repeat filing sources from the supplied analyst evidence exactly when you use their numeric claims.
+Write the Investment Recommendation section in 200 words or fewer. Begin with `Filing-backed investment context, not the final client view.` Then give four compact labelled sentences: `Main support:`; `Main risk:`; `Monitor:`; and `Valuation limit:`. State one deciding number when the supplied evidence establishes one. You must not issue the final Buy, Hold, or Sell rating. The worksheet, which runs after it receives the filing-time LSEG price, supplies the sole authoritative client view and final rating. Do not change the magnitude of a supplied number: for example, a 48.4x P/E is not nearly 5x. Repeat filing sources from the supplied analyst evidence exactly when you use their numeric claims.
 
 After the main paragraph, insert one blank line and then one standalone bold insight line. It must add a specific company risk or monitor and must not repeat the main support. Use this exact form:
 

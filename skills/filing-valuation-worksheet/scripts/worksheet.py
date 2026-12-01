@@ -15,6 +15,9 @@ from typing import Any
 import requests
 
 
+JUDGMENT_NUMBER = re.compile(r"(?<![A-Za-z])-?\$?\d[\d,]*(?:\.\d+)?%?")
+
+
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -116,10 +119,22 @@ def source_for_accession(texts: dict[str, str], accession: str | None, label: st
     value = re.escape(str(int(amount))) if isinstance(amount, (int, float)) else ""
     for name in likely:
         text = texts[name]
-        hit = re.search(needle, text, re.I)
+        # A risk section can use the same labels as the statements. Prefer a
+        # hit that sits under a saved consolidated-financial-statement heading.
+        hits = list(re.finditer(needle, text, re.I))
+        statements = list(re.finditer(r"CONSOLIDATED\s+STATEMENTS?(?:\s+OF\s+[A-Z ]+)?", text, re.I))
+        statement_hit = next((candidate for candidate in hits
+                              if any(header.start() < candidate.start() <= header.start() + 4_000 for header in statements)), None)
+        hit = statement_hit or next((candidate for candidate in hits
+                    if re.search(r"consolidated\s+statements?", text[max(0, candidate.start() - 2_500):candidate.start()], re.I)), None)
+        hit = hit or (hits[0] if hits else None)
         if not hit and value:
             hit = re.search(value, text)
         if hit:
+            header = next((item for item in reversed(statements)
+                           if item.start() < hit.start() <= item.start() + 4_000), None)
+            if header:
+                return {"filing": accession, "section": re.sub(r"\s+", " ", header.group(0)).strip()}
             return {"filing": accession, "section": nearby_section(text, hit.start())}
     return {"filing": accession, "section": "XBRL fact; section not identified in saved text"}
 
@@ -153,6 +168,21 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
         if hit:
             total = int(hit.group(1).replace(",", "")) + int(hit.group(2).replace(",", ""))
             return total, {"filing": name, "section": nearby_section(text, hit.start())}
+    # Many issuers use the standard SEC cover-page sentence rather than the
+    # Class A/Class B wording above.  EDGAR plain text can split the sentence
+    # across several lines, and the quantity can be stated in millions.
+    cover_total = re.compile(
+        r"number\s+of\s+shares\s+of\s+common\s+stock\s+of\s+the\s+registrant\s+"
+        r"outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = cover_total.search(text)
+        if hit:
+            amount = float(hit.group(1).replace(",", ""))
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)
+            return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
     expression = re.compile(r"([0-9][0-9,]{2,})\s+shares?\s+of[^.]{0,120}?common stock[^.]{0,120}?(?:outstanding|issued and outstanding)", re.I | re.S)
     for name in ordered:
         text = texts[name]
@@ -342,10 +372,10 @@ def call_judgment(persona_path: Path, packet: dict[str, Any], env: dict[str, str
     api_key = env.get("API_KEY", "")
     if not api_key:
         raise ValueError("API_KEY is required for the single judgment call.")
+    instructions = persona_path.read_text(encoding="utf-8") + "\n\nUse only the JSON packet. Do not calculate, alter, add, or repeat a number. Your response must contain no digits, currency symbols, percentages, or numerical thresholds. The worksheet prints every established number outside your response. Do not state that a metric grew, declined, improved, or weakened unless the packet explicitly supplies that comparison. A single revenue amount is not evidence that revenue grew or failed to grow; say that sustained revenue growth is not established from the packet. Explain why this name may be cheap or why it does not fit that story, and state what in the next filing would change the view."
     client = AsyncOpenAI(api_key=api_key, base_url=env.get("OPENAI_BASE_URL") or "https://genai.rcac.purdue.edu/api")
     set_default_openai_client(client, use_for_tracing=False)
     set_tracing_disabled(True)
-    instructions = persona_path.read_text(encoding="utf-8") + "\n\nUse only the JSON packet. Do not calculate, alter, or add a number. Do not state that a metric grew, declined, improved, or weakened unless the packet explicitly supplies that comparison. A single revenue amount is not evidence that revenue grew or failed to grow; say that sustained revenue growth is not established from the packet. Explain why this name may be cheap or why it does not fit that story, and state what in the next filing would change the view."
     agent = Agent(name="Worksheet judgment", instructions=instructions,
                   model=OpenAIChatCompletionsModel(model=model_name, openai_client=client),
                   model_settings=ModelSettings(max_tokens=1200, extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
@@ -353,7 +383,16 @@ def call_judgment(persona_path: Path, packet: dict[str, Any], env: dict[str, str
     output = str(result.final_output or "").strip()
     if not output:
         raise ValueError("judgment model returned an empty response")
-    return output
+    return evidence_bounded_judgment(output)
+
+
+def evidence_bounded_judgment(judgment: str) -> str:
+    """Reject a model judgment that inserts a numeric claim into the worksheet."""
+    if not JUDGMENT_NUMBER.search(judgment):
+        return judgment
+    return ("Judgment not computed because the model introduced a numeric claim that the worksheet did not establish. "
+            "The deterministic facts, valuation, price, and recommendation sections remain the authoritative evidence. "
+            "The next filing can change the view only if it supplies supported operating, cash-flow, or valuation evidence.")
 
 
 def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | None, market_data: Path | None,
@@ -391,7 +430,8 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
               "after_tax_earnings": net_income, "depreciation": depreciation,
               "capital_spending": capex, "owner_cash_flow": owner_cash_flow, "value": value,
               "price": price}, "instruction": "Write judgment only; no numeric calculation or new number."}
-    judgment = test_judgment if test_judgment is not None else call_judgment(persona, packet, env, model_name)
+    raw_judgment = test_judgment if test_judgment is not None else call_judgment(persona, packet, env, model_name)
+    judgment = evidence_bounded_judgment(raw_judgment)
     distribution_lines, parent_lines = spin_lines[:4], spin_lines[4:]
     period_lines = period_context(run_dir, facts)
     financial_lines = [
@@ -475,7 +515,7 @@ def main() -> None:
     parser.add_argument("--market-data", required=True, type=Path)
     parser.add_argument("--env-file", default=Path(".env"), type=Path)
     parser.add_argument("--registry", type=Path)
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "qwen3.8:27b"))
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.1:latest"))
     parser.add_argument("--test-judgment", help=argparse.SUPPRESS)
     args = parser.parse_args()
     registry = args.registry or (Path("spinoff_runs/registry.json") if Path("spinoff_runs/registry.json").exists() else None)

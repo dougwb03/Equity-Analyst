@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Save and summarize filing-disclosed guidance without estimating a beat or miss.
+
+The monitor is additive.  It reviews the current Exhibit 99.1 and up to four
+earlier Item 2.02 exhibits, then reports the disclosure evidence it can save.
+It never converts unstructured language into a numerical guidance result.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import checkpoint_1.equity_desk as sec
+
+
+GUIDANCE_PATTERN = re.compile(r"\b(?:guidance|outlook|forecast|expect(?:s|ed|ation)?|reaffirm(?:s|ed|ing)|rais(?:e|es|ed|ing)|lower(?:s|ed|ing)|withdraw(?:s|n|ing)?)\b", re.I)
+ITEM_202 = re.compile(r"item\s*2\.02", re.I)
+
+
+def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
+    """Return short saved-filing excerpts that contain a guidance term."""
+    excerpts: list[str] = []
+    lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        if not line or not GUIDANCE_PATTERN.search(line):
+            continue
+        excerpt = " ".join(part for part in lines[index:index + 2] if part)
+        if excerpt and excerpt not in excerpts:
+            excerpts.append(excerpt[:600])
+        if len(excerpts) == limit:
+            break
+    return excerpts
+
+
+def historic_earnings_releases(client: sec.EdgarClient, cik: str, current_accession: str,
+                                output_dir: Path, limit: int = 4) -> tuple[list[dict[str, Any]], list[str]]:
+    """Save older Item 2.02 exhibits. Errors exclude one release, not the run."""
+    history: list[dict[str, Any]] = []
+    errors: list[str] = []
+    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        candidates = [filing for filing in sec.submissions(client, cik)
+                      if filing.form == "8-K" and filing.accession != current_accession]
+    except Exception as error:  # The monitor is additive and must not block the desk.
+        return history, [f"could not read historical SEC submissions: {error}"]
+    for filing in candidates:
+        if len(history) == limit:
+            break
+        try:
+            time.sleep(0.12)  # Keep this monitor below the SEC's request-rate limit.
+            filing.content = client.get(sec.filing_url(cik, filing)).content
+            if not ITEM_202.search(sec.plain_text(filing.content)):
+                continue
+            time.sleep(0.12)
+            release = client.get(sec.exhibit_99_1_url(client, cik, filing)).content
+            release_path = output_dir / f"{filing.accession}_99_1.txt"
+            release_path.write_text(sec.plain_text(release), encoding="utf-8")
+            text = release_path.read_text(encoding="utf-8")
+            history.append({
+                "accession": filing.accession,
+                "filed": filing.filing_date,
+                "path": str(release_path.name),
+                "guidance_excerpts": guidance_excerpts(text),
+            })
+        except Exception as error:  # A missing exhibit is not evidence and is not fatal.
+            errors.append(f"{filing.accession}: {error}")
+    return history, errors
+
+
+def render(result: dict[str, Any]) -> str:
+    history = result.get("history", [])
+    disclosures = sum(bool(item.get("guidance_excerpts")) for item in history)
+    lines = [
+        "## Guidance credibility monitor",
+        "",
+        "- Method: the desk saves the current Exhibit 99.1 and up to four earlier Item 2.02 Exhibit 99.1 releases. It identifies guidance-language excerpts, but does not estimate a beat, miss, raise, or cut from unstructured prose.",
+        f"- Current release: {result.get('current_accession', 'not known')}. Guidance-language excerpts found: {len(result.get('current_guidance_excerpts', []))}.",
+        f"- Historical releases reviewed: {len(history)}. Releases with guidance-language excerpts: {disclosures}.",
+    ]
+    if result.get("current_guidance_excerpts"):
+        lines += ["", "### Current filing disclosure"]
+        lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in result["current_guidance_excerpts"]]
+    if history:
+        lines += ["", "### Historical filing disclosures"]
+        for item in history:
+            excerpts = item.get("guidance_excerpts", [])
+            if excerpts:
+                lines += [f"- {excerpt} [Exhibit 99.1, {item['accession']}; filed {item['filed']}]" for excerpt in excerpts]
+            else:
+                lines.append(f"- No guidance-language excerpt located in saved Exhibit 99.1 [{item['accession']}; filed {item['filed']}].")
+    lines += ["", "- **Credibility conclusion: not established.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
+              "- What would establish a score: an explicit prior target for revenue, EPS, margin, or cash flow with a stated period and units, plus the matching later reported metric from an SEC filing.",
+              "- Limitation: no guidance language is not evidence that management gave no guidance; it can appear in a presentation, call, or another company document that this run did not save."]
+    if result.get("errors"):
+        lines += ["", "- Historical-source limitations: " + "; ".join(result["errors"])]
+    return "\n".join(lines) + "\n"
+
+
+def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
+    """Always write a monitor report, even when historical documents are unavailable."""
+    current_text = (run_dir / "8-K_exhibit_99_1.txt").read_text(encoding="utf-8", errors="replace")
+    step = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))
+    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    current_accession = step.get("8-K", {}).get("accession", "not known")
+    result: dict[str, Any] = {
+        "current_accession": current_accession,
+        "current_guidance_excerpts": guidance_excerpts(current_text),
+        "history": [],
+        "errors": [],
+    }
+    try:
+        load_dotenv(ROOT / ".env")
+        client = sec.EdgarClient()
+        result["history"], result["errors"] = historic_earnings_releases(
+            client, str(manifest["cik"]).zfill(10), current_accession, run_dir / "guidance_history"
+        )
+    except Exception as error:  # Preserve the primary desk output if the add-on cannot fetch history.
+        result["errors"].append(f"historical guidance review unavailable: {error}")
+    report = run_dir / "guidance_credibility.md"
+    report.write_text(render(result), encoding="utf-8")
+    (run_dir / "guidance_monitor.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return result, report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-dir", type=Path, required=True)
+    args = parser.parse_args()
+    _, report = build(args.run_dir)
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

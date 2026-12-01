@@ -1,4 +1,5 @@
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -66,6 +67,170 @@ class AgentTeamTests(unittest.TestCase):
         replacement = agent_team.replace_section(prior, "Valuation Insights", revised)
         self.assertNotIn("N/A", replacement)
         self.assertIn("Insight: New", replacement)
+
+    def test_canonical_markup_repairs_legacy_file_then_line_citation(self):
+        report = "Revenue increased. <!-- [source: 8-K_exhibit_99_1.txt|line=13] -->"
+        repaired = agent_team.canonical_source_markup(report)
+        self.assertIn("[source: line|file=8-K_exhibit_99_1.txt|line=13]", repaired)
+
+    def test_canonical_markup_does_not_invent_a_source_for_unknown_shorthand(self):
+        report = "Revenue increased. <!-- [source: earnings release|line=13] -->"
+        self.assertEqual(agent_team.canonical_source_markup(report), report)
+
+    def test_section_text_reads_bold_role_headings_without_copying_all_sections(self):
+        text = (
+            "**Overview**\nFirst section.\n\n"
+            "**Market Positioning and Growth Outlook**\nSecond section.\n\n"
+            "**Future Developments and Strategic Recommendations**\nThird section."
+        )
+        self.assertEqual(agent_team.section_text(text, "Overview"), "First section.")
+        self.assertEqual(agent_team.section_text(text, "Market Positioning and Growth Outlook"), "Second section.")
+
+    def test_research_section_repair_separates_scorecards_from_overview(self):
+        raw = (
+            "**Overview**\nRevenue momentum is strong.\n\n"
+            "**Demand momentum: 4/5**\nDemand evidence.\n\n"
+            "**Expansion capacity: 3/5**\nCapacity evidence.\n\n"
+            "**Strategic durability: 4/5**\nDurability evidence.\n\n"
+            "**Future Developments and Strategic Recommendations**\nFuture evidence."
+        )
+        overview = agent_team.research_section(raw, "Overview")
+        market = agent_team.research_section(raw, "Market Positioning and Growth Outlook")
+        future = agent_team.research_section(raw, "Future Developments and Strategic Recommendations")
+        self.assertIn("Revenue momentum is strong.", overview)
+        self.assertNotIn("Demand momentum", overview)
+        self.assertIn("Demand momentum: 4/5", market)
+        self.assertIn("Strategic durability: 4/5", market)
+        self.assertIn("Future evidence.", future)
+
+    def test_deterministic_financial_section_uses_exact_xbrl_and_ratio_records(self):
+        facts = {"concepts": {
+            "total_revenue": {"label": "Revenue", "tag": "rev", "current": {"val": 1200, "start": "2025-01-01", "end": "2025-12-31"}, "prior": {"val": 1000, "start": "2024-01-01", "end": "2024-12-31"}},
+            "operating_income": {"label": "Operating income", "tag": "op", "current": {"val": 240, "start": "2025-01-01", "end": "2025-12-31"}},
+            "cash_from_operations": {"label": "Cash from operations", "tag": "cfo", "current": {"val": 300, "start": "2025-01-01", "end": "2025-12-31"}},
+            "capex": {"label": "Capital spending", "tag": "capex", "current": {"val": 75, "start": "2025-01-01", "end": "2025-12-31"}},
+        }}
+        ratios = [{"name": "Revenue growth", "value": 0.2, "inputs": [{"value": 1200}, {"value": 1000}]},
+                  {"name": "Operating margin", "value": 0.2, "inputs": [{"value": 1200}, {"value": 1000}, {"value": 240}]}]
+        section = agent_team.deterministic_financial_section(facts, ratios)
+        self.assertIn("[source: xbrl|tag=rev|period=2025-01-01:2025-12-31|value=1200]", section)
+        self.assertIn("[source: ratio|operation=percent_change|inputs=1200;1000|result=0.2", section)
+
+    def test_attach_deterministic_sources_cites_an_exact_saved_filing_number(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text("Revenue was $114.5 billion, up 12 percent.\n")
+            text = "Revenue was $114.5 billion."
+            repaired = agent_team.attach_deterministic_sources(text, run, {"concepts": {}})
+            self.assertIn("[source: line|file=8-K_exhibit_99_1.txt|line=1]", repaired)
+
+    def test_attach_deterministic_sources_prefers_the_saved_earnings_exhibit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            value = "Revenue was $114.5 billion."
+            (run / "8-K_exhibit_99_1.txt").write_text(value + "\n")
+            (run / "8-K.txt").write_text(value + "\n")
+            repaired = agent_team.attach_deterministic_sources(value, run, {"concepts": {}})
+            self.assertIn("file=8-K_exhibit_99_1.txt|line=1", repaired)
+
+    def test_attach_deterministic_sources_adds_a_correct_source_when_model_source_is_wrong(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text("Revenue was $114.5 billion.\n")
+            report = "Revenue was $114.5 billion. <!-- [source: xbrl|tag=wrong|period=2025-12-31|value=1] -->"
+            repaired = agent_team.attach_deterministic_sources(report, run, {"concepts": {}})
+            self.assertIn("file=8-K_exhibit_99_1.txt|line=1", repaired)
+
+    def test_attach_deterministic_sources_uses_the_line_that_supports_the_complete_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text(
+                "Revenue was $114.5 billion, up 12 percent.\n"
+                "Management also called $114.5 billion a record.\n"
+            )
+            repaired = agent_team.attach_deterministic_sources(
+                "Revenue was $114.5 billion, up 12 percent.", run, {"concepts": {}}
+            )
+            self.assertIn("file=8-K_exhibit_99_1.txt|line=1", repaired)
+
+    def test_source_gate_removes_an_unsupported_numeric_insight_but_keeps_its_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text("The installed base reached a new high.\n")
+            report = "**Insight: The installed base grew 25%.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->"
+            gated = agent_team.source_gate(report, run, {"concepts": {}})
+            self.assertNotIn("25%", gated)
+            self.assertIn("file=8-K_exhibit_99_1.txt|line=1", gated)
+
+    def test_qualitative_market_score_is_not_treated_as_a_filing_fact(self):
+        line = "Demand momentum: 4/5 — revenue increased $114.5 billion."
+        self.assertEqual(agent_team.report_claim_numbers(line), ["$114.5"])
+
+    def test_structure_failure_requires_all_three_market_scores(self):
+        outputs = {
+            "Research Analyst": "## Overview\nEvidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=1] -->\n\n## Market Positioning and Growth Outlook\nDemand momentum: 4/5 — evidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n## Future Developments and Strategic Recommendations\nFiling monitor.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=3] -->",
+            "Financial Analyst": "## Valuation Insights\nEvidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=4] -->",
+            "Investment Advisor": "## Investment Recommendation\nMain support: evidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=5] -->",
+        }
+        failure = agent_team.structure_failure(outputs)
+        self.assertEqual(failure["role"], "Research Analyst")
+        self.assertIn("Expansion capacity", failure["feedback"])
+
+    def test_advisor_label_normalizer_preserves_the_advisor_content(self):
+        raw = "Main support: evidence\nMain risk: risk\nMonitor: trigger\nValuation limit: limit"
+        normalized = agent_team.normalize_advisor_labels(raw)
+        self.assertIn("**Main support:** evidence", normalized)
+        self.assertIn("**Valuation limit:** limit", normalized)
+
+    def test_auto_peer_discovery_uses_public_competitors_named_in_the_saved_filing(self):
+        filing = "Our business competes with Sample Rival and Example Systems in the relevant market."
+        tickers = [
+            {"ticker": "SELF", "title": "Test Issuer Inc."},
+            {"ticker": "RIVL", "title": "Sample Rival, Inc."},
+            {"ticker": "EXSY", "title": "Example Systems Corporation"},
+        ]
+        selected = agent_team.discover_peer_tickers(filing, tickers, "SELF")
+        self.assertEqual([item["ticker"] for item in selected], ["RIVL", "EXSY"])
+        self.assertTrue(all("saved 10-K" in item["basis"] for item in selected))
+
+    def test_auto_peer_discovery_does_not_treat_generic_industry_words_as_company_names(self):
+        filing = "We compete with global cloud providers and financial-services companies."
+        tickers = [
+            {"ticker": "SELF", "title": "Test Issuer Inc."},
+            {"ticker": "GLOB", "title": "Global Holdings Inc."},
+            {"ticker": "FINC", "title": "Financial Services Corporation"},
+        ]
+        self.assertEqual(agent_team.discover_peer_tickers(filing, tickers, "SELF"), [])
+
+    def test_auto_peer_discovery_rejects_short_or_generic_title_fragments(self):
+        filing = "Competitors can provide products at little or no profit, even at a loss."
+        tickers = [
+            {"ticker": "SELF", "title": "Test Issuer Inc."},
+            {"ticker": "T", "title": "AT&T Inc."},
+            {"ticker": "BIZ", "title": "Business Holdings Inc."},
+        ]
+        self.assertEqual(agent_team.discover_peer_tickers(filing, tickers, "SELF"), [])
+
+    def test_unmappable_automatic_peer_is_excluded_without_stopping_the_target_run(self):
+        class Client:
+            pass
+
+        with patch.object(agent_team.sec, "resolve_ticker", return_value=("0000000001", "Peer")), \
+             patch.object(agent_team.sec, "collect_peer_facts", side_effect=ValueError("no safe revenue mapping")):
+            peer, exclusion = agent_team.collect_peer(Client(), {"ticker": "PEER", "basis": "saved filing"})
+        self.assertIsNone(peer)
+        self.assertEqual(exclusion["ticker"], "PEER")
+        self.assertIn("no safe revenue mapping", exclusion["reason"])
+
+    def test_peer_without_a_usable_10_k_is_excluded_without_stopping_the_target_run(self):
+        class Client:
+            pass
+
+        with patch.object(agent_team.sec, "resolve_ticker", return_value=("0000000001", "Peer")), \
+             patch.object(agent_team.sec, "collect_peer_facts", side_effect=StopIteration):
+            peer, exclusion = agent_team.collect_peer(Client(), {"ticker": "PEER", "basis": "saved filing"})
+        self.assertIsNone(peer)
+        self.assertEqual(exclusion["ticker"], "PEER")
 
 
 if __name__ == "__main__":

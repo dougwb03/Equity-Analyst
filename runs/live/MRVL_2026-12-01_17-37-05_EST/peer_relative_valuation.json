@@ -1,0 +1,21 @@
+{
+  "target": {
+    "ticker": "MRVL",
+    "price": 153.67,
+    "price_date": "2026-12-01",
+    "selection": "target filing-time regular-way close",
+    "p_e": 50.05537459283387,
+    "revenue_growth": 0.42087285211450765,
+    "operating_margin": 0.16143557952798185,
+    "eps": 3.07,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001835632-26-000011"
+  },
+  "peers": [],
+  "excluded_peers": [],
+  "peer_selection": [],
+  "feature_limit": null,
+  "classification": "not established",
+  "reason": "target or peer trailing P/E is not available",
+  "peer_median_p_e": null
+}

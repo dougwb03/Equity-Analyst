@@ -1,0 +1,242 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "The saved evidence does not establish the model's numeric detail in this draft.\n## Overview\n\nMarvell Technology, Inc.'s third quarter of fiscal year 2027 financial results show a record $3.155 billion in revenue, representing a 52% year-over-year growth driven by strong demand across its Data Center portfolio. The company's gross margin was 52.8% on a GAAP basis and 58.4% on a non-GAAP basis. Management has raised the revenue outlook for fiscal year 2028 compared to previous guidance, citing exceptionally strong AI-related bookings and accelerating revenue growth in the fourth quarter of fiscal year 2027. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=13] -->\n\nThe principal driver behind Marvell's success is its Data Center business, which saw revenue growth accelerate to 75% year-over-year. The company also expects its combined Data Center business to more than double year-over-year in the fourth quarter. However, there are risks related to the company's debt obligations and potential delays or increased costs associated with completing design, development, production, and delivery of its products. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=15] -->\n\n## Market Positioning and Growth Outlook\n\n* **Demand momentum:** 4/5 \u2014 The company has reported a 52% year-over-year growth in revenue for the third quarter of fiscal year 2027, driven by strong demand across its Data Center portfolio. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] -->\n* **Expansion capacity:** 5/5 \u2014 Marvell has increased its production and delivery capabilities to meet growing customer demand. The company's ability to expand its product offerings, including its acquisition of Lumentum Holdings Inc., is expected to drive future growth. <!-- [source: line|file=10-K.txt|line=2180] -->\n* **Strategic durability:** 4/5 \u2014 Marvell has a diverse portfolio of AI-enabling products and a strong track record of completing acquisitions ahead of schedule. However, the company's ability to execute its strategic priorities and manage potential risks related to debt obligations will be critical to future success. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=47] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 8,194,600,000. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-02-02:2026-01-31|value=8194600000] -->\n- Operating income: 1,322,900,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-02-02:2026-01-31|value=1322900000] -->\n- Cash from operations: 1,750,500,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-02:2026-01-31|value=1750500000] -->\n- Capital spending: 354,100,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-02:2026-01-31|value=354100000] -->\n- Revenue growth: 42.09%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=8194600000;5767300000|result=0.42087285211450765|definition=(revenue - prior revenue) / prior revenue] -->\n- Operating margin: 16.14%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=1322900000;8194600000|result=0.16143557952798185|definition=operating income / revenue] -->\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-02:2026-01-31|value=1750500000] --> <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-02:2026-01-31|value=354100000] -->\n\n## Future Developments and Strategic Recommendations\n\nMarvell has announced plans to raise its revenue outlook for fiscal year 2028 compared to previous guidance, citing exceptionally strong AI-related bookings and accelerating revenue growth in the fourth quarter of fiscal year 2027. The company's acquisition of Lumentum Holdings Inc. is expected to drive significant financial synergies, including accretive revenue, non-GAAP gross margins, non-GAAP operating margins, and non-GAAP EPS.\n\nTo maintain its market position and achieve future growth, Marvell should focus on executing its strategic priorities, managing potential risks related to debt obligations, and investing in research and development to drive innovation. Management has stated that it is targeting combined company non-GAAP EPS of over $35 by fiscal year 2031, which would be a significant increase from the stand-alone target of over $30. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=45] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=46] -->\n\n**Insight: Marvell's Data Center business is expected to more than double year-over-year in the fourth quarter of fiscal year 2027.**\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=29] -->\n\n**Insight: The company's acquisition of Lumentum Holdings Inc. is expected to drive significant financial synergies, including accretive revenue, non-GAAP gross margins, non-GAAP operating margins, and non-GAAP EPS.**\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=43] -->\n\n**Insight: Marvell's ability to execute its strategic priorities and manage potential risks related to debt obligations will be critical to future success.**\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=47] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view.\n**Main support:** Marvell Technology's strong demand momentum with a 52% year-over-year revenue growth driven by its Data Center portfolio is supported by a score of 4/5 from the Research Analyst. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] -->\n**Main risk:** The company's debt obligations and potential delays or increased costs associated with completing design, development, production, and delivery of its products are significant risks that need to be monitored closely.\n**Monitor:** Cash generation and capital spending will be key monitors for the next filed result.\n**Valuation limit:** Not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Marvell's Data Center business is expected to more than double year-over-year in the fourth quarter of fiscal year 2027.**\n \n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=29] -->\n",
+    "filing_texts": {
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L9: Transaction\n8-K_exhibit_99_1.txt:L10: \u00b7\n8-K_exhibit_99_1.txt:L11: Q3 Net Revenue: $3.155 billion, a new record, grew by 52% year-on-year\n8-K_exhibit_99_1.txt:L12: \u00b7\n8-K_exhibit_99_1.txt:L13: Q3 Gross Margin: 52.8% GAAP gross margin; 58.4% non-GAAP gross margin\n8-K_exhibit_99_1.txt:L14: \u00b7\n8-K_exhibit_99_1.txt:L15: Q3 Diluted income per share: $0.75 GAAP diluted income per share; $1.11 non-GAAP diluted income per share\n8-K_exhibit_99_1.txt:L16: Santa Clara, Calif. (December 1, 2026)\n8-K_exhibit_99_1.txt:L17: - Marvell Technology,\n8-K_exhibit_99_1.txt:L27: to 75% year over year,\u201d said Matt Murphy, Marvell\u2019s Chairman and CEO. \u201cAI-related bookings remain exceptionally strong,\n8-K_exhibit_99_1.txt:L28: and we expect our revenue growth to accelerate further in the fourth fiscal quarter, with our Data Center business more than doubling\n8-K_exhibit_99_1.txt:L29: year over year. Given this strength, we are again raising our revenue outlook for fiscal 2028 compared with the guidance we provided at\n8-K_exhibit_99_1.txt:L30: our October 6\n8-K_exhibit_99_1.txt:L31: th\n8-K_exhibit_99_1.txt:L41: \u201cThe Form S-4 we are filing today highlights the significant\n8-K_exhibit_99_1.txt:L42: expected financial synergies of the combination of Marvell and Lumentum. In addition to being accretive to revenue, non-GAAP gross margins,\n8-K_exhibit_99_1.txt:L43: non-GAAP operating margins and non-GAAP EPS in the first full year post close, we see opportunities for significantly greater revenue\n8-K_exhibit_99_1.txt:L44: synergies and non-GAAP EPS accretion in the subsequent years,\u201d said Matt Murphy, Marvell\u2019s Chairman and CEO. \u201cBy our\n8-K_exhibit_99_1.txt:L45: fiscal year 2031, we are targeting combined company non-GAAP EPS of over $35, meaningfully higher than our stand-alone target of over\n8-K_exhibit_99_1.txt:L46: $30. Additionally, given the lack of competitive overlap between our companies, the positive feedback on the merits of the combination\n8-K_exhibit_99_1.txt:L47: we\u2019ve received from customers, and our track record of completing acquisitions ahead of schedule, we\u2019re increasingly optimistic\n8-K_exhibit_99_1.txt:L48: about our goal to close by the end of calendar 2027.\u201d\n8-K_exhibit_99_1.txt:L49: Fourth Quarter of Fiscal 2027 Financial Outlook",
+      "10-K.txt": "10-K.txt:L2178: Table of Contents\n10-K.txt:L2179: Storage Controllers\n10-K.txt:L2180: We offer a broad portfolio of storage controllers for hard disk drives (\u201cHDDs\u201d) and solid-state-drives (\u201cSSDs\u201d) across all high-volume markets. Our Bravera controllers integrate several key Marvell technologies spanning compute, networking, security and storage. These key technologies enable our controllers to be optimized performance-power solutions and to help our customers\u2019 high-efficient storage products. Our Bravera HDD controllers integrate Marvell\u2019s industry-leading read channel technologies to enable higher volumetric densities at low power profiles and are being used by all the current HDD makers. Our technology density and power differentiators are critical for addressing the fast-growing high-capacity, nearline HDD data center and enterprise markets. To further enhance our Bravera HDD controller differentiation and value propositions, we offer customers preamplifier products as part of a chipset with our HDD controllers, seeking to increase our customers\u2019 product efficiencies. Our Bravera HDD controllers support all the high-volume host system interfaces, including Serial Advanced Technology Attachment (\u201cSATA\u201d) and Serial Attached SCSI (\u201cSAS\u201d), which are critical for the data center and enterprise markets.\n10-K.txt:L2181: Our Bravera SSD controller products leverage our strong HDD controller know-how and system-level expertise. We integrate several of our Bravera HDD controller IPs with our flash technologies to deliver optimal solutions for data center, enterprise and client computing markets. Our Bravera SSD controller products integrate hardware and firmware components to help accelerate our customers\u2019 time to market and maximize the capabilities of our solutions. Like our HDD controllers, our SSD controllers support all the high-volume SSD host system interfaces, including SAS, SATA, PCIe, non-volatile memory express (\u201cNVMe\u201d) and NVMe over Fabrics (\u201cNVMe-oF\u201d).\n10-K.txt:L2182: Our new controller chipset products enable innovative flash-based storage architectures in data centers and enterprises. These solutions increase overall data center performance, density and scalability while lowering overall power, resulting in lower total cost of ownership for the infrastructure organizations."
+    },
+    "facts": {
+      "fiscal_year_end": "2026-01-31",
+      "prior_fiscal_year_end": "2025-02-01",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 8194600000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": 5767300000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024"
+          },
+          "reported_label": "Net revenue",
+          "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line",
+          "filing": "0001835632-26-000011"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 1322900000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": -720300000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 2670100000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": -885000000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 3.07,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": -1.02,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2026-01-31",
+            "val": 14308400000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          },
+          "prior": {
+            "end": "2025-02-01",
+            "val": 13427000000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:LongTermDebtNoncurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 3970800000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          },
+          "prior": {
+            "end": "2025-02-01",
+            "val": 3934300000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:ShortTermBorrowings",
+          "current": {
+            "end": "2026-01-31",
+            "val": 499800000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11"
+          },
+          "prior": {
+            "end": "2025-02-01",
+            "val": 129500000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 1750500000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": 1681200000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024"
+          }
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-02-02",
+            "end": "2026-01-31",
+            "val": 354100000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-04",
+            "end": "2025-02-01",
+            "val": 284600000,
+            "accn": "0001835632-26-000011",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-11",
+            "frame": "CY2024"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

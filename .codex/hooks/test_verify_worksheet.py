@@ -45,14 +45,27 @@ class WorksheetHookTests(unittest.TestCase):
             )
             self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
 
+    def test_issued_and_outstanding_common_share_count_supports_value_calculation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            (run / "10-Q.txt").write_text("50 shares of common stock were issued and outstanding as of 2026-01-01.")
+            sheet.write_text(
+                "Shares outstanding: 50\n"
+                "100 + 100 - 100 = 100\n"
+                "Low value per share: 8.0000; mid value per share: 12.0000.\n"
+                "Price: 10 on 2026-01-02; source: TRDPRC_1; low-value difference: -2.0000.\n"
+            )
+            self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
+
     def test_final_report_must_keep_the_checked_worksheet_and_filing_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
             sheet.write_text("Revenue: 100\n")
             verified = run / "verified_report.md"
             verified.write_text("Filings read: 8-K (0000000000-00-000000)\n\nReported amount: 100\n")
+            (run / "investment_report.md").write_text("Reported amount: 100\n")
             report = run / "desk_report.md"
-            report.write_text("Filings read: 8-K (0000000000-00-000000)\n\nReported amount: 100\n\nRevenue: 100\n")
+            report.write_text("Filings read: 8-K (0000000000-00-000000)\n\nReported amount: 100\n\n## Verification record\nChecked.\n\nRevenue: 100\n")
             self.assertEqual(
                 checker.verify_final_report(report, sheet, root / "settings.json", root / "market.json"), []
             )
@@ -62,16 +75,17 @@ class WorksheetHookTests(unittest.TestCase):
                 ["refused: final report has no first-line filing list"],
             )
 
-    def test_final_report_refuses_an_edited_verified_report_amount(self):
+    def test_final_report_refuses_an_edited_team_report_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
             sheet.write_text("Revenue: 100\n")
             (run / "verified_report.md").write_text("Filings read: 8-K (0000000000-00-000000)\nAmount: 100\n")
+            (run / "investment_report.md").write_text("Amount: 100\n")
             report = run / "desk_report.md"
-            report.write_text("Filings read: 8-K (0000000000-00-000000)\nAmount: 101\nRevenue: 100\n")
+            report.write_text("Filings read: 8-K (0000000000-00-000000)\nAmount: 101\n## Verification record\nChecked.\nRevenue: 100\n")
             self.assertEqual(
                 checker.verify_final_report(report, sheet, root / "settings.json", root / "market.json"),
-                ["refused: final report does not contain the saved verified report"],
+                ["refused: final report does not contain the saved source-gated team report"],
             )
 
     def test_url_and_cik_identifiers_are_not_numeric_claims(self):

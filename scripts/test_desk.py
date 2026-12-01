@@ -55,21 +55,53 @@ class DeskTests(unittest.TestCase):
             }))
             self.assertEqual(desk.earnings_accepted_time(run), "2026-11-24 16:09:13")
 
+    def test_final_filing_list_includes_peer_filings_read_for_relative_valuation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "02_step_2_output.json").write_text(json.dumps({
+                "8-K": {"form": "8-K", "accession": "0000000000-00-000001"}
+            }))
+            (run / "07_step_7_output.json").write_text(json.dumps({
+                "peer_data": [{"ticker": "PEER", "facts": [
+                    {"key": "total_revenue", "filing": "0000000000-00-000002"}
+                ]}]
+            }))
+            self.assertIn("peer filing (0000000000-00-000002)", desk.filings_read(run))
+
     def test_final_report_keeps_one_authoritative_worksheet_view(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
             (run / "verified_report.md").write_text("Filings read: 8-K (0000000000-00-000001)\nTeam context\n")
+            (run / "investment_report.md").write_text("## Overview\nSource-gated team context\n")
             (run / "worksheet_2026-01-01.md").write_text(
                 "## View\n- View: less than the price.\n\n"
                 "## Recommendation\n- **Recommendation: Sell.** Supported low value is below the price.\n"
             )
             (run / "02_step_2_output.json").write_text(json.dumps({"8-K": {"form": "8-K", "accession": "0000000000-00-000001"}}))
+            (run / "peer_relative_valuation.md").write_text("## Peer-relative valuation\n- Relative valuation conclusion: not established.\n")
+            (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n- Credibility conclusion: not established.\n")
             report = desk.final_report(run, "TEST", {"agent team": 1.0})
             text = report.read_text()
             self.assertEqual(text.count("View: less than the price."), 1)
             self.assertIn("sole authoritative client view", text)
-            self.assertTrue(text.rstrip().endswith("- **Recommendation: Sell.** Supported low value is below the price."))
+            self.assertIn("- **Recommendation: Sell.** Supported low value is below the price.", text)
             self.assertIn("## Final client decision", text)
+            self.assertIn("## Peer-relative valuation", text)
+            self.assertIn("## Guidance credibility monitor", text)
+            self.assertIn("## Verification record", text)
+            self.assertIn("Source-gated team context", text)
+            self.assertNotIn("Team context", text)
+            self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
+
+    def test_verified_report_ends_with_the_checked_worksheet_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "verified_report.md"
+            report.write_text("Filings read: 8-K (0000000000-00-000001)\nVerified body\n")
+            decision = "- **Recommendation: Hold.** Required valuation input is not available."
+            desk.append_final_decision(report, decision)
+            text = report.read_text()
+            self.assertIn("## Final client decision", text)
+            self.assertTrue(text.rstrip().endswith(decision))
 
     def test_saved_conference_call_requires_an_https_source_and_preserves_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:

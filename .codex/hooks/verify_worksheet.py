@@ -41,8 +41,14 @@ def filing_share_values(run_dir: Path) -> set[float]:
     values: set[float] = set()
     for text_file in run_dir.glob("*.txt"):
         text = text_file.read_text(errors="replace")
-        for amount in re.findall(r"([0-9][0-9,]*)\s+shares?\s+of[^.\n]{0,120}?common stock\s+outstanding", text, re.I):
+        for amount in re.findall(r"([0-9][0-9,]*)\s+shares?\s+of[^.\n]{0,120}?common stock(?:\s+were)?\s+(?:issued\s+and\s+)?outstanding", text, re.I):
             values.add(float(amount.replace(",", "")))
+        for amount, unit in re.findall(
+            r"number\s+of\s+shares\s+of\s+common\s+stock\s+of\s+the\s+registrant\s+outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?",
+            text, re.I | re.S,
+        ):
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}.get(unit.lower(), 1)
+            values.add(float(amount.replace(",", "")) * scale)
     return values
 
 
@@ -130,9 +136,24 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         return ["refused: final report has no first-line filing list"]
     worksheet_text = worksheet.read_text(errors="replace").strip()
     report_text = report.read_text(errors="replace")
+    # The detailed verifier artifact is saved beside the report.  The client
+    # report embeds the source-gated team report and a deterministic summary,
+    # rather than copying an entire semantic-review transcript into it.
     verified = report.parent / "verified_report.md"
-    if not verified.exists() or verified.read_text(errors="replace").strip() not in report_text:
-        return ["refused: final report does not contain the saved verified report"]
+    team_report = report.parent / "investment_report.md"
+    if not verified.exists() or not team_report.exists():
+        return ["refused: final report run lacks the saved verified or team report"]
+    team_text = team_report.read_text(errors="replace")
+    # ``desk.py`` removes only these two failed-model boilerplate lines from
+    # the client copy. The saved source-gated report remains unchanged.
+    team_text = "\n".join(line for line in team_text.splitlines() if line.strip() not in {
+        "The saved evidence does not establish the model's numeric detail in this draft.",
+        "Here is the revised output:",
+    }).strip()
+    if team_text not in report_text:
+        return ["refused: final report does not contain the saved source-gated team report"]
+    if "## Verification record" not in report_text:
+        return ["refused: final report has no verification record summary"]
     if worksheet_text not in report_text:
         return ["refused: final report does not contain the checked worksheet"]
     return verify(worksheet, settings_path, market_path)

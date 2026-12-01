@@ -77,6 +77,23 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(worksheet.recommendation(0.36, 0.25)[0], "Sell")
         self.assertEqual(worksheet.recommendation(None, 0.36)[0], "Hold")
 
+    def test_extracts_standard_cover_page_shares_stated_in_millions(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "The number of shares of common stock of the registrant outstanding as of November 24, 2026 was\n878.2\nmillion."
+        })
+        self.assertEqual(shares, 878_200_000)
+        self.assertEqual(source["section"], "Cover page")
+
+    def test_judgment_with_a_numeric_claim_is_replaced_by_the_evidence_bounded_version(self):
+        unsafe = "Revenue will exceed $500 million next quarter."
+        safe = worksheet.evidence_bounded_judgment(unsafe)
+        self.assertNotIn("500", safe)
+        self.assertIn("did not establish", safe)
+
+    def test_judgment_without_a_numeric_claim_is_preserved(self):
+        judgment = "The filing does not establish forced selling. The next filing should report cash flow."
+        self.assertEqual(worksheet.evidence_bounded_judgment(judgment), judgment)
+
     def test_uses_filing_time_selected_price_not_the_latest_series_row(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

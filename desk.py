@@ -10,6 +10,15 @@ WORKSHEET = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "worksh
 MARKET = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_data_reader.py"
 SEEKER = ROOT / "skills" / "sec-spinoff-seeker" / "scripts" / "seeker.py"
 HOOK = ROOT / ".codex" / "hooks" / "verify_worksheet.py"
+RELATIVE = ROOT / "scripts" / "relative_valuation.py"
+GUIDANCE = ROOT / "scripts" / "guidance_monitor.py"
+PUBLIC_DISCLOSURE = [
+    "This is a learning exercise, not financial advice.",
+    "",
+    "AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. I verified the sources myself; the judgments are mine.",
+    "",
+    "Any remaining errors are my own.",
+]
 
 def clean_name(value: str) -> str: return re.sub(r"[^A-Za-z0-9_.-]+", "_", value).strip("_")
 def make_run(name: str, started: dt.datetime, live: bool) -> Path:
@@ -20,6 +29,18 @@ def execute(command: list[str], label: str) -> tuple[str, float]:
     print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
     if result.returncode: raise RuntimeError(f"{label} failed: {result.stdout.strip()}")
     return result.stdout, elapsed
+def execute_add_on(command: list[str], label: str, run_dir: Path, output_name: str, heading: str) -> tuple[str, float]:
+    """Run a report add-on without changing the completed core desk output."""
+    started = time.monotonic(); result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); elapsed = time.monotonic()-started
+    print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
+    if result.returncode:
+        output = run_dir / output_name
+        output.write_text(f"## {heading}\n\n- not computed: optional add-on failed after the core report was saved.\n- Limitation: {result.stdout.strip() or 'no error text returned'}.\n", encoding="utf-8")
+    return result.stdout, elapsed
+def add_on_placeholder(run_dir: Path, output_name: str, heading: str) -> None:
+    path = run_dir / output_name
+    if not path.exists():
+        path.write_text(f"## {heading}\n\n- not computed: this optional add-on has not completed.\n", encoding="utf-8")
 def top_screen_ticker(run_dir: Path) -> str:
     rows=json.loads((run_dir/"registry.json").read_text())
     eligible=[r for r in rows if r.get("stage")=="in its window" and not r.get("excluded") and r.get("symbol",{}).get("value")]
@@ -84,25 +105,99 @@ def filings_read(run_dir: Path) -> str:
             registration = row.get("registration", {})
             if registration.get("accession"):
                 accessions.add((registration.get("form", "Form 10"), registration["accession"]))
+    # The peer module reads peer 10-K facts from EDGAR.  Include every saved
+    # source accession in the client artifact's first-line filing inventory.
+    peer_packets = [run_dir / "07_step_7_output.json", run_dir / "peer_relative_valuation.json"]
+    for peer_packet in peer_packets:
+        if not peer_packet.exists():
+            continue
+        payload = json.loads(peer_packet.read_text())
+        for peer in payload.get("peer_data", []):
+            for fact in peer.get("facts", []):
+                accession = fact.get("filing")
+                if accession:
+                    accessions.add(("peer filing", accession))
+        for peer in payload.get("peers", []):
+            if peer.get("filing"):
+                accessions.add(("peer filing", peer["filing"]))
+    guidance_packet = run_dir / "guidance_monitor.json"
+    if guidance_packet.exists():
+        for item in json.loads(guidance_packet.read_text()).get("history", []):
+            if item.get("accession"):
+                accessions.add(("historical earnings 8-K", item["accession"]))
     records = [f"{form} ({accession})" for form, accession in sorted(accessions)]
     call = run_dir / "conference_call_source.json"
     if call.exists():
         records.append(f"company call ({json.loads(call.read_text()).get('source_url', 'source URL unavailable')})")
     return "; ".join(records) or "none saved"
 
-def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
-    verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
-    body=worksheet.read_text()
-    matches=re.findall(r"(?m)^- \*\*Recommendation: (?:Buy|Hold|Sell)\.\*\* .+$", body)
+def worksheet_decision(worksheet_text: str) -> str:
+    """Read, but never recompute, the worksheet's deterministic client decision."""
+    matches=re.findall(r"(?m)^- \*\*Recommendation: (?:Buy|Hold|Sell)\.\*\* .+$", worksheet_text)
     if not matches:
         raise RuntimeError("worksheet did not produce a supported Buy, Hold, or Sell recommendation")
-    decision=matches[-1]
-    text=[f"Filings read: {filings_read(run_dir)}","",f"# Desk report: {ticker}","","## Verified team report",verified.read_text(),"","## Worksheet — sole authoritative client view",body,"","## Pipeline timing"]
+    return matches[-1]
+
+def append_final_decision(report_path: Path, decision: str) -> None:
+    """Make the checked worksheet decision visible at the end of the verified artifact."""
+    text=report_path.read_text(encoding="utf-8").rstrip()
+    if "## Final client decision" in text:
+        text=text.split("## Final client decision", 1)[0].rstrip()
+    report_path.write_text("\n".join([text, "", "## Final client decision",
+                                        "- Reproduced unchanged from the worksheet's supported valuation decision.",
+                                        decision, ""]), encoding="utf-8")
+
+def verification_summary(verified_text: str) -> list[str]:
+    """Keep the client artifact readable while retaining the full audit file.
+
+    ``verified_report.md`` remains the complete verifier record.  The desk
+    report shows the deterministic result, rather than copying a model's
+    lengthy semantic commentary into the client narrative.
+    """
+    marks = re.findall(r"\|\s*\d+\s*\|[^|]*\|\s*(correct|wrong|unsupported)\s*\|", verified_text, re.I)
+    counts = {mark: sum(item.lower() == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
+    if not marks:
+        return ["- Verification status: no numeric claim required a deterministic mark in the team report.",
+                "- Full verification record: `verified_report.md` in this saved run."]
+    return [f"- Verification status: {counts['correct']} correct, {counts['wrong']} wrong, and {counts['unsupported']} unsupported numeric claims in the team report.",
+            "- Full verification record: `verified_report.md` in this saved run. The worksheet hook separately checked the valuation inputs and arithmetic."]
+
+def client_team_report(text: str) -> str:
+    """Remove failed-model boilerplate, never evidence, from the client copy.
+
+    Source-gating has already removed the unsupported numeric assertion.  Its
+    replacement sentence is useful in the saved audit artifact, but repeated
+    boilerplate is not analysis.  The full source-gated report remains in the
+    run folder for review.
+    """
+    discard = {
+        "The saved evidence does not establish the model's numeric detail in this draft.",
+        "Here is the revised output:",
+    }
+    lines = [line for line in text.splitlines() if line.strip() not in discard]
+    return "\n".join(lines).strip()
+
+def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
+    verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
+    investment=run_dir/"investment_report.md"
+    body=worksheet.read_text()
+    peer_relative=(run_dir/"peer_relative_valuation.md").read_text(encoding="utf-8")
+    guidance=(run_dir/"guidance_credibility.md").read_text(encoding="utf-8")
+    decision=worksheet_decision(body)
+    team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
+    team_report = client_team_report(team_report)
+    text=[f"Filings read: {filings_read(run_dir)}","",f"# Desk report: {ticker}","",
+          "## Verified team report", team_report.rstrip(), "", "## Verification record",
+          *verification_summary(verified.read_text(encoding="utf-8")), "", peer_relative.rstrip(), "", guidance.rstrip(),
+          "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]
+    text += [""] + PUBLIC_DISCLOSURE
     path=run_dir/"desk_report.md"; path.write_text("\n".join(text)+"\n"); return path
-def pipeline(ticker:str,run_dir:Path,timings:dict[str,float]) -> Path:
-    _,timings["agent team"]=execute([sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)],"agent team")
+def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:
+    agent_command=[sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)]
+    if peers: agent_command += ["--peers", *peers]
+    _,timings["agent team"]=execute(agent_command,"agent team")
     registry_started=time.monotonic(); attached=attach_matching_registry(run_dir,ticker); timings["registry match"]=time.monotonic()-registry_started
     print(f"registry match: {timings['registry match']:.1f} seconds ({'matched' if attached else 'not applicable'})")
     market=run_dir/"market_data.json"
@@ -113,12 +208,20 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float]) -> Path:
     _,timings["worksheet"]=execute(command,"worksheet")
     sheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     _,timings["worksheet hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"worksheet hook")
+    append_final_decision(run_dir/"verified_report.md", worksheet_decision(sheet.read_text(encoding="utf-8")))
+    # Save the normal desk artifact before optional comparison and guidance work.
+    # Those modules can add evidence, but cannot prevent the core report.
+    add_on_placeholder(run_dir,"peer_relative_valuation.md","Peer-relative valuation")
+    add_on_placeholder(run_dir,"guidance_credibility.md","Guidance credibility monitor")
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
+    _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
+    _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
+    report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")
     return report
 def main() -> None:
-    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("input",nargs="?",help="Ticker symbol or the word screen"); parser.add_argument("--start-date",default=(dt.date.today()-dt.timedelta(days=365)).isoformat()); parser.add_argument("--live",action="store_true"); parser.add_argument("--replay",type=Path); parser.add_argument("--conference-call-file",type=Path); parser.add_argument("--conference-call-source")
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("input",nargs="?",help="Ticker symbol or the word screen"); parser.add_argument("--start-date",default=(dt.date.today()-dt.timedelta(days=365)).isoformat()); parser.add_argument("--live",action="store_true"); parser.add_argument("--replay",type=Path); parser.add_argument("--conference-call-file",type=Path); parser.add_argument("--conference-call-source"); parser.add_argument("--peers",nargs="*",default=[],help="Optional peer ticker overrides; otherwise the desk detects competitors named in the target 10-K")
     args=parser.parse_args()
     if args.replay:
         report=args.replay/"desk_report.md"
@@ -147,7 +250,7 @@ def main() -> None:
             save_conference_call(run_dir, args.conference_call_file, args.conference_call_source)
         timings["ticker selection"]=time.monotonic()-selection_started
         print(f"ticker selection: {timings['ticker selection']:.1f} seconds")
-        report=pipeline(ticker,run_dir,timings)
+        report=pipeline(ticker,run_dir,timings,[peer.upper() for peer in args.peers])
         print(f"Desk report: {report}")
     except Exception as error: print(f"Desk failed in {run_dir.name if run_dir else 'new run'}: {error}",file=sys.stderr); raise SystemExit(1)
 if __name__=="__main__": main()

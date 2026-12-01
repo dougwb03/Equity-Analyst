@@ -253,14 +253,23 @@ def prior_annual_fact(values: list[dict[str, Any]], current: dict[str, Any]) -> 
 
 
 def select_total_revenue_row(rows: list[dict[str, Any]], fiscal_end: str) -> tuple[dict[str, Any], str]:
-    """Select the consolidated total-revenue line, with net-sales as a fallback."""
+    """Select the consolidated total-revenue line, with net-sales/revenue fallbacks."""
     revenue, checked = _statement_choice(rows, fiscal_end, r"^total (?:net )?revenues?$", instant=False)
     if revenue is not None:
         return revenue, "Consolidated total revenue as reported on the statement of operations"
     revenue, fallback_checked = _statement_choice(rows, fiscal_end, r"^net sales$", instant=False)
     if revenue is not None:
         return revenue, "Net sales; the consolidated statement does not report a separate total-revenue line"
-    raise ValueError(f"Could not map total revenue for fiscal year ended {fiscal_end}; checked {checked}; {fallback_checked}.")
+    revenue, net_revenue_checked = _statement_choice(rows, fiscal_end, r"^net revenues?$", instant=False)
+    if revenue is not None:
+        return revenue, "Net revenue; the consolidated statement does not report a separate total-revenue line"
+    revenue, revenue_net_checked = _statement_choice(rows, fiscal_end, r"^revenue,? net$", instant=False)
+    if revenue is not None:
+        return revenue, "Revenue, net; the consolidated statement does not report a separate total-revenue line"
+    revenue, plain_revenue_checked = _statement_choice(rows, fiscal_end, r"^revenue$", instant=False)
+    if revenue is not None:
+        return revenue, "Revenue; the consolidated statement does not report a separate total-revenue line"
+    raise ValueError(f"Could not map total revenue for fiscal year ended {fiscal_end}; checked {checked}; {fallback_checked}; {net_revenue_checked}; {revenue_net_checked}; {plain_revenue_checked}.")
 
 
 def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: list[str], units: list[str], form: str = "10-K") -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
@@ -290,16 +299,17 @@ def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
         revenue_row, revenue_definition = select_total_revenue_row(
             filing_statement_rows(client, cik, filing), filing.report_date)
     except ValueError as error:
-        if filing.form == "10-Q":
-            return unavailable_facts(filing.report_date, str(error))
-        raise
-    revenue_tag, revenue_values, revenue_current = _fact_for_statement_row(
-        facts, revenue_row, CONCEPTS["total_revenue"][1], ["USD"], filing.form)
+        return unavailable_facts(filing.report_date, str(error))
+    try:
+        revenue_tag, revenue_values, revenue_current = _fact_for_statement_row(
+            facts, revenue_row, CONCEPTS["total_revenue"][1], ["USD"], filing.form)
+    except ValueError as error:
+        return unavailable_facts(filing.report_date, str(error))
     fiscal_end = revenue_current["end"]
     revenue_prior = prior_annual_fact(revenue_values, revenue_current)
     if filing.form == "10-K" and revenue_prior is None:
-        raise ValueError("Revenue has no prior annual period in company facts.")
-    prior_end = revenue_prior["end"]
+        return unavailable_facts(filing.report_date, "Revenue has no prior annual period in company facts.")
+    prior_end = revenue_prior["end"] if revenue_prior else "unavailable"
     results: dict[str, Any] = {"fiscal_year_end": fiscal_end, "prior_fiscal_year_end": prior_end, "concepts": {}}
     for key, (label, tags, units) in CONCEPTS.items():
         if key == "total_revenue":
@@ -579,7 +589,7 @@ def earnings_evidence(release_path: Path) -> list[str]:
     rows = table_rows(release_path)
     evidence: dict[str, tuple[list[str], list[str]]] = {}
     for index, cells in enumerate(rows):
-        label = cells[0].strip()
+        label = re.sub(r"\s+", " ", cells[0].strip())
         # Issuers can add a table-footnote marker to a consolidated label,
         # for example ``Total net sales (1)``. It does not make the row a
         # segment row, so remove only a trailing marker before testing it.
@@ -589,13 +599,13 @@ def earnings_evidence(release_path: Path) -> list[str]:
             continue
         # Releases use "Revenue", "Total revenue", or "Total net sales"
         # for the consolidated result. Do not accept a segment or adjusted row.
-        if re.fullmatch(r"(?:total )?(?:net )?revenues?|total net sales", plain_label, re.IGNORECASE):
+        if re.fullmatch(r"(?:(?:total|net) )?(?:revenues?|sales)", plain_label, re.IGNORECASE):
             evidence.setdefault("Total revenue", (cells, values[:2]))
         elif (re.fullmatch(r"diluted", label, re.IGNORECASE)
-              or re.search(r"diluted.*(?:earnings|net income|net loss)\s+per\s+(?:common\s+)?share", label, re.IGNORECASE)):
+              or re.search(r"diluted.*(?:earnings|(?:net )?income|(?:net )?loss)\s+per\s+(?:common\s+)?share", label, re.IGNORECASE)):
             context = " ".join(" ".join(row) for row in rows[max(0, index - 8):index])
             if (re.search(r"(earnings|income)\s+per\s+(common\s+)?share", context, re.IGNORECASE)
-                    or re.search(r"diluted.*(?:earnings|net income|net loss)\s+per\s+(?:common\s+)?share", label, re.IGNORECASE)):
+                    or re.search(r"diluted.*(?:earnings|(?:net )?income|(?:net )?loss)\s+per\s+(?:common\s+)?share", label, re.IGNORECASE)):
                 evidence.setdefault("Diluted EPS", (cells, values[:2]))
 
     missing = [label for label in ("Total revenue", "Diluted EPS") if label not in evidence]
@@ -656,15 +666,19 @@ def numbered_text(path: Path) -> str:
 def section_with_lines(path: Path, start: str, end: str) -> str:
     """Return one 10-K section, avoiding the table-of-contents occurrence."""
     lines = path.read_text(encoding="utf-8").splitlines()
+    def heading(value: str) -> str:
+        value = value.replace("&mdash;", " ").replace("&ndash;", " ")
+        value = re.sub(r"[\u2013\u2014\u2212\u00a0]", " ", value)
+        return re.sub(r"\s+", " ", value).strip()
     starts = [index for index, line in enumerate(lines)
-              if re.match(start, line.strip(), re.IGNORECASE)]
+              if re.match(start, heading(line), re.IGNORECASE)]
     if not starts:
         return numbered_text(path)
     # The substantive heading is normally the last matching heading before the
     # next Item.  This avoids the short table-of-contents copy near the front.
     begin = starts[-1]
     finish = next((index for index in range(begin + 1, len(lines))
-                   if re.match(end, lines[index].strip(), re.IGNORECASE)), len(lines))
+                   if re.match(end, heading(lines[index]), re.IGNORECASE)), len(lines))
     return "\n".join(f"{path.name}:L{number}: {line}"
                      for number, line in enumerate(lines[begin:finish], begin + 1))
 
@@ -673,30 +687,32 @@ def bounded_evidence(text: str, maximum_characters: int) -> str:
     """Keep role evidence within the Purdue model context window.
 
     The full filing remains in the run folder. The role receives cited
-    beginning and ending excerpts, with a marker for evidence not sent.
+    beginning and ending excerpts plus material middle lines.
     """
     if len(text) <= maximum_characters:
         return text
     marker = "[Evidence omitted from this role packet because of the model context limit.]"
-    each_side = (maximum_characters - len(marker) - 2) // 2
+    budget = maximum_characters - len(marker) - 2
     lines = text.splitlines()
-    beginning: list[str] = []
-    ending: list[str] = []
-    used = 0
-    for line in lines:
-        if used + len(line) + 1 > each_side:
-            break
-        beginning.append(line)
-        used += len(line) + 1
-    used = 0
-    for line in reversed(lines[len(beginning):]):
-        if used + len(line) + 1 > each_side:
-            break
-        ending.append(line)
-        used += len(line) + 1
+    material = re.compile(r"\b(?:realized\s+price|pricing|volume|debt|matur(?:es|ity)|liquidity|refinanc|savings?|restructur|guidance|backlog)\b", re.I)
+    selected: list[int] = []
+    def add(index: int) -> None:
+        if index in selected:
+            return
+        used = sum(len(lines[item]) + 1 for item in selected)
+        if used + len(lines[index]) + 1 <= budget:
+            selected.append(index)
+    for index, line in enumerate(lines):
+        if material.search(line):
+            add(index)
+    for index in range(len(lines)):
+        add(index)
+    for index in range(len(lines) - 1, -1, -1):
+        add(index)
+    selected.sort()
     # Do not split a filing line: every retained quotation keeps its source
     # filename and line reference, and the marker names the omitted span.
-    return "\n".join(beginning + [marker] + list(reversed(ending)))
+    return "\n".join([lines[index] for index in selected] + [marker])
 
 
 class QwenTokenCounter:

@@ -24,7 +24,13 @@ A lower score is justified by slowing demand, weaker customer activity, reduced 
 
 ## Output
 
-Write the assigned report sections: Overview; Market Positioning and Growth Outlook; and Future Developments and Strategic Recommendations. Use clear paragraphs of no more than two sentences. Support factual numeric claims with an exact saved-filing record in this form: `<!-- [source: line|file=8-K_exhibit_99_1.txt|line=44] -->`. Put each source record immediately after its claim. Do not use `file=...|line=...` without `line` as the source type, ranges such as `L34-L37`, or comma-separated sources in one record.
+Write the assigned report sections: Overview; Market Positioning and Growth Outlook; and Future Developments and Strategic Recommendations. Use clear analyst prose, not a list of generic observations. Support factual numeric claims with an exact saved-filing record in this form: `<!-- [source: line|file=8-K_exhibit_99_1.txt|line=44] -->`. Put each source record immediately after its claim. Do not use `file=...|line=...` without `line` as the source type, ranges such as `L34-L37`, or comma-separated sources in one record.
+
+Use this exact structure:
+
+- **Overview:** Write one evidence-led paragraph of 80 to 140 words. State the reported operating change, the principal driver, and one limit or risk. Do not use an unsupported superlative.
+- **Market Positioning and Growth Outlook:** Write three separate labelled lines: `Demand momentum: n/5 — ...`; `Expansion capacity: n/5 — ...`; and `Strategic durability: n/5 — ...`. Each line must identify the filing evidence behind the score. A score is an analyst judgment, but every supporting number must have its source record.
+- **Future Developments and Strategic Recommendations:** Write one paragraph that names an explicit management plan, guidance item, capital-allocation action, or measurable next-filing trigger. If the filing supplies none, say that it supplies none; never invent one.
 
 After the main paragraph of **each** assigned section, insert one blank line and then a standalone bold insight line. Write three distinct standalone bold insight lines in total. Each insight must be specific to this company and this filing packet: use a different operating fact, strategic priority, risk, guidance item, or measurable trigger in each one. Do not repeat the section's main conclusion or reuse generic language such as "execution remains important." Use this exact form:
 
