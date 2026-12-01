@@ -76,7 +76,7 @@ whether a report is inside the window. The authoritative index is
 | CRWV | 8-K `0001769628-26-000461` | 2026-11-10 16:05:53 | `7aa2fa0` | Late catch-up; not a clean client report. | Not used as a scored client view. |
 | NVDA | 8-K `0001045810-26-000088` | 2026-11-17 16:20:51 | `c62cdc4`, 2026-11-17 18:47:35 Eastern | Inside 24 hours. | Not computed: filing-sourced share count was unavailable. |
 | DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 12:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
-| MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | Pending this commit | Clean run ready to commit before 2026-12-02 16:06:11 Eastern. | Less than the price: low value 12.1339 versus price 153.67. |
+| MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
 
 ## Client views, reactions, and base rate
 
