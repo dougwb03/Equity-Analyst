@@ -177,6 +177,27 @@ def client_team_report(text: str) -> str:
     lines = [line for line in text.splitlines() if line.strip() not in discard]
     return "\n".join(lines).strip()
 
+def add_on_investment_discussion(run_dir: Path) -> list[str]:
+    """State what the two optional add-ons add without changing the rating."""
+    peer_path, guidance_path = run_dir / "peer_relative_valuation.json", run_dir / "guidance_monitor.json"
+    peer = json.loads(peer_path.read_text(encoding="utf-8")) if peer_path.exists() else {}
+    guidance = json.loads(guidance_path.read_text(encoding="utf-8")) if guidance_path.exists() else {}
+    peer_conclusion = peer.get("classification", "not established")
+    peer_reason = peer.get("reason", "the peer comparison was not available")
+    projection = "established" if guidance.get("result_vs_guidance") else "not established"
+    projection_detail = (
+        "The saved earnings release explicitly compares a reported result with the issuer's prior guidance midpoint."
+        if projection == "established" else
+        "The saved earnings release does not establish a comparable reported result versus the issuer's prior guidance midpoint."
+    )
+    return [
+        "## Add-on investment discussion",
+        f"- **Peer comparison:** {peer_conclusion}. {peer_reason}.",
+        f"- **Earnings versus filed projection:** {projection}. {projection_detail}",
+        "- **Pricing-in monitor:** not established from filings alone. Compare the first regular-session close after the filing with the saved pre-filing close before treating the result as priced in.",
+        "- The worksheet's final Buy, Hold, or Sell decision remains unchanged because these add-ons do not replace its filing-sourced owner-cash-flow valuation inputs.",
+    ]
+
 def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     investment=run_dir/"investment_report.md"
@@ -189,6 +210,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Desk report: {ticker}","",
           "## Verified team report", team_report.rstrip(), "", "## Verification record",
           *verification_summary(verified.read_text(encoding="utf-8")), "", peer_relative.rstrip(), "", guidance.rstrip(),
+          "", *add_on_investment_discussion(run_dir),
           "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]

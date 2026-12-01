@@ -29,6 +29,14 @@ class RelativeValuationTests(unittest.TestCase):
         self.assertEqual(result["classification"], "not established")
         self.assertIn("not available", result["reason"])
 
+    def test_catalog_selects_semiconductor_peer_from_saved_industry_terms(self):
+        selected = relative.catalog_peer_selection(
+            "Our semiconductor products serve data center and optical networking customers.", "MRVL"
+        )
+        self.assertTrue(selected)
+        self.assertNotIn("MRVL", [item["ticker"] for item in selected])
+        self.assertIn("target saved 10-K matched", selected[0]["basis"])
+
 
 if __name__ == "__main__":
     unittest.main()

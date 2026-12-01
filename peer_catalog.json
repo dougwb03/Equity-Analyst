@@ -1,0 +1,18 @@
+[
+  {"ticker": "AVGO", "category": "semiconductors", "industry": "semiconductors and infrastructure software", "keywords": ["semiconductor", "data center", "networking", "custom silicon", "optical"]},
+  {"ticker": "AMD", "category": "semiconductors", "industry": "semiconductors", "keywords": ["semiconductor", "processor", "data center", "accelerated computing"]},
+  {"ticker": "NVDA", "category": "semiconductors", "industry": "accelerated computing and semiconductors", "keywords": ["semiconductor", "data center", "artificial intelligence", "accelerated computing", "gpu"]},
+  {"ticker": "INTC", "category": "semiconductors", "industry": "semiconductors", "keywords": ["semiconductor", "foundry", "processor", "data center"]},
+  {"ticker": "DELL", "industry": "enterprise hardware and infrastructure", "keywords": ["server", "enterprise", "storage", "infrastructure", "data center"]},
+  {"ticker": "CSCO", "industry": "networking equipment", "keywords": ["networking", "switch", "router", "enterprise network", "data center"]},
+  {"ticker": "ORCL", "industry": "enterprise software and cloud infrastructure", "keywords": ["cloud", "database", "enterprise software", "data center"]},
+  {"ticker": "MSFT", "industry": "cloud software", "keywords": ["cloud", "software", "artificial intelligence", "data center"]},
+  {"ticker": "AMZN", "industry": "cloud infrastructure and retail", "keywords": ["cloud", "retail", "e-commerce", "data center"]},
+  {"ticker": "META", "industry": "digital advertising and social platforms", "keywords": ["advertising", "social", "digital advertising", "artificial intelligence"]},
+  {"ticker": "GOOGL", "industry": "digital advertising and cloud services", "keywords": ["advertising", "cloud", "search", "artificial intelligence"]},
+  {"ticker": "WMT", "industry": "mass retail", "keywords": ["retail", "store", "merchandise", "consumer"]},
+  {"ticker": "COST", "industry": "warehouse retail", "keywords": ["retail", "warehouse", "membership", "consumer"]},
+  {"ticker": "JPM", "industry": "banking and financial services", "keywords": ["banking", "lending", "deposit", "financial services"]},
+  {"ticker": "XOM", "industry": "integrated energy", "keywords": ["oil", "gas", "energy", "refining"]},
+  {"ticker": "UNH", "industry": "managed health care", "keywords": ["health insurance", "medical care", "health benefits", "managed care"]}
+]

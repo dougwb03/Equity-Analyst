@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import subprocess
 import sys
@@ -20,6 +21,46 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 READER = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_data_reader.py"
+CATALOG = ROOT / "peer_catalog.json"
+
+
+def catalog_peer_selection(filing_text: str, target_ticker: str) -> list[dict[str, str]]:
+    """Select filing-relevant catalog peers without a model or price inference.
+
+    The target's saved 10-K supplies the industry terms.  The catalog is a
+    transparent, reviewable mapping, not a claim that two issuers are exact
+    substitutes.  No match is safer than an unrelated forced comparison.
+    """
+    try:
+        catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    normalized = " ".join(filing_text.lower().split())
+    scored: list[tuple[int, str, str, dict[str, str]]] = []
+    for item in catalog:
+        ticker = str(item.get("ticker", "")).upper()
+        if not ticker or ticker == target_ticker.upper():
+            continue
+        hits = [term for term in item.get("keywords", []) if re.search(r"\b" + re.escape(term.lower()) + r"\b", normalized)]
+        if hits:
+            scored.append((len(hits), str(item.get("category", ticker)), ticker, {
+                "ticker": ticker,
+                "basis": f"catalog peer for {item.get('industry', 'industry not named')}; target saved 10-K matched: {', '.join(hits[:3])}",
+            }))
+    # Prefer the category with the broadest independent support. This avoids
+    # mixing a single broad keyword match (for example, "data center") with a
+    # peer group supported by several industry-specific matches.
+    category_counts: dict[str, int] = {}
+    category_scores: dict[str, int] = {}
+    for score, category, _, _ in scored:
+        category_counts[category] = category_counts.get(category, 0) + 1
+        category_scores[category] = category_scores.get(category, 0) + score
+    if not category_counts:
+        return []
+    category = max(category_counts, key=lambda key: (category_counts[key], category_scores[key], key))
+    chosen = [item for item in scored if item[1] == category]
+    chosen.sort(key=lambda item: (-item[0], item[2]))
+    return [item[3] for item in chosen[:3]]
 
 
 def automatic_peer_packet(run_dir: Path, packet: dict[str, Any]) -> dict[str, Any]:
@@ -41,6 +82,8 @@ def automatic_peer_packet(run_dir: Path, packet: dict[str, Any]) -> dict[str, An
         ticker_rows = list(client.get_json("https://www.sec.gov/files/company_tickers.json").values())
         filing_text = (run_dir / "10-K.txt").read_text(encoding="utf-8", errors="replace")
         selected = discover_peer_tickers(filing_text, ticker_rows, manifest["ticker"])
+        if not selected:
+            selected = catalog_peer_selection(filing_text, manifest["ticker"])
         peers, excluded = [], []
         for selection in selected:
             peer, failure = collect_peer(client, selection)
@@ -125,7 +168,7 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 def render(result: dict[str, Any]) -> str:
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
-             "- Peer selection: public competitors are either supplied with the run or named in the target's saved 10-K competition discussion. The desk does not infer an unnamed competitor."]
+             "- Peer selection: public competitors are supplied with the run, named in the target's saved 10-K competition discussion, or selected from the documented catalog when the target 10-K matches its industry terms. The desk does not use an unrelated issuer as a forced peer."]
     if not result["peers"]:
         excluded = result.get("excluded_peers", [])
         exclusion_line = ("- Excluded peers: " + "; ".join(f"{item['ticker']} — {item['reason']}" for item in excluded) + ".") if excluded else "- Excluded peers: none."

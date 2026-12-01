@@ -26,6 +26,7 @@ import checkpoint_1.equity_desk as sec
 
 GUIDANCE_PATTERN = re.compile(r"\b(?:guidance|outlook|forecast|expect(?:s|ed|ation)?|reaffirm(?:s|ed|ing)|rais(?:e|es|ed|ing)|lower(?:s|ed|ing)|withdraw(?:s|n|ing)?)\b", re.I)
 ITEM_202 = re.compile(r"item\s*2\.02", re.I)
+VERSUS_GUIDANCE_PATTERN = re.compile(r"\b(?:above|below)\s+the\s+(?:mid-?point|midpoint)\s+of\s+(?:the\s+)?(?:company(?:['’]s)?\s+)?guidance\b", re.I)
 
 
 def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
@@ -39,6 +40,21 @@ def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
         if excerpt and excerpt not in excerpts:
             excerpts.append(excerpt[:600])
         if len(excerpts) == limit:
+            break
+    return excerpts
+
+
+def result_vs_guidance_excerpts(text: str, limit: int = 2) -> list[str]:
+    """Return only an issuer's explicit reported comparison with prior guidance."""
+    excerpts: list[str] = []
+    lines = [re.sub(r"\s+", " ", line).strip() for line in text.splitlines()]
+    for index, line in enumerate(lines):
+        if not line or not VERSUS_GUIDANCE_PATTERN.search(line):
+            continue
+        excerpt = " ".join(part for part in lines[max(0, index - 1):index + 2] if part)
+        if excerpt and excerpt not in excerpts:
+            excerpts.append(excerpt[:700])
+        if len(excerpts) >= limit:
             break
     return excerpts
 
@@ -82,6 +98,17 @@ def render(result: dict[str, Any]) -> str:
     history = result.get("history", [])
     disclosures = sum(bool(item.get("guidance_excerpts")) for item in history)
     lines = [
+        "## Earnings versus filed projection",
+        "",
+        "- Method: the desk reports an earnings-versus-projection result only when the issuer's saved Exhibit 99.1 explicitly compares reported performance with its own prior guidance. It does not treat a filing disclosure as an analyst-consensus estimate.",
+    ]
+    comparisons = result.get("result_vs_guidance", [])
+    if comparisons:
+        lines += ["- **Result versus filed projection: established.** The issuer explicitly states the comparison below; the desk does not recalculate a beat or miss."]
+        lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in comparisons]
+    else:
+        lines += ["- **Result versus filed projection: not established.** The saved release does not contain an explicit, comparable reported result versus the issuer's stated guidance midpoint."]
+    lines += ["- **Pricing-in monitor:** not established from the filing alone. The desk records the filing-time regular-way close; it treats the first regular close after the filing as the future reaction check, not as proof that guidance was already priced in.", "",
         "## Guidance credibility monitor",
         "",
         "- Method: the desk saves the current Exhibit 99.1 and up to four earlier Item 2.02 Exhibit 99.1 releases. It identifies guidance-language excerpts, but does not estimate a beat, miss, raise, or cut from unstructured prose.",
@@ -116,6 +143,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     result: dict[str, Any] = {
         "current_accession": current_accession,
         "current_guidance_excerpts": guidance_excerpts(current_text),
+        "result_vs_guidance": result_vs_guidance_excerpts(current_text),
         "history": [],
         "errors": [],
     }

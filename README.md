@@ -27,7 +27,7 @@ SEC request.
 
 Set `API_KEY` in `.env`. The program reads this name directly; it does not
 require an `OPENAI_API_KEY` alias. By default, the program uses the Purdue
-GenAI Studio endpoint and `qwen3.8:27b`. Set `OPENAI_MODEL` or
+GenAI Studio endpoint and `llama3.1:latest`. Set `OPENAI_MODEL` or
 `OPENAI_BASE_URL` only to override those defaults.
 
 Set `LSEG_APP_KEY` in `.env` for the LSEG price-and-volume reader. Before a
@@ -64,10 +64,46 @@ Accepted time. It labels the annual period used in owner-cash-flow valuation,
 the latest saved 10-Q, and the earnings-release period. It does not silently
 mix annual cash-flow inputs with quarterly earnings-release figures.
 
+The peer-relative valuation module identifies public competitors named in the
+target's saved 10-K competition discussion. When that text names no safely
+mapped public competitor, it uses the documented industry-keyword catalog in
+`peer_catalog.json`; the target's saved 10-K must match the catalog terms. It
+compares trailing P/E, reported revenue growth, and operating margin using
+LSEG closes and SEC filing facts.
+It labels a company potentially undervalued or overvalued only when its P/E
+and both quality checks support that conclusion; a multiple discount or premium
+alone is not a valuation conclusion. Use `--peers` only to override the
+filing-detected peer set. If the target's 10-K does not name a public
+competitor that can be safely mapped to SEC facts, the comparison states
+`not established`; it never uses an unrelated issuer as a forced peer.
+
+The earnings-versus-filed-projection monitor reports a beat or miss only when
+the current Exhibit 99.1 explicitly compares a reported result with the
+issuer's own prior guidance midpoint. It does not substitute analyst-consensus
+estimates. It also states that whether the result was priced in is not
+established from the filing alone; the next regular-session close is the future
+reaction check. The guidance credibility monitor saves the current Exhibit 99.1
+and up to four earlier Item 2.02 exhibits. It reports disclosed guidance
+language and its filing accession. It gives no credibility score unless a
+stated metric, period, units, and range can be matched to a later reported SEC
+result without estimation. A failed historical fetch writes the monitor's
+limitation and does not stop the desk.
+
+The peer and guidance modules run only after the agent team has saved its
+normal report. They add sections to the final desk report and do not change
+the agent-team model prompts, output limits, worksheet judgment, verification,
+or final recommendation.
+
 Run the full desk for one ticker:
 
 ```bash
 python3 desk.py TICKER
+```
+
+Override automatic peer detection only when you have a declared peer set:
+
+```bash
+python3 desk.py TICKER --peers PEER1 PEER2
 ```
 
 Write a weekly live record only when the target filing was accepted this week:
