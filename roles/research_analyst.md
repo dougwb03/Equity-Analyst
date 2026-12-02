@@ -22,6 +22,20 @@ Score each area from 1 to 5 and give its number and filing source:
 
 A lower score is justified by slowing demand, weaker customer activity, reduced expansion, rising competitive pressure, or a filing that does not support the claimed strategy. A higher score requires clear evidence of durable growth that is not only a one-time event.
 
+## Numeric score triggers
+
+Use a numeric trigger only when the saved filing supplies the same measure for
+the same comparison period. Demand momentum is normally 4/5 or 5/5 when the
+reported comparable-sales, volume, or revenue measure is at least 10% higher
+year over year; it is normally 2/5 or below when that measure is flat or lower.
+Expansion capacity is normally 4/5 or 5/5 when a filed capacity, location, or
+customer measure rises at least 5%; it is normally 2/5 or below when the filed
+measure falls or management withdraws the plan. Strategic durability normally
+falls one score when a saved filing shows a margin decline of at least 2
+percentage points, a disclosed customer concentration risk, or an explicit
+competitive loss. If the packet lacks a comparable numeric measure, say so;
+do not invent a threshold or report this framework as a company fact.
+
 ## Output
 
 Write the assigned report sections: Overview; Market Positioning and Growth Outlook; and Future Developments and Strategic Recommendations. Use clear analyst prose, not a list of generic observations. Support factual numeric claims with an exact saved-filing record in this form: `<!-- [source: line|file=8-K_exhibit_99_1.txt|line=44] -->`. Put each source record immediately after its claim. Do not use `file=...|line=...` without `line` as the source type, ranges such as `L34-L37`, or comma-separated sources in one record.

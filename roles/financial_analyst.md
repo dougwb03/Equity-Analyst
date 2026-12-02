@@ -23,6 +23,19 @@ Score each area from 1 to 5 and give its number, definition, and filing source:
 
 A lower score is justified by margin pressure, weak cash conversion, rising leverage, weak returns, or a valuation that needs unusually high growth. A higher score requires profitable growth, positive free cash flow, and clear balance-sheet support.
 
+## Numeric score triggers
+
+Use a trigger only when code has supplied each comparable input. Profitability
+normally scores 4/5 or 5/5 when revenue growth is positive and operating
+margin is at least 10%; it normally scores 2/5 or below when revenue is lower
+year over year or operating margin is below 5%. Cash conversion normally
+scores 4/5 or 5/5 when cash from operations is at least net income and capital
+spending is below cash from operations; it normally scores 2/5 or below when
+cash from operations is below net income or free cash flow is negative.
+Financial strength normally falls one score when debt-to-equity rises by at
+least 0.25 from the comparable period. State “not assessed” when code lacks a
+required input; never create a number from this framework.
+
 ## Output
 
 Write the Valuation Insights section. Use clear paragraphs of no more than two sentences. State each ratio’s definition and quoted inputs. Use exact XBRL records with tag, period, and value for filing facts. Use ratio records with operation, inputs, result, and definition for calculations. Put each source record immediately after its claim. Do not use `fact=`, `evidence=`, or a pipeline-step name as a source.

@@ -166,6 +166,45 @@ class AgentTeamTests(unittest.TestCase):
         line = "Demand momentum: 4/5 — revenue increased $114.5 billion."
         self.assertEqual(agent_team.report_claim_numbers(line), ["$114.5"])
 
+    def test_fiscal_year_label_is_not_treated_as_a_numeric_claim(self):
+        self.assertEqual(agent_team.report_claim_numbers("Revenue increased in fiscal year 2026."), [])
+
+    def test_wrong_number_in_an_insight_refuses_client_output(self):
+        report = "## Overview\n\n**Insight: Revenue was $101.** <!-- [source: line|file=8-K.txt|line=1] -->"
+        marks = [{"line": "3", "number": "$101", "mark": "wrong"}]
+        failures = agent_team.insight_verification_failures(report, marks)
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0]["number"], "$101")
+
+    def test_wrong_number_outside_an_insight_does_not_trigger_the_insight_refusal(self):
+        report = "## Overview\nRevenue was $101. <!-- [source: line|file=8-K.txt|line=1] -->"
+        marks = [{"line": "2", "number": "$101", "mark": "wrong"}]
+        self.assertEqual(agent_team.insight_verification_failures(report, marks), [])
+
+    def test_seeded_four_percentage_point_growth_error_is_marked_and_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            (run / "8-K_exhibit_99_1.txt").write_text("Revenue grew 10% year over year.\n")
+            seeded = "**Insight: Revenue grew 14% year over year.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->"
+            marks = agent_team.verification_rows(seeded, run, {"concepts": {}})
+            self.assertEqual(marks[0]["mark"], "wrong")
+            self.assertEqual(len(agent_team.insight_verification_failures(seeded, marks)), 1)
+
+    def test_clean_growth_claim_passes_the_same_verifier_check(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            (run / "8-K_exhibit_99_1.txt").write_text("Revenue grew 10% year over year.\n")
+            clean = "**Insight: Revenue grew 10% year over year.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->"
+            marks = agent_team.verification_rows(clean, run, {"concepts": {}})
+            self.assertEqual(marks[0]["mark"], "correct")
+            self.assertEqual(agent_team.insight_verification_failures(clean, marks), [])
+
+    def test_supported_price_to_earnings_multiple_is_not_a_false_error(self):
+        line = "P/E: 48.42x. <!-- [source: ratio|operation=divide|inputs=1005.16;20.76|result=48.41811175337187|definition=price / diluted EPS] -->"
+        source = agent_team.source_fields(agent_team.SOURCE.findall(line)[0])
+        mark, _ = agent_team.machine_mark(line, "48.42", source, Path("."), {"concepts": {}})
+        self.assertEqual(mark, "correct")
+
     def test_structure_failure_requires_all_three_market_scores(self):
         outputs = {
             "Research Analyst": "## Overview\nEvidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=1] -->\n\n## Market Positioning and Growth Outlook\nDemand momentum: 4/5 — evidence.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n## Future Developments and Strategic Recommendations\nFiling monitor.\n\n**Insight: Monitor.** <!-- [source: line|file=8-K.txt|line=3] -->",
@@ -181,6 +220,14 @@ class AgentTeamTests(unittest.TestCase):
         normalized = agent_team.normalize_advisor_labels(raw)
         self.assertIn("**Main support:** evidence", normalized)
         self.assertIn("**Valuation limit:** limit", normalized)
+
+    def test_roles_state_numeric_decision_triggers_without_making_them_filing_facts(self):
+        research = (Path(__file__).parents[1] / "roles" / "research_analyst.md").read_text()
+        financial = (Path(__file__).parents[1] / "roles" / "financial_analyst.md").read_text()
+        advisor = (Path(__file__).parents[1] / "roles" / "investment_advisor.md").read_text()
+        self.assertIn("at least 10%", research)
+        self.assertIn("at least net income", financial)
+        self.assertRegex(advisor, r"falls by at\s+least 2 percentage points")
 
     def test_auto_peer_discovery_uses_public_competitors_named_in_the_saved_filing(self):
         filing = "Our business competes with Sample Rival and Example Systems in the relevant market."

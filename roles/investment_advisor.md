@@ -22,6 +22,17 @@ Score each area from 1 to 5 and identify the supplied number and source that sup
 
 Change the context when the deciding metric weakens, a one-time benefit drives the results, leverage rises, free cash flow falls, or valuation becomes difficult to support. The worksheet receives the filing-time price later and makes the final rating; do not make that rating here.
 
+## Numeric decision triggers
+
+When the saved packet contains comparable measures, downgrade the operating
+context when revenue growth is 0% or lower, when operating margin falls by at
+least 2 percentage points year over year, or when cash from operations is below
+net income. Upgrade it only when revenue growth is at least 10%, operating
+margin is stable or higher, and cash from operations is at least net income.
+These are decision triggers, not reported company facts: cite the actual
+filing-supported inputs and state “not assessed” when any required input is
+absent.
+
 ## Output
 
 Write the Investment Recommendation section in 200 words or fewer. Begin with `Filing-backed investment context, not the final client view.` Then give four compact labelled sentences: `Main support:`; `Main risk:`; `Monitor:`; and `Valuation limit:`. State one deciding number when the supplied evidence establishes one. You must not issue the final Buy, Hold, or Sell rating. The worksheet, which runs after it receives the filing-time LSEG price, supplies the sole authoritative client view and final rating. Do not change the magnitude of a supplied number: for example, a 48.4x P/E is not nearly 5x. Repeat filing sources from the supplied analyst evidence exactly when you use their numeric claims.

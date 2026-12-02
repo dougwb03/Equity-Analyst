@@ -688,7 +688,16 @@ def report_claim_numbers(line: str) -> list[str]:
             continue
         if re.match(r"^\s*(?:[-*]\s*)?\d+[.)]\s+", content) and match.start() == len(content) - len(content.lstrip()):
             continue
-        if token.isdigit() and 1900 <= int(token) <= 2100 and re.search(r"(?:fiscal|calendar|quarter|q[1-4])[^\n]{0,12}$", before):
+        # A fiscal or calendar year labels a period. Its support is the source
+        # record's period, not a separate numeric claim to be matched to a
+        # filing line. This prevents a correct "fiscal year 2026" label from
+        # appearing as a false verifier error.
+        period_context = content[max(0, match.start() - 35):min(len(content), match.end() + 24)].lower()
+        if token.isdigit() and 1900 <= int(token) <= 2100 and (
+            re.search(r"(?:fiscal|calendar)\s+(?:year\s+)?$", before) or
+            re.search(r"\b(?:fiscal|calendar)\s+(?:year\s+)?" + re.escape(token) + r"\b", period_context) or
+            re.search(r"\b(?:year|quarter)\s+(?:ended|ending)\b", period_context)
+        ):
             continue
         if token.isdigit() and re.search(r"^\s*(?:year|quarter)\b", after):
             continue
@@ -1123,6 +1132,22 @@ def verification_rows(report: str, run_dir: Path, facts: dict[str, Any]) -> list
     return rows
 
 
+def insight_verification_failures(report: str, marks: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Return deterministic verifier failures that occur inside bold Insights.
+
+    A cited Insight is a core claim, not decorative prose. The run keeps its
+    verifier artifact for diagnosis, but it may not proceed to a client report
+    if deterministic checks find an unsupported or wrong number in that line.
+    """
+    lines = report.splitlines()
+    failures: list[dict[str, str]] = []
+    for row in marks:
+        index = int(row["line"]) - 1
+        if row["mark"] != "correct" and 0 <= index < len(lines) and re.match(r"^\s*\*\*Insight:", lines[index]):
+            failures.append(row)
+    return failures
+
+
 def cited_filing_texts(report: str, run_dir: Path) -> dict[str, str]:
     """Give the Verifier only saved filing lines that the report cites.
 
@@ -1182,6 +1207,10 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
     verified = first + "\n\n## Verification Marks\n\n" + table + "\n\n## Verifier Semantic Check\n\n" + semantic + "\n\n" + "\n".join(lines[1:]) + "\n"
     path = run_dir / "verified_report.md"; path.write_text(verified, encoding="utf-8")
     print(f"Verified report: {path}")
+    insight_failures = insight_verification_failures(report, marks)
+    if insight_failures:
+        details = "; ".join(f"line {row['line']}, {row['number']} ({row['mark']})" for row in insight_failures)
+        raise ValueError(f"verifier refused client output: Insight check failed: {details}")
     return record(state, "14_verifier", packet, {"marks": marks, "semantic_check": semantic, "verified_report": str(path)})
 
 
