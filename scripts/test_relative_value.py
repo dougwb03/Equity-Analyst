@@ -33,7 +33,7 @@ class RelativeValueTests(unittest.TestCase):
         target["eps"] = None
         self.assertEqual(rv.calculate(target, [issuer("A"), issuer("B")])["status"], "not computed")
 
-    def test_build_reads_only_saved_peer_packet(self):
+    def test_build_uses_saved_peer_packet_when_it_is_sufficient(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
             packet = {"target": issuer("T", price=10, eps=2, pe=5),
@@ -43,7 +43,29 @@ class RelativeValueTests(unittest.TestCase):
             self.assertEqual(saved["source_packet"], "peer_relative_valuation.json")
             text = path.read_text(encoding="utf-8")
             self.assertIn("saved SEC EDGAR annual facts", text)
-            self.assertNotIn("Yahoo", text)
+            self.assertIn("Yahoo Finance can identify same-industry candidate tickers only", text)
+            self.assertEqual(saved["peer_discovery"]["source"], "saved filing-named or catalog peer selection")
+
+    def test_yahoo_candidates_are_not_used_until_sec_and_lseg_validate_them(self):
+        existing = [issuer("A", pe=8)]
+        candidates = [
+            {"ticker": "B", "basis": "Yahoo Finance industry discovery only"},
+            {"ticker": "C", "basis": "Yahoo Finance industry discovery only"},
+            {"ticker": "D", "basis": "Yahoo Finance industry discovery only"},
+        ]
+        calls = []
+
+        def fetcher(selection):
+            calls.append(selection["ticker"])
+            if selection["ticker"] == "B":
+                return None, "SEC annual diluted EPS was unavailable"
+            return issuer(selection["ticker"], pe=12 if selection["ticker"] == "C" else 14), None
+
+        peers, excluded = rv.supplement_with_candidates(existing, candidates, "T", fetcher)
+        self.assertEqual(calls, ["B", "C", "D"])
+        self.assertEqual([item["ticker"] for item in peers], ["A", "C", "D"])
+        self.assertEqual(excluded, [{"ticker": "B", "reason": "SEC annual diluted EPS was unavailable"}])
+        self.assertEqual(rv.calculate(issuer("T", price=10, eps=2), peers)["status"], "computed")
 
 
 if __name__ == "__main__":

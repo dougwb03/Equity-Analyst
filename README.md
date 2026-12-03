@@ -329,16 +329,18 @@ python3 scripts/factor_check.py \
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
-The optional `Relative Value Test/` feature reads only the saved
-`peer_relative_valuation.json` packet. It uses SEC EDGAR annual diluted EPS
-and LSEG filing-time regular-way closes that the filing-backed peer module has
-already saved. It calculates the median eligible peer trailing P/E and applies
-that multiple to the target's SEC annual diluted EPS. It requires at least two
-eligible peers and writes `not computed` when the saved SEC or LSEG evidence is
-insufficient. It never calls Yahoo Finance, does not force a peer, and does
-not replace the worksheet decision. The filing-backed peer section supplies
-the growth-and-margin quality context; the relative P/E comparison is a
-separate, reproducible sensitivity check.
+The optional `Relative Value Test/` feature first uses filing-named and
+catalog peers from `peer_relative_valuation.json`. When fewer than two
+eligible peers remain, it can use Yahoo Finance only to discover additional
+same-industry **candidate tickers**. Yahoo Finance provides no price, earnings,
+debt, cash, revenue, margin, or valuation input. Each candidate must still
+produce SEC EDGAR annual diluted EPS and an LSEG filing-time regular-way close
+before the desk can use it. The feature calculates the median eligible peer
+trailing P/E and applies that multiple to the target's SEC annual diluted EPS.
+It writes `not computed` when fewer than two SEC/LSEG-validated peers remain.
+It does not force a peer or replace the worksheet decision. The filing-backed
+peer section supplies the growth-and-margin quality context; the relative P/E
+comparison is a separate, reproducible sensitivity check.
 
 Each run creates a new company-and-time folder in `runs/`. It saves filing
 texts, `facts.json`, every node's JSON input and output, `investment_report.md`,

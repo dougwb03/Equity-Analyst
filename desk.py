@@ -121,6 +121,12 @@ def filings_read(run_dir: Path) -> str:
         for peer in payload.get("peers", []):
             if peer.get("filing"):
                 accessions.add(("peer filing", peer["filing"]))
+    relative_value_packet = run_dir / "relative_value.json"
+    if relative_value_packet.exists():
+        payload = json.loads(relative_value_packet.read_text())
+        for peer in payload.get("peers", []):
+            if peer.get("filing"):
+                accessions.add(("peer filing", peer["filing"]))
     guidance_packet = run_dir / "guidance_monitor.json"
     if guidance_packet.exists():
         for item in json.loads(guidance_packet.read_text()).get("history", []):
