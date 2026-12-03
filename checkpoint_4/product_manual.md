@@ -2,8 +2,8 @@
 
 **Team:** Douglas Buckeridge, Alex Lisitsas, and Kole Williams  
 **Client:** An investor seeking absolute return.  
-**Status:** Checkpoint 4 draft. This manual reports only what the saved runs
-and files establish. It does not claim an investment method is validated.
+**Status:** Checkpoint 4 first draft. This manual reports only what the saved
+runs and files establish. It does not claim an investment method is validated.
 
 ## Question and decision
 
@@ -52,6 +52,8 @@ final client view. If evidence is unavailable, they say `not established`.
 | Worksheet | Calculates owner cash flow and the declared low/mid range. | Dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
+| Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
+| Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
 
 ## Client method and limits
 
@@ -78,6 +80,16 @@ whether a report is inside the window. The authoritative index is
 | DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 12:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
 | MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
 
+## Current client recommendation
+
+The latest supported client action is the MRVL worksheet's **Sell** result:
+its declared low owner-cash-flow value was 12.1339 per share versus a
+filing-time regular-way price of 153.67. This is a mechanical result of the
+team's declared valuation method and saved inputs, not a claim that Marvell
+will decline or a general recommendation to trade. The report's peer comparison
+and earnings-versus-filed-projection sections add context, but do not replace
+the worksheet as the sole source of the final client action.
+
 ## Client views, reactions, and base rate
 
 | Run | Original view | Reaction status | Honest conclusion |
@@ -94,9 +106,11 @@ comparison with an uncalculated base-rate result.
 
 ## Audits
 
-[`audits.md`](audits.md) contains the Session 10 ready-check format and two
-selected own-live-report audit tables. The completed project requires two full
-audits. This draft labels unfinished audit rows as pending.
+[`audits.md`](audits.md) contains the Session 10 ready-check format and
+prepared claim-and-source tables for NVDA, DELL, and the latest MRVL live run.
+The team will complete DELL and MRVL as its two final own-live-report audits;
+NVDA remains a documented price-reader transition case. This draft labels
+unfinished human-audit rows as pending.
 
 ## Join evaluation — draft status
 
@@ -126,6 +140,9 @@ change. A changed value will be retained only if the saved filing supports it.
 | Missing valuation input | NVDA worksheet printed `not computed`. | The desk does not infer share count or force a price conclusion. |
 | Unsupported model claim | Verifier and hook check. | The desk marks or refuses unsupported numbers; human review remains required before a live commit. |
 | Missing peer or guidance evidence | Add-on output. | Add-ons state `not established`; they do not invent competitors, guidance, or a beat/miss. |
+| Legacy price-provider difference | NVDA saved a Yahoo Finance close before the LSEG reader became the current reader. | The NVDA audit must identify the provider clearly; subsequent live runs use saved LSEG price and volume data. |
+| Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
+| Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 
 ## What the desk cannot show
 
@@ -138,27 +155,26 @@ change. A changed value will be retained only if the saved filing supports it.
 
 ## Team contributions
 
-These are draft paragraphs. Each member must review and revise their own
-paragraph before submission.
+**Douglas Buckeridge — desk and project management.** Douglas built and
+maintains the desk workflow, agent-team integration, verification controls, and
+report pipeline. He manages the project process, coordinates testing and live
+runs, and works with the team to review filing evidence and priorities.
 
-**Douglas Buckeridge — Orchestration and Verification Lead.** Douglas maintains
-the fixed-order desk workflow, agent-team graph, verifier, and report
-integration. He coordinates reliability testing and shared review of filing
-evidence and live-report output before material changes are committed.
+**Alex Lisitsas — verification and peer-value feature design.** Alex helped
+verify the desk's evidence and report process. He contributed to the design of
+the peer-value feature, including how peer comparisons can add context without
+replacing filing-sourced valuation or the worksheet decision.
 
-**Alex Lisitsas — Screening and Factor-Check Lead.** Alex owns seeker inputs,
-factor-screen design, and the pre-registered factor-check work. He reviews
-spinoff evidence, exclusions, factor interpretation, and research priorities
-with the team.
+**Kole Williams — product verification and current-state review.** Kole helped
+verify the product, reviewed whether reports and project materials were current,
+and supported the team's review of the desk, live record, and required project
+items.
 
-**Kole Williams — Market Data, Live Record, and Product Manual Lead.** Kole
-owns market-data operations, weekly live-record process, and manual upkeep. He
-reviews price evidence, records report timing and audit status, and contributes
-to team review of live reports and product choices.
-
-These roles establish accountability, not silos. All three members review
-material changes and live reports, discuss filing evidence, and contribute
-ideas before a client report is committed.
+The project has been a full team effort. These descriptions identify primary
+contributions at this stage, not fixed job boundaries. The team changes tasks
+as project needs change; all three members review material work, discuss ideas,
+and contribute across the desk before a client report or project submission is
+finalized.
 
 ## Reproduce the desk
 

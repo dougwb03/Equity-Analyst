@@ -94,6 +94,27 @@ normal report. They add sections to the final desk report and do not change
 the agent-team model prompts, output limits, worksheet judgment, verification,
 or final recommendation.
 
+## What a completed run contains
+
+Each timestamped run folder is the audit contract between desk parts. It saves
+the selected filing texts, `facts.json`, every role's input and output JSON,
+`investment_report.md`, `verified_report.md`, market data, the dated worksheet,
+and `desk_report.md`. The desk report starts with every filing it read. The
+worksheet supplies the only final Buy, Hold, or Sell action. The verified report
+keeps the full numerical verification table; the client-facing desk report
+shows its verification summary and preserves the source-gated team report.
+
+The peer module compares a filing-time trailing P/E, revenue growth, and
+operating margin against a documented peer set. It never treats a lower P/E by
+itself as proof of undervaluation. The earnings-versus-filed-projection module
+reports a beat or miss only where the issuer explicitly compares a result with
+its own previous guidance midpoint. It does not use analyst-consensus data.
+
+If a core part fails, the command stops and keeps the run folder for replay.
+If a post-report peer or guidance module fails, it writes a limitation and the
+checked core report remains available. A missing fact remains `not known` or
+`not computed`; it is never estimated.
+
 Run the full desk for one ticker:
 
 ```bash
@@ -139,6 +160,17 @@ python3 -m unittest discover -s skills/sec-spinoff-seeker/scripts -p 'test_*.py'
 python3 -m unittest discover -s skills/filing-valuation-worksheet/scripts -p 'test_*.py'
 ```
 
+The optional pre-registered factor check uses only completed, saved outcomes.
+It is not evidence of causation and does not alter a live report:
+
+```bash
+python3 scripts/factor_check.py \
+  --registry PATH_TO_REGISTRY.json \
+  --outcomes PATH_TO_COMPLETED_OUTCOMES.json \
+  --plan factor_check_plan.json \
+  --output factor_check_report.md
+```
+
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
@@ -161,3 +193,13 @@ For the Session 10 ready check, a teammate who did not write this README must
 clone the repository on their own machine, follow this README without help,
 run `python3 desk.py TICKER` on a company they select, and record the command,
 date, runner, and whether help was needed at the top of `audits.md`.
+
+## Project-delivery status
+
+| Project part | Current repository location | Current status | Remaining final-project work |
+|---|---|---|---|
+| Desk | Root source files, `roles/`, `skills/`, and `app.py` | One command and browser UI run the fixed pipeline. | A teammate must complete the fresh-clone ready check. |
+| Live record | `runs/live/` | NVDA, DELL, and MRVL were committed within their documented windows; CRWV is retained as a late practice record. | Keep the record and update its index after each required live run. |
+| Audits | `checkpoint_4/audits.md` | Detailed claim-and-source checklists are prepared. | Two team members must complete the human checks, record error and missing totals, and sign the ready check. |
+| Product manual | `checkpoint_4/product_manual.md` | First draft includes the design, evidence controls, live record, current client action, decision log, and team contributions. | Replace draft-status rows with final audit, reaction, base-rate, and same-packet join evidence. |
+| Project ledger | Final Brightspace Markdown upload | Not due for Checkpoint 4. | Create permanent GitHub links to desk, live record, audits, and final manual before project submission. |

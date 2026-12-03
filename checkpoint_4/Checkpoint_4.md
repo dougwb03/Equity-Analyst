@@ -12,8 +12,11 @@ Checkpoint 4 repository permalink:
 https://github.com/dougwb03/fin67110-fall2026/tree/COMMIT_HASH
 ```
 
-Replace `COMMIT_HASH` after committing and pushing. Use the full commit hash.
-Do not submit a moving branch link such as `main`.
+Replace `COMMIT_HASH` after committing and pushing the Checkpoint 4 first-draft
+updates. Use the full commit hash. Do not submit a moving branch link such as
+`main`.
 
-Before submission, add the current-week live report to `runs/live/README.md`
-and to `product_manual.md`, then commit and push.
+The current-week MRVL live report is already in `runs/live/README.md` and the
+product manual. Before submission, confirm the latest commit contains this
+folder, the desk, and `runs/live/`, then commit and push the first-draft
+updates.

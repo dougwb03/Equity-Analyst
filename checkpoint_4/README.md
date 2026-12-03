@@ -7,10 +7,14 @@ the live record in `../runs/live/`.
 - `audits.md` records audit status and the Session 10 ready-check format.
 - `Checkpoint_4.md` is the Brightspace submission note.
 
-Before Thursday, complete these items:
+Checkpoint 4 first-draft status:
 
-1. Run and push this week’s live report within 24 hours of EDGAR Accepted time.
-2. Add its row to `../runs/live/README.md` and `product_manual.md`.
-3. Have Alex Lisitsas and Kole Williams revise their own contribution paragraphs.
-4. Commit and push the desk, this folder, and the live record.
-5. Submit a permalink to that commit, not a moving `main` branch link.
+1. Complete: MRVL was committed inside its 24-hour EDGAR window and is listed
+   in `../runs/live/README.md` and `product_manual.md`.
+2. Complete: this folder, the desk, and the live record are in the repository.
+3. Before final project submission: Alex Lisitsas and Kole Williams should
+   review their contribution paragraphs and revise them if needed.
+4. Before final project submission: complete the two human audits, the
+   teammate fresh-clone ready check, and the same-packet join evaluation.
+5. For Checkpoint 4: commit these first-draft updates, push, and submit a
+   permalink to that commit—not a moving `main` branch link.
