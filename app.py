@@ -35,11 +35,13 @@ def report_for_page(report: str) -> str:
     return re.sub(r"\s*<!--\s*\[source:.*?\]\s*-->", "", report, flags=re.I)
 
 
-def run_desk(input_value: str, live: bool) -> tuple[int, str, Path | None]:
+def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, Path | None]:
     """Run the fixed pipeline command and return its assembled desk report."""
     command = [sys.executable, "-u", str(ROOT / "desk.py"), input_value]
     if live:
         command.append("--live")
+    if peers:
+        command.extend(["--peers", *peers])
 
     log: list[str] = []
     report_path: Path | None = None
@@ -60,13 +62,15 @@ def run_desk(input_value: str, live: bool) -> tuple[int, str, Path | None]:
                 stages.append(line.removesuffix(" starting..."))
                 status.info(f"Running: {stages[-1]}")
                 completed.progress(min(len(stages) * 7, 98), text=f"Running: {stages[-1]}")
-            if line.startswith("Desk report:"):
+            if line.startswith("Final desk report:"):
+                report_path = Path(line.removeprefix("Final desk report:").strip())
+            elif line.startswith("Desk report:"):
                 report_path = Path(line.removeprefix("Desk report:").strip())
             terminal.code("\n".join(log[-80:]), language="text")
         exit_code = process.wait()
 
     if exit_code == 0 and report_path and report_path.exists():
-        completed.progress(100, text="Desk report complete")
+        completed.progress(100, text="Final desk report complete")
         status.success("The fixed pipeline completed.")
     else:
         completed.empty()
@@ -124,9 +128,12 @@ with seeker_tab:
 
 with desk_tab:
     st.title("Equity Research Desk")
-    st.caption("Enter a ticker or screen. The fixed pipeline runs the team, worksheet, and hook in one shared folder.")
+    st.caption("Enter a ticker or screen. The desk detects public competitors named in the target 10-K unless you supply a peer override.")
 
-    saved_reports = sorted((ROOT / "runs").glob("**/desk_report.md"), reverse=True)
+    saved_reports = sorted(
+        [* (ROOT / "runs").glob("**/final_desk_report.md"), * (ROOT / "runs").glob("**/desk_report.md")],
+        reverse=True,
+    )
     if saved_reports:
         saved_options = {path.parent.name: path for path in saved_reports}
         selected_run = st.selectbox("Open a saved run", options=[""] + list(saved_options), format_func=lambda value: "Select a saved run" if not value else value)
@@ -135,6 +142,7 @@ with desk_tab:
 
     with st.form("run_desk"):
         desk_input = st.text_input("Ticker or screen", placeholder="TICKER or screen", max_chars=10).strip().upper()
+        peers_text = st.text_input("Peer override (optional)", placeholder="TICKER1, TICKER2")
         live = st.checkbox("Save as a live run", value=True)
         submitted = st.form_submit_button("Run desk", type="primary")
 
@@ -142,11 +150,12 @@ with desk_tab:
         try:
             if desk_input != "SCREEN" and not re.fullmatch(r"[A-Z.]{1,10}", desk_input):
                 raise ValueError("Enter one valid ticker symbol or screen.")
+            peers = peers_from_text(peers_text)
         except ValueError as error:
             st.error(str(error))
         else:
             st.subheader("Run progress")
-            exit_code, log, report_path = run_desk(desk_input.lower(), live)
+            exit_code, log, report_path = run_desk(desk_input.lower(), live, peers)
             st.session_state["last_log"] = log
             if exit_code == 0 and report_path:
                 st.session_state["last_report"] = str(report_path)
@@ -154,7 +163,7 @@ with desk_tab:
     report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
     if report and report.exists():
         st.divider()
-        st.subheader("Desk report")
+        st.subheader("Final desk report")
         st.caption(str(report))
         st.markdown(report_for_page(report.read_text(encoding="utf-8")), unsafe_allow_html=False)
 

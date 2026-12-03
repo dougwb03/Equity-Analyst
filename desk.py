@@ -30,18 +30,21 @@ def execute(command: list[str], label: str) -> tuple[str, float]:
     print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
     if result.returncode: raise RuntimeError(f"{label} failed: {result.stdout.strip()}")
     return result.stdout, elapsed
-def execute_add_on(command: list[str], label: str, run_dir: Path, output_name: str, heading: str) -> tuple[str, float]:
-    """Run a report add-on without changing the completed core desk output."""
+def execute_add_on(command: list[str], label: str, run_dir: Path, output_name: str, heading: str,
+                   required_section: bool = False) -> tuple[str, float]:
+    """Run a report section without changing the completed core desk output."""
     started = time.monotonic(); result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); elapsed = time.monotonic()-started
     print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
     if result.returncode:
         output = run_dir / output_name
-        output.write_text(f"## {heading}\n\n- not computed: optional add-on failed after the core report was saved.\n- Limitation: {result.stdout.strip() or 'no error text returned'}.\n", encoding="utf-8")
+        status = "required report section failed after the core report was saved" if required_section else "optional add-on failed after the core report was saved"
+        output.write_text(f"## {heading}\n\n- not computed: {status}.\n- Limitation: {result.stdout.strip() or 'no error text returned'}.\n", encoding="utf-8")
     return result.stdout, elapsed
-def add_on_placeholder(run_dir: Path, output_name: str, heading: str) -> None:
+def add_on_placeholder(run_dir: Path, output_name: str, heading: str, required_section: bool = False) -> None:
     path = run_dir / output_name
     if not path.exists():
-        path.write_text(f"## {heading}\n\n- not computed: this optional add-on has not completed.\n", encoding="utf-8")
+        status = "this required report section has not completed" if required_section else "this optional add-on has not completed"
+        path.write_text(f"## {heading}\n\n- not computed: {status}.\n", encoding="utf-8")
 def top_screen_ticker(run_dir: Path) -> str:
     rows=json.loads((run_dir/"registry.json").read_text())
     eligible=[r for r in rows if r.get("stage")=="in its window" and not r.get("excluded") and r.get("symbol",{}).get("value")]
@@ -214,18 +217,21 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = client_team_report(team_report)
-    text=[f"Filings read: {filings_read(run_dir)}","",f"# Desk report: {ticker}","",
+    text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
           "## Verified team report", team_report.rstrip(), "", "## Verification record",
           *verification_summary(verified.read_text(encoding="utf-8")), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", *add_on_investment_discussion(run_dir),
           "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
-    relative = run_dir / "relative_value.md"
-    if relative.exists():
-        text += ["", relative.read_text(encoding="utf-8")]
     text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]
+    relative = run_dir / "relative_value.md"
+    relative_text = relative.read_text(encoding="utf-8") if relative.exists() else (
+        "## Relative value analysis\n\n"
+        "- not computed: required report section is missing from this saved run.\n"
+    )
+    text += ["", relative_text.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
-    path=run_dir/"desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8"); return path
+    path=run_dir/"final_desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8"); return path
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:
     agent_command=[sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)]
     if peers: agent_command += ["--peers", *peers]
@@ -241,15 +247,16 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     sheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     _,timings["worksheet hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"worksheet hook")
     append_final_decision(run_dir/"verified_report.md", worksheet_decision(sheet.read_text(encoding="utf-8")))
-    # Save the normal desk artifact before optional comparison and guidance work.
-    # Those modules can add evidence, but cannot prevent the core report.
+    # Save the normal desk artifact before the report-enrichment sections.
+    # A section failure writes its limitation and cannot erase the checked core report.
     add_on_placeholder(run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     add_on_placeholder(run_dir,"guidance_credibility.md","Guidance credibility monitor")
+    add_on_placeholder(run_dir,"relative_value.md","Relative value analysis",required_section=True)
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
-    _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis")
+    _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
     report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")
     return report
@@ -257,12 +264,14 @@ def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("input",nargs="?",help="Ticker symbol or the word screen"); parser.add_argument("--start-date",default=(dt.date.today()-dt.timedelta(days=365)).isoformat()); parser.add_argument("--live",action="store_true"); parser.add_argument("--replay",type=Path); parser.add_argument("--conference-call-file",type=Path); parser.add_argument("--conference-call-source"); parser.add_argument("--peers",nargs="*",default=[],help="Optional peer ticker overrides; otherwise the desk detects competitors named in the target 10-K")
     args=parser.parse_args()
     if args.replay:
-        report=args.replay/"desk_report.md"
-        if not report.exists(): raise RuntimeError("saved folder lacks desk_report.md")
+        report=args.replay/"final_desk_report.md"
+        if not report.exists():
+            report=args.replay/"desk_report.md"
+        if not report.exists(): raise RuntimeError("saved folder lacks final_desk_report.md or legacy desk_report.md")
         sheets=sorted(args.replay.glob("worksheet_*.md")); market=args.replay/"market_data.json"
         if not sheets or not market.exists(): raise RuntimeError("saved folder lacks the worksheet or market-data artifact")
         execute([sys.executable,str(HOOK),"--worksheet",str(sheets[-1]),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"replay hook")
-        print(f"Desk report: {report}"); return
+        print(f"Final desk report: {report}"); return
     if not args.input:
         parser.error("input is required unless --replay is used")
     if bool(args.conference_call_file) != bool(args.conference_call_source):
@@ -284,6 +293,6 @@ def main() -> None:
         timings["ticker selection"]=time.monotonic()-selection_started
         print(f"ticker selection: {timings['ticker selection']:.1f} seconds")
         report=pipeline(ticker,run_dir,timings,[peer.upper() for peer in args.peers])
-        print(f"Desk report: {report}")
+        print(f"Final desk report: {report}")
     except Exception as error: print(f"Desk failed in {run_dir.name if run_dir else 'new run'}: {error}",file=sys.stderr); raise SystemExit(1)
 if __name__=="__main__": main()

@@ -26,10 +26,11 @@ flowchart TD
     F --> G[Verifier: verified_report.md]
     G --> H[Worksheet: market data and value range]
     H --> I[Evidence hook: worksheet]
-    I --> J[Final desk report]
-    J --> K[Peer comparison and guidance monitor]
-    K --> M[SEC/LSEG relative P/E sensitivity]
-    M --> L[Evidence hook: final report]
+    I --> J[Peer comparison and guidance monitor]
+    J --> K[Worksheet final client decision]
+    K --> L[Relative value comparison]
+    L --> M[Evidence hook: final report]
+    M --> N[final_desk_report.md]
 ```
 
 The desk uses a **pipeline join**. `desk.py` fixes the order in code: seeker
@@ -55,7 +56,7 @@ final client view. If evidence is unavailable, they say `not established`.
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
 | Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
-| Relative P/E sensitivity | Uses filing/catalog peers first; Yahoo Finance may discover candidate tickers only. It applies the median SEC/LSEG-validated peer trailing P/E to the target's SEC annual diluted EPS. | `relative_value.md` and JSON. |
+| Relative P/E sensitivity | Appears after the final client decision. Uses filing/catalog peers first; Yahoo Finance can supply clearly labeled fallback candidate rows. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 
 ## Client method and limits
 
@@ -144,7 +145,7 @@ change. A changed value will be retained only if the saved filing supports it.
 | Missing peer or guidance evidence | Add-on output. | Add-ons state `not established`; they do not invent competitors, guidance, or a beat/miss. |
 | Legacy price-provider difference | NVDA saved a Yahoo Finance close before the LSEG reader became the current reader. | The NVDA audit must identify the provider clearly; subsequent live runs use saved LSEG price and volume data. |
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
-| Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers only when filing/catalog selection is insufficient. SEC facts and LSEG prices validate every candidate before calculation; otherwise the result is `not computed`. |
+| Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 
 ## What the desk cannot show

@@ -204,7 +204,7 @@ or final recommendation.
 Each timestamped run folder is the audit contract between desk parts. It saves
 the selected filing texts, `facts.json`, every role's input and output JSON,
 `investment_report.md`, `verified_report.md`, market data, the dated worksheet,
-and `desk_report.md`. The desk report starts with every filing it read. The
+and `final_desk_report.md`. The final desk report starts with every filing it read. The
 worksheet supplies the only final Buy, Hold, or Sell action. The verified report
 keeps the full numerical verification table; the client-facing desk report
 shows its verification summary and preserves the source-gated team report.
@@ -238,9 +238,9 @@ saved run folder at completion.
 & .\.venv\Scripts\python.exe desk.py MSFT
 ```
 
-Open the printed run folder and confirm that it contains `desk_report.md`,
+Open the printed run folder and confirm that it contains `final_desk_report.md`,
 `verified_report.md`, `market_data.json`, a dated `worksheet_*.md`, saved
-filings, and `facts.json`. `desk_report.md` is the client-facing combined
+filings, and `facts.json`. `final_desk_report.md` is the client-facing combined
 report. `verified_report.md` is the numerical verification record. The
 worksheet holds the final Buy, Hold, or Sell decision. A missing price or
 filing fact must remain `not computed` or `not known`; it is not a reason to
@@ -329,18 +329,20 @@ python3 scripts/factor_check.py \
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
-The optional `Relative Value Test/` feature first uses filing-named and
+The required `Relative Value Test/` feature appears at the end of every new
+final report, after the worksheet decision. It first uses filing-named and
 catalog peers from `peer_relative_valuation.json`. When fewer than two
-eligible peers remain, it can use Yahoo Finance only to discover additional
-same-industry **candidate tickers**. Yahoo Finance provides no price, earnings,
-debt, cash, revenue, margin, or valuation input. Each candidate must still
-produce SEC EDGAR annual diluted EPS and an LSEG filing-time regular-way close
-before the desk can use it. The feature calculates the median eligible peer
-trailing P/E and applies that multiple to the target's SEC annual diluted EPS.
-It writes `not computed` when fewer than two SEC/LSEG-validated peers remain.
-It does not force a peer or replace the worksheet decision. The filing-backed
-peer section supplies the growth-and-margin quality context; the relative P/E
-comparison is a separate, reproducible sensitivity check.
+SEC/LSEG-validated peers remain, it uses Yahoo Finance to identify
+same-industry candidate tickers and attempts SEC EDGAR and LSEG validation for
+each one. It shows Yahoo fallback candidates when validation is unavailable so
+the report normally retains at least two peer comparisons. Those rows are
+explicitly labeled `Yahoo Finance fallback; SEC/LSEG validation unavailable`.
+They are provider context only: they cannot enter the SEC/LSEG relative-P/E
+calculation or change the worksheet decision. The calculated sensitivity uses
+only SEC annual diluted EPS and LSEG filing-time regular-way closes. If fewer
+than two peers validate, that calculation states `not computed`, while the
+clearly labeled Yahoo candidate comparison remains visible. The filing-backed
+peer section supplies the growth-and-margin quality context.
 
 Each run creates a new company-and-time folder in `runs/`. It saves filing
 texts, `facts.json`, every node's JSON input and output, `investment_report.md`,
@@ -360,7 +362,7 @@ not the local report time, is the course record. Each live row is listed in
    current Monday-to-Sunday course week. Open the filing index page and record
    its EDGAR **Accepted** time. That time starts the 24-hour window.
 2. Start LSEG Workspace Desktop and sign in. Run the desk with `--live`.
-3. Read the first line of `desk_report.md`. It must name the trigger release
+3. Read the first line of `final_desk_report.md`. It must name the trigger release
    among the filings read. Check the dated worksheet, verification output, and
    final client decision before the commit.
 4. Add one row to `runs/live/README.md` with the ticker, trigger accession,

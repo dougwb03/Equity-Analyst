@@ -34,13 +34,34 @@ def eligible_peers(peers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Keep peers with the two values needed for a trailing-P/E comparison."""
     return [
         peer for peer in peers
-        if finite_positive(peer.get("p_e")) is not None
+        if peer.get("validation_status", "SEC/LSEG validated") == "SEC/LSEG validated"
+        and finite_positive(peer.get("p_e")) is not None
         and finite_positive(peer.get("price")) is not None
     ]
 
 
+def yahoo_snapshot(ticker: str, info: dict[str, Any]) -> dict[str, Any]:
+    """Keep Yahoo fields separate and visibly unvalidated."""
+    price = info.get("currentPrice") or info.get("regularMarketPrice")
+    eps = info.get("trailingEps")
+    pe = info.get("trailingPE")
+    if finite_positive(pe) is None and finite_positive(price) is not None and finite_positive(eps) is not None:
+        pe = float(price) / float(eps)
+    return {
+        "ticker": ticker,
+        "price": price,
+        "price_date": "current provider snapshot",
+        "eps": eps,
+        "p_e": pe,
+        "revenue_growth": info.get("revenueGrowth"),
+        "operating_margin": info.get("operatingMargins"),
+        "filing": None,
+        "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+    }
+
+
 def yahoo_candidate_peers(target_ticker: str, limit: int = 12) -> tuple[list[dict[str, str]], str | None]:
-    """Return tickers from Yahoo's industry list, never Yahoo financial inputs."""
+    """Return same-industry candidates and clearly separate Yahoo fallback data."""
     try:
         import yfinance as yf
 
@@ -58,10 +79,25 @@ def yahoo_candidate_peers(target_ticker: str, limit: int = 12) -> tuple[list[dic
             ticker = str(symbol).upper().strip()
             if not ticker or ticker == target_ticker.upper() or ticker in {item["ticker"] for item in selected}:
                 continue
-            selected.append({
+            candidate = {
                 "ticker": ticker,
-                "basis": f"Yahoo Finance industry discovery only: {industry}. SEC EDGAR and LSEG validation required.",
-            })
+                "basis": f"Yahoo Finance industry discovery: {industry}. SEC EDGAR and LSEG validation attempted.",
+            }
+            try:
+                candidate["yahoo_fallback"] = yahoo_snapshot(ticker, yf.Ticker(ticker).info)
+            except Exception:
+                candidate["yahoo_fallback"] = {
+                    "ticker": ticker,
+                    "price": None,
+                    "price_date": "not available",
+                    "eps": None,
+                    "p_e": None,
+                    "revenue_growth": None,
+                    "operating_margin": None,
+                    "filing": None,
+                    "validation_status": "Yahoo Finance fallback; provider fields unavailable and SEC/LSEG validation unavailable",
+                }
+            selected.append(candidate)
             if len(selected) == limit:
                 break
         return selected, None
@@ -103,7 +139,7 @@ def supplement_with_candidates(
     fetcher: Callable[[dict[str, str]], tuple[dict[str, Any] | None, str | None]],
     maximum: int = 4,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    """Add validated candidates until the comparison has four peers or ends."""
+    """Add validated peers or clearly labeled Yahoo fallback candidates."""
     combined = list(peers)
     excluded: list[dict[str, str]] = []
     known = {target_ticker.upper(), *(str(item.get("ticker", "")).upper() for item in combined)}
@@ -117,7 +153,12 @@ def supplement_with_candidates(
         item, reason = fetcher({"ticker": ticker, "basis": selection.get("basis", "selection basis not saved")})
         if item is None:
             excluded.append({"ticker": ticker, "reason": reason or "SEC/LSEG validation unavailable"})
+            fallback = dict(selection.get("yahoo_fallback") or {})
+            if fallback:
+                fallback["selection"] = selection.get("basis", "Yahoo Finance candidate discovery")
+                combined.append(fallback)
         else:
+            item["validation_status"] = "SEC/LSEG validated"
             combined.append(item)
     return combined, excluded
 
@@ -170,12 +211,12 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
     lines = [
         "## Relative value analysis",
         "",
-        "- Financial and price sources: saved SEC EDGAR annual facts and saved LSEG Data Library filing-time regular-way closes.",
-        "- Peer selection: filing-named or catalog peers are used first. Yahoo Finance can identify same-industry candidate tickers only when fewer than two valid peers remain; Yahoo values are never used in the calculation.",
+        "- Financial and price sources: SEC/LSEG-validated rows use saved SEC EDGAR annual facts and saved LSEG Data Library filing-time regular-way closes.",
+        "- Peer selection: filing-named or catalog peers are used first. Yahoo Finance identifies same-industry candidate tickers only when fewer than two validated peers remain. A Yahoo fallback row is explicitly labeled and is not included in the SEC/LSEG relative P/E calculation.",
         "- Method: median eligible peer trailing P/E × target annual diluted EPS. This is a relative P/E comparison, not an owner-cash-flow value range or a price target.",
         "- Eligibility: a peer needs a positive SEC annual diluted EPS and a positive LSEG filing-time price. The calculation requires at least two eligible selected peers.",
         "",
-        "| Issuer | LSEG price / date | Annual diluted EPS | Trailing P/E | Revenue growth | Operating margin | SEC filing / selection |",
+        "| Issuer | Price / date | Annual diluted EPS | Trailing P/E | Revenue growth | Operating margin | Source / validation |",
         "|---|---:|---:|---:|---:|---:|---|",
     ]
     for item in [target, *peers]:
@@ -184,7 +225,8 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
             f"| {item.get('ticker', 'not known')} | {price} | {value(item, 'eps')} | "
             f"{value(item, 'p_e')} | {value(item, 'revenue_growth', percent=True)} | "
             f"{value(item, 'operating_margin', percent=True)} | "
-            f"{item.get('filing') or 'not known'}; {item.get('selection', 'target issuer')} |"
+            f"{item.get('filing') or 'Yahoo Finance fallback'}; {item.get('selection', 'target issuer')}; "
+            f"{item.get('validation_status', 'SEC/LSEG validated')} |"
         )
     lines.append("")
     if result["status"] == "computed":
@@ -208,6 +250,7 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
         ) + ".")
     lines += [
         "- Quality context remains in the filing-backed peer-relative valuation section. A P/E difference alone does not establish undervaluation or overvaluation.",
+        "- Yahoo fallback figures are provider data, not SEC/LSEG-validated facts. They are shown for peer coverage only and cannot change the worksheet decision or the SEC/LSEG relative P/E calculation.",
         "- Limitation: fiscal year ends and accounting definitions can differ across issuers. This add-on does not change the worksheet's final Buy, Hold, or Sell decision.",
         "",
     ]
@@ -226,7 +269,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     if len(eligible_peers(peers)) < 2:
         candidates, limit = yahoo_candidate_peers(str(target.get("ticker", "")))
         discovery = {
-            "source": "Yahoo Finance industry candidate discovery; all candidates were validated with SEC EDGAR and LSEG before use",
+            "source": "Yahoo Finance industry candidate discovery; SEC EDGAR and LSEG validation was attempted for every candidate",
             "limit": limit,
             "excluded": [],
         }

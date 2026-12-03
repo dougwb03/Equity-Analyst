@@ -43,7 +43,7 @@ class RelativeValueTests(unittest.TestCase):
             self.assertEqual(saved["source_packet"], "peer_relative_valuation.json")
             text = path.read_text(encoding="utf-8")
             self.assertIn("saved SEC EDGAR annual facts", text)
-            self.assertIn("Yahoo Finance can identify same-industry candidate tickers only", text)
+            self.assertIn("Yahoo Finance identifies same-industry candidate tickers only", text)
             self.assertEqual(saved["peer_discovery"]["source"], "saved filing-named or catalog peer selection")
 
     def test_yahoo_candidates_are_not_used_until_sec_and_lseg_validate_them(self):
@@ -53,6 +53,10 @@ class RelativeValueTests(unittest.TestCase):
             {"ticker": "C", "basis": "Yahoo Finance industry discovery only"},
             {"ticker": "D", "basis": "Yahoo Finance industry discovery only"},
         ]
+        candidates[0]["yahoo_fallback"] = {
+            **issuer("B", price=11, eps=1, pe=11),
+            "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+        }
         calls = []
 
         def fetcher(selection):
@@ -63,7 +67,8 @@ class RelativeValueTests(unittest.TestCase):
 
         peers, excluded = rv.supplement_with_candidates(existing, candidates, "T", fetcher)
         self.assertEqual(calls, ["B", "C", "D"])
-        self.assertEqual([item["ticker"] for item in peers], ["A", "C", "D"])
+        self.assertEqual([item["ticker"] for item in peers], ["A", "B", "C", "D"])
+        self.assertEqual(peers[1]["validation_status"], "Yahoo Finance fallback; SEC/LSEG validation unavailable")
         self.assertEqual(excluded, [{"ticker": "B", "reason": "SEC annual diluted EPS was unavailable"}])
         self.assertEqual(rv.calculate(issuer("T", price=10, eps=2), peers)["status"], "computed")
 

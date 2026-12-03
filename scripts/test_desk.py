@@ -84,6 +84,7 @@ class DeskTests(unittest.TestCase):
             (run / "guidance_monitor.json").write_text(json.dumps({"result_vs_guidance": []}))
             report = desk.final_report(run, "TEST", {"agent team": 1.0})
             text = report.read_text()
+            self.assertEqual(report.name, "final_desk_report.md")
             self.assertEqual(text.count("View: less than the price."), 1)
             self.assertIn("sole authoritative client view", text)
             self.assertIn("- **Recommendation: Sell.** Supported low value is below the price.", text)
@@ -92,6 +93,8 @@ class DeskTests(unittest.TestCase):
             self.assertIn("## Guidance credibility monitor", text)
             self.assertIn("## Add-on investment discussion", text)
             self.assertIn("## Verification record", text)
+            self.assertIn("## Relative value analysis", text)
+            self.assertIn("required report section is missing", text)
             self.assertIn("Source-gated team context", text)
             self.assertNotIn("Team context", text)
             self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
@@ -127,6 +130,7 @@ class DeskTests(unittest.TestCase):
             text = desk.final_report(run, "TEST", {}).read_text()
             self.assertIn("## Relative value analysis\n\nRelative view.", text)
             self.assertIn("**Recommendation: Hold.**", text)
+            self.assertLess(text.index("## Final client decision"), text.index("## Relative value analysis"))
 
 
 if __name__ == "__main__":
