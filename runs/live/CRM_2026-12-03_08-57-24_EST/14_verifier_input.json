@@ -1,0 +1,242 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "The saved evidence does not establish the model's numeric detail in this draft.\n## Overview\n\nSalesforce, Inc. reported a record third quarter fiscal 2027 with a current remaining performance obligation of $33.6 billion, up 14% year-over-year and 15% in constant currency. The principal driver behind this growth is the reacceleration in organic growth committed to last year, which has resulted in strong execution. One limit or risk associated with this growth is the potential impact of the U.S. dollar strengthening in Q3, which may reduce the currency tailwind for the business relative to prior guidance. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n\n## Market Positioning and Growth Outlook\n\nDemand momentum: 5/5 \u2014 The current remaining performance obligation (cRPO) of $33.6 billion, up 14% year-over-year and 15% in constant currency, suggests strong demand momentum. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n\nExpansion capacity: 5/5 \u2014 Salesforce continues to invest in its platform and has made significant research and development investments over multiple years. The company published headless platform access pricing today, detailing how customers can connect AI agents to Salesforce. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=205] -->\n\nStrategic durability: 5/5 \u2014 The company's commitment to its core values, including trust, customer success, innovation, equality, and sustainability, suggests a strong strategic foundation. Salesforce is also committed to giving back to its communities, helping businesses grow while protecting the environment for future generations. <!-- [source: line|file=10-K.txt|line=1766] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 41,525,000,000. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-02-01:2026-01-31|value=41525000000] -->\n- Operating income: 8,331,000,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-02-01:2026-01-31|value=8331000000] -->\n- Cash from operations: 14,996,000,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=14996000000] -->\n- Capital spending: 594,000,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-01:2026-01-31|value=594000000] -->\n- Revenue growth: 9.58%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=41525000000;37895000000|result=0.09579100145137881|definition=(revenue - prior revenue) / prior revenue] -->\n- Operating margin: 20.06%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=8331000000;41525000000|result=0.20062612883804937|definition=operating income / revenue] -->\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=14996000000] --> <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-01:2026-01-31|value=594000000] -->\n\n## Future Developments and Strategic Recommendations\n\nThe company has maintained full year FY27 subscription and support revenue growth guidance of slightly above 12% Y/Y and raised to slightly above 12% in CC, including slightly above 3pts Informatica contribution. Salesforce also updated its full year FY27 GAAP operating margin guidance to 20.0%, and maintained non-GAAP operating margin guidance of 34.3%. The company's shares used in computing GAAP diluted net income per share guidance and non-GAAP diluted net income per share guidance excludes any impact to share count from potential Q4 FY27 repurchase activity under its share repurchase program. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=53] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=57] -->\n\n**Insight:** Salesforce is committed to transparency, having disclosed a range of risks and uncertainties associated with its forward-looking statements.<!-- [source: line|file=8-K_exhibit_99_1.txt|line=223] -->\n\n**Insight:** The company's strong execution has resulted in reacceleration in organic growth, which may lead to increased competition in the CRM market.<!-- [source: line|file=8-K_exhibit_99_1.txt|line=34] -->\n\n**Insight:** Salesforce is committed to sustainability and has set a goal of creating a more sustainable and nature-positive future for all. The company's products and services help customers meet their own sustainability and compliance priorities.<!-- [source: line|file=10-K.txt|line=1766] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view.\n\n**Main support:** Salesforce's strong demand momentum is evident in its current remaining performance obligation (cRPO) of $33.6 billion, up 14% year-over-year and 15% in constant currency. This growth can be attributed to the company's effective execution and customer acquisition strategy. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n \n**Main risk:** The potential impact of the U.S. dollar strengthening in Q3 may reduce the currency tailwind for the business relative to prior guidance, posing a limit to growth.\n\n**Monitor:** Cash generation and capital spending will be the financial monitor for the next filed result.\n\n**Valuation limit:** Not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n\n**Insight: The company's strong execution has resulted in reacceleration in organic growth, which may lead to increased competition in the CRM market.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=34] -->\n",
+    "filing_texts": {
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L14: Financial Highlights\n8-K_exhibit_99_1.txt:L15: \u2022\n8-K_exhibit_99_1.txt:L16: Current remaining performance obligation (\"cRPO\") of $33.6 billion, up 14% year-over-year (\"Y/Y\") and 15% in constant currency (\"CC\")\n8-K_exhibit_99_1.txt:L17: \u2022\n8-K_exhibit_99_1.txt:L18: Remaining performance obligation of $65.3 billion, up 10% Y/Y\n8-K_exhibit_99_1.txt:L32: Completed the final settlement of $25 billion accelerated share repurchase (\u201cASR\u201d), bringing the total shares repurchased under the ASR to 133 million shares, representing a 14% reduction in shares outstanding\n8-K_exhibit_99_1.txt:L33: \u201cWe delivered another exceptional quarter. Revenue was the highest in our history. We achieved record margin and cRPO, and record cash flow over the last 12 months. Adoption and consumption of our AI products are accelerating, and smart, targeted acquisitions are bringing frontier AI products to our customers and generational talent to Salesforce,\u201d said Marc Benioff, Chair and CEO, Salesforce. \u201cOur momentum is built around three powerful pillars. First, our agentic applications are unlocking trapped value and empowering humans and agents to achieve business outcomes never before possible. Second, our trusted agentic infrastructure lets any agent, built anywhere, do real work in the enterprise. Third, Salesforce Intelligence delivers sovereign intelligence that learns from every agent interaction to improve accuracy, performance, and results. Each pillar is a catalyst for customer success. We\u2019ve never been better positioned to help our customers become agentic enterprises, and our opportunity has never been greater.\u201d\n8-K_exhibit_99_1.txt:L34: \u201cWe delivered a record third quarter and the reacceleration in organic growth we committed to last year,\u201d said Robin Washington, President and Chief Operating and Financial Officer, Salesforce. \u201cReflecting our strong execution, we're raising the midpoint of our full-year revenue guidance by $75 million in nominal currency and $175 million in constant currency. Salesforce is delivering business outcomes with AI, and you can see it in our results: Slack new logos grew 41% year-over-year and customers with new bookings over $10 million were up 167% year-over-year, while premium license mix rose nearly 30% quarter-over-quarter.\u201d\n8-K_exhibit_99_1.txt:L35: Salesforce Company Highlights\n8-K_exhibit_99_1.txt:L36: \u2022\n8-K_exhibit_99_1.txt:L51: Initiates fourth quarter FY27 revenue guidance of $12.14 billion to $12.29 billion, up 8% - 10% Y/Y and 9% - 10% in CC\n8-K_exhibit_99_1.txt:L52: \u2022\n8-K_exhibit_99_1.txt:L53: Raises midpoint of full year FY27 revenue guidance by $75M, $175M in CC, now expects full year FY27 revenue of $46.25 billion to $46.40 billion, up 11% - 12% Y/Y and approximately 11% in CC, including slightly above 3 points (\"pts\") Informatica contribution.\n8-K_exhibit_99_1.txt:L54: \u2022\n8-K_exhibit_99_1.txt:L55: Maintains full year FY27 subscription and support revenue growth guidance of slightly above 12% Y/Y and raises to slightly above 12% in CC, including slightly above 3pts Informatica contribution\n8-K_exhibit_99_1.txt:L56: \u2022\n8-K_exhibit_99_1.txt:L57: Updates full year FY27 GAAP operating margin guidance to 20.0%, and maintains non-GAAP operating margin guidance of 34.3%\n8-K_exhibit_99_1.txt:L58: \u2022\n8-K_exhibit_99_1.txt:L59: Maintains full year FY27 operating cash flow growth guidance and free cash flow growth guidance of approximately 4% - 5% Y/Y\n8-K_exhibit_99_1.txt:L203: Salesforce releases major updates for our core platform and apps three times a year, with additional updates happening regularly across our portfolio. These releases are a result of significant research and development investments made over multiple years, and are designed to help customers drive cost savings, boost efficiency, and build trust.\n8-K_exhibit_99_1.txt:L204: Salesforce leaders will participate in a Q3 FY27 Monetization & Customer Success webinar on Monday, December 7, 2026, at 11:30 AM PT / 2:30 PM ET. A live webcast and replay details of the event will be available on the Salesforce Investor Relations website at www.salesforce.com/investor.\n8-K_exhibit_99_1.txt:L205: Salesforce published headless platform access pricing today, detailing how customers can connect AI agents including Claude, Copilot, and ChatGPT to Salesforce. Details are available at https://www.salesforce.com/news/stories/agents-pricing-packaging-update/.\n8-K_exhibit_99_1.txt:L206: To learn more about our newest innovations and product release highlights, including our latest Winter 2027 Product Release, see FY27 Q3 Product Releases and Announcements at https://www.salesforce.com/news/stories/fy27-q3-highlights/ and see our latest major release at www.salesforce.com/releases.\n8-K_exhibit_99_1.txt:L207: Environmental, Social, and Governance (ESG) Strategy\n8-K_exhibit_99_1.txt:L221: pr@salesforce.com\n8-K_exhibit_99_1.txt:L222: ###\n8-K_exhibit_99_1.txt:L223: \"Safe harbor\" statement under the Private Securities Litigation Reform Act of 1995:  This press release contains forward-looking statements about the Company's financial and operating results and guidance, which include, but are not limited to, expected GAAP and non-GAAP financial and other operating and non-operating results, including revenue, net income, net income per share, operating cash flow growth, operating margin, expected revenue growth, expected foreign currency exchange rate impact, expected current remaining performance obligation growth, expected tax rates or provisions, stock-based compensation expenses, amortization of purchased intangibles, shares outstanding, market growth, strategic investments, expected restructuring expense or charges, expected timing of product releases and enhancements, and expectations regarding closing and contemplated acquisitions and contributions from acquired companies. The achievement or success of the matters covered by such forward-looking statements involves risks, uncertainties and assumptions. If any such risks or uncertainties materialize or if any of the assumptions prove incorrect, the Company\u2019s results or outcomes could differ materially and adversely from those expressed or implied by our forward-looking statements. Readers are cautioned not to place undue reliance on such forward-looking statements.\n8-K_exhibit_99_1.txt:L224: The risks and uncertainties referred to above include -- but are not limited to -- risks associated with:\n8-K_exhibit_99_1.txt:L225: \u2022",
+      "10-K.txt": "10-K.txt:L1764: Our service offerings are designed to be flexible, scalable and easy to use. They can generally be configured easily, deployed rapidly and integrated with other platforms and enterprise applications. We sell to businesses worldwide, primarily on a subscription basis, through our direct sales efforts and also indirectly through partners. In addition, we enable third parties to use our platform and developer tools to create additional functionality and new applications that run on our platform, which are sold separately from, or in conjunction with, our service offerings.\n10-K.txt:L1765: Salesforce is committed to a core set of values: trust, customer success, innovation, equality and sustainability \u2013 all of which are grounded in legal and regulatory frameworks that guide and inform our business. Foremost among these is trust, which is paramount and the foundation for everything we do, and is also firmly rooted in compliance with applicable laws governing security, privacy, data protection and operational integrity. Our customers expect to trust and rely on our technology to meet the high enterprise-grade standards of security, privacy, performance, legal compliance and availability at scale. Customer success is at the core of our business, and we align the entire company around our customers\u2019 needs, promoting their success and delivering value while upholding applicable laws, contractual obligations and industry regulations and standards. Innovation is fundamental to our mission, empowering and enabling our customers to stay ahead in their industries and driving technological advancements in line with evolving laws, standards and guidelines. Equality is a legal and ethical mandate and a core tenet that informs how we operate. Our commitment to equal opportunity is anchored in applicable laws, statutes, regulations and principles. We value the equality of every individual at our company and in our communities and are dedicated to fostering a workplace that complies with these protections, creating an inclusive culture where every individual feels seen, heard and valued. Finally, we are committed to creating a more sustainable and nature-positive future for all. Our products and services help our customers meet their own sustainability and compliance priorities, guided by applicable environmental and sustainability-related laws, corporate social responsibility frameworks and legal requirements. By grounding our values in legal and regulatory principles, we reinforce our opportunity and responsibility to uphold high integrity and robust ethical standards, ensuring that trust, fairness, and compliance remain central to everything we seek to do.\n10-K.txt:L1766: We believe that our values, grounded in legal and regulatory frameworks, create value, and the business of business is to make the world a better place for all of our stakeholders, including stockholders, customers, employees, partners, the planet and the communities in which we work and live. Salesforce is committed to giving back to our communities, helping businesses grow while protecting the environment for future generations, and transparent environmental, social and governance disclosures. We believe we have a broad responsibility to society, and we aspire to create a framework for the ethical and humane use of technology that not only drives the success of our customers, but also upholds the basic human rights of every individual.\n10-K.txt:L1767: Our Service Offerings\n10-K.txt:L1768: We believe every business, in every industry, must become an Agentic Enterprise creating agent-first experiences that increase efficiency, boost productivity, and drive growth for customers, employees, and partners. We view Salesforce to be uniquely positioned to lead customers through this transformation. By integrating data, metadata, applications and agents, we have created a deeply unified platform for the Agentic Enterprise, with humans at the center. Central to this ecosystem is Slack, which serves as the primary conversational interface, allowing users to interact with Agentforce-embedded applications and autonomous agents within their natural flow of work. These Agentforce-embedded applications are infused with agentic capabilities that turn workflows into personalized, intelligent, autonomous experiences\u2014so customers and employees can move faster, make better decisions, and achieve more value."
+    },
+    "facts": {
+      "fiscal_year_end": "2026-01-31",
+      "prior_fiscal_year_end": "2025-01-31",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 41525000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 37895000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024"
+          },
+          "reported_label": "Total revenues",
+          "definition": "Consolidated total revenue as reported on the statement of operations",
+          "filing": "0001108524-26-000060"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 8331000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 7205000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 7457000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 6197000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 7.8,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 6.36,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2026-01-31",
+            "val": 59142000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 61173000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:LongTermDebtNoncurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 10439000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 8433000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:LongTermDebtCurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 4000000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 0,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 14996000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 13092000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024"
+          }
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 594000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 658000000,
+            "accn": "0001108524-26-000060",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-02",
+            "frame": "CY2024"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

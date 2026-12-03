@@ -71,8 +71,14 @@ class DeskTests(unittest.TestCase):
     def test_final_report_keeps_one_authoritative_worksheet_view(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
-            (run / "verified_report.md").write_text("Filings read: 8-K (0000000000-00-000001)\nTeam context\n")
-            (run / "investment_report.md").write_text("## Overview\nSource-gated team context\n")
+            (run / "verified_report.md").write_text(
+                "## Verification Marks\n\n| Report line | Number | Mark |\n|---:|---:|---|\n"
+                "| 4 | 10 | correct |\n\n## Verifier Semantic Check\n\nSemantic review.\n\n"
+                "## Overview\nTeam context\n"
+            )
+            (run / "investment_report.md").write_text(
+                "## Overview\nSource-gated team context\n\n## Investment Recommendation\nMain support.\n"
+            )
             (run / "worksheet_2026-01-01.md").write_text(
                 "## View\n- View: less than the price.\n\n"
                 "## Recommendation\n- **Recommendation: Sell.** Supported low value is below the price.\n"
@@ -93,11 +99,26 @@ class DeskTests(unittest.TestCase):
             self.assertIn("## Guidance credibility monitor", text)
             self.assertIn("## Add-on investment discussion", text)
             self.assertIn("## Verification record", text)
+            self.assertIn("### Verification Marks", text)
+            self.assertIn("### Verifier Semantic Check", text)
+            self.assertLess(text.index("### Verification Marks"), text.index("## Overview"))
             self.assertIn("## Relative value analysis", text)
             self.assertIn("required report section is missing", text)
             self.assertIn("Source-gated team context", text)
             self.assertNotIn("Team context", text)
+            recommendation_section = text.split("## Investment Recommendation", 1)[1].split("## Peer-relative valuation", 1)[0]
+            self.assertIn("### Current worksheet decision", recommendation_section)
+            self.assertIn("**Recommendation: Sell.**", recommendation_section)
             self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
+
+    def test_current_decision_is_added_without_a_model_rewrite(self):
+        report = "## Overview\nContext\n\n## Investment Recommendation\nSupport\n\n## Next section\nText\n"
+        decision = "- **Recommendation: Buy.** The printed low value exceeds the price."
+        amended = desk.add_current_decision(report, decision)
+        section = amended.split("## Investment Recommendation", 1)[1].split("## Next section", 1)[0]
+        self.assertIn("### Current worksheet decision", section)
+        self.assertIn(decision, section)
+        self.assertEqual(amended.count(decision), 1)
 
     def test_verified_report_ends_with_the_checked_worksheet_decision(self):
         with tempfile.TemporaryDirectory() as tmp:

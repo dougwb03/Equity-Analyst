@@ -1,0 +1,142 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "$33.6",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "14%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "15%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "$33.6",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "14%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "15%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L16 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=16",
+      "correction": ""
+    },
+    {
+      "line": "18",
+      "number": "41,525,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-02-01:2026-01-31 | value=41525000000",
+      "correction": ""
+    },
+    {
+      "line": "19",
+      "number": "8,331,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-02-01:2026-01-31 | value=8331000000",
+      "correction": ""
+    },
+    {
+      "line": "20",
+      "number": "14,996,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-01:2026-01-31 | value=14996000000",
+      "correction": ""
+    },
+    {
+      "line": "21",
+      "number": "594,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-01:2026-01-31 | value=594000000",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "9.58%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=41525000000;37895000000 | result=0.09579100145137881 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "20.06%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=8331000000;41525000000 | result=0.20062612883804937 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "12%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L53 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=53",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "12%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L53 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=53",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "3",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L53 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=53",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "20.0%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L57 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=57",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "34.3%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L57 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=57",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "**Insight:** Cash generation and capital spending are the financial monitor for the next filed result.\n\n*   **Sourced Number**: $149,960,000,000\n*   **Period**: 2025-02-01 to 2026-01-31 (CY2025)\n*   **Definition**: Net cash provided by operating activities\n\n**Insight:** Salesforce is committed to transparency, having disclosed a range of risks and uncertainties associated with its forward-looking statements.\n\n*   **Sourced Number**: N/A\n*   **Period**: N/A\n*   **Definition**: Forward-looking statements under the Private Securities Litigation Reform Act of 1995",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/live/CRM_2026-12-03_08-57-24_EST/verified_report.md"
+}

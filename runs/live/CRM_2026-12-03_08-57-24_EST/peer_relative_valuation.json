@@ -1,0 +1,73 @@
+{
+  "target": {
+    "ticker": "CRM",
+    "price": 192.37,
+    "price_date": "2026-12-02",
+    "selection": "target filing-time regular-way close",
+    "p_e": 24.662820512820513,
+    "revenue_growth": 0.09579100145137881,
+    "operating_margin": 0.20062612883804937,
+    "eps": 7.8,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001108524-26-000060"
+  },
+  "peers": [
+    {
+      "ticker": "AMD",
+      "price": 457.75,
+      "price_date": "2026-12-02",
+      "selection": "catalog peer for semiconductors; target saved 10-K matched: processor, data center",
+      "p_e": 172.73584905660377,
+      "revenue_growth": 0.34337793290672874,
+      "operating_margin": 0.10664280146655504,
+      "eps": 2.65,
+      "fiscal_year_end": "2025-12-27",
+      "filing": "0000002488-26-000018"
+    },
+    {
+      "ticker": "AVGO",
+      "price": 340.36,
+      "price_date": "2026-12-02",
+      "selection": "catalog peer for semiconductors and infrastructure software; target saved 10-K matched: data center, networking",
+      "p_e": 71.35429769392034,
+      "revenue_growth": 0.23874432853763525,
+      "operating_margin": 0.3988917933225852,
+      "eps": 4.77,
+      "fiscal_year_end": "2025-11-02",
+      "filing": "0001730168-25-000121"
+    },
+    {
+      "ticker": "INTC",
+      "price": 60.5,
+      "price_date": "2026-12-02",
+      "selection": "catalog peer for semiconductors; target saved 10-K matched: processor, data center",
+      "p_e": null,
+      "revenue_growth": -0.004670345191239336,
+      "operating_margin": -0.04188976973870925,
+      "eps": -0.06,
+      "fiscal_year_end": "2025-12-27",
+      "filing": "0000050863-26-000011"
+    }
+  ],
+  "excluded_peers": [],
+  "peer_selection": [
+    {
+      "ticker": "AMD",
+      "basis": "catalog peer for semiconductors; target saved 10-K matched: processor, data center"
+    },
+    {
+      "ticker": "AVGO",
+      "basis": "catalog peer for semiconductors and infrastructure software; target saved 10-K matched: data center, networking"
+    },
+    {
+      "ticker": "INTC",
+      "basis": "catalog peer for semiconductors; target saved 10-K matched: processor, data center"
+    }
+  ],
+  "feature_limit": null,
+  "classification": "trades at a peer P/E discount; undervaluation is not established",
+  "reason": "the lower P/E is not supported by both reported growth and margin versus the peer medians",
+  "peer_median_p_e": 122.04507337526206,
+  "peer_median_growth": 0.23874432853763525,
+  "peer_median_margin": 0.10664280146655504
+}

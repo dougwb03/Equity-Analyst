@@ -1,0 +1,9 @@
+{
+  "manager_review": "**REWORK ROLE: Research Analyst|Financial Analyst|Investment Advisor; PART: Valuation Insights; FEEDBACK: The section lacks required input for assessing valuation, and it is unclear what evidence would resolve this issue.**",
+  "rework": {
+    "role": "Investment Advisor",
+    "part": "Investment Recommendation",
+    "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+  },
+  "review_format_valid": true
+}

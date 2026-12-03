@@ -187,6 +187,42 @@ def client_team_report(text: str) -> str:
     lines = [line for line in text.splitlines() if line.strip() not in discard]
     return "\n".join(lines).strip()
 
+def verifier_evidence(verified_text: str) -> str:
+    """Return the verifier record that precedes the report narrative.
+
+    The saved verifier file contains both the deterministic marks and the
+    source-gated narrative.  The final client report must show the marks and
+    semantic review before the Overview, without copying the narrative a
+    second time.
+    """
+    evidence = re.split(r"(?m)^## Overview\s*$", verified_text, maxsplit=1)[0]
+    discard = {
+        "The saved evidence does not establish the model's numeric detail in this draft.",
+        "Here is the revised output:",
+    }
+    lines = [line for line in evidence.splitlines() if line.strip() not in discard]
+    # These are sections inside the final report's Verification record.
+    rendered = "\n".join(lines).strip()
+    return re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
+
+def add_current_decision(team_report: str, decision: str) -> str:
+    """Place the code-derived worksheet action in the recommendation section.
+
+    The worksheet remains the sole authoritative decision source.  This
+    display copy lets a reader see the exact Buy, Hold, or Sell action while
+    reading the team recommendation, and does not ask a model to restate it.
+    """
+    match = re.search(r"(?m)^## Investment Recommendation\s*$", team_report)
+    if not match:
+        return team_report.rstrip() + "\n\n## Investment Recommendation\n\n### Current worksheet decision\n- This is the worksheet's sole authoritative client action.\n" + decision
+    following = re.search(r"(?m)^## (?!Investment Recommendation\s*$)", team_report[match.end():])
+    end = match.end() + following.start() if following else len(team_report)
+    section = team_report[match.end():end].rstrip()
+    decision_block = "\n\n### Current worksheet decision\n- This is the worksheet's sole authoritative client action.\n" + decision
+    if "### Current worksheet decision" not in section:
+        section += decision_block
+    return team_report[:match.end()] + section + team_report[end:]
+
 def add_on_investment_discussion(run_dir: Path) -> list[str]:
     """State what the two optional add-ons add without changing the rating."""
     peer_path, guidance_path = run_dir / "peer_relative_valuation.json", run_dir / "guidance_monitor.json"
@@ -217,9 +253,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = client_team_report(team_report)
+    team_report = add_current_decision(team_report, decision)
+    evidence = verifier_evidence(verified.read_text(encoding="utf-8"))
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
-          "## Verified team report", team_report.rstrip(), "", "## Verification record",
-          *verification_summary(verified.read_text(encoding="utf-8")), "", peer_relative.rstrip(), "", guidance.rstrip(),
+          "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
+          "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", *add_on_investment_discussion(run_dir),
           "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
@@ -264,6 +302,12 @@ def main() -> None:
     parser=argparse.ArgumentParser(description=__doc__); parser.add_argument("input",nargs="?",help="Ticker symbol or the word screen"); parser.add_argument("--start-date",default=(dt.date.today()-dt.timedelta(days=365)).isoformat()); parser.add_argument("--live",action="store_true"); parser.add_argument("--replay",type=Path); parser.add_argument("--conference-call-file",type=Path); parser.add_argument("--conference-call-source"); parser.add_argument("--peers",nargs="*",default=[],help="Optional peer ticker overrides; otherwise the desk detects competitors named in the target 10-K")
     args=parser.parse_args()
     if args.replay:
+        manifest = args.replay / "run_manifest.json"
+        ticker = json.loads(manifest.read_text(encoding="utf-8")).get("ticker", args.replay.name.split("_", 1)[0]) if manifest.exists() else args.replay.name.split("_", 1)[0]
+        # Reassemble only from saved artifacts.  This updates presentation
+        # changes without a model, network request, or a re-run of any part.
+        if (args.replay / "verified_report.md").exists() and list(args.replay.glob("worksheet_*.md")):
+            final_report(args.replay, str(ticker), {})
         report=args.replay/"final_desk_report.md"
         if not report.exists():
             report=args.replay/"desk_report.md"

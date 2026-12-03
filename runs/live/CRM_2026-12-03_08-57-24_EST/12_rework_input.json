@@ -1,0 +1,12 @@
+{
+  "task": "Revise only the failing part once.",
+  "context": {
+    "prior_output": "Filing-backed investment context, not the final client view.\n**Main support:** Salesforce's strong demand momentum is evident in its current remaining performance obligation (cRPO) of $33.6 billion, up 14% year-over-year and 15% in constant currency. The company's commitment to transparency by disclosing a range of risks and uncertainties associated with its forward-looking statements is also a key support.\n**Main risk:** The potential impact of the U.S. dollar strengthening in Q3 may reduce the currency tailwind for the business relative to prior guidance, posing a limit to growth.\n**Monitor:** Cash generation and capital spending will be the financial monitor for the next filed result.\n**Valuation limit:** Not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: The company's strong execution has resulted in reacceleration in organic growth, which may lead to increased competition in the CRM market.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=34] -->",
+    "manager_feedback": {
+      "role": "Investment Advisor",
+      "part": "Investment Recommendation",
+      "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+    }
+  },
+  "expected_output": "One replacement Markdown section named 'Investment Recommendation', in 180 words or fewer, retaining valid citations. Put a blank line after the main paragraph, then one bold **Insight:** line with an exact filing and line citation. Do not revise any other part."
+}
