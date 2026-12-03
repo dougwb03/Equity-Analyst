@@ -51,6 +51,7 @@ CONCEPTS: dict[str, tuple[str, list[str], list[str]]] = {
     "long_term_debt": ("Long-term debt", ["LongTermDebtAndFinanceLeaseObligationsNoncurrent", "LongTermDebtNoncurrent", "LongTermDebt"], ["USD"]),
     "current_debt": ("Current portion of long-term debt", ["LongTermDebtAndFinanceLeaseObligationsCurrent", "LongTermDebtCurrent", "ShortTermBorrowings"], ["USD"]),
     "cash_from_operations": ("Cash from operations", ["NetCashProvidedByUsedInOperatingActivities"], ["USD"]),
+    "depreciation": ("Depreciation and amortization", ["DepreciationDepletionAndAmortization", "DepreciationDepletionAndAmortizationPropertyPlantAndEquipment"], ["USD"]),
     "capex": ("Additions to property and equipment", ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], ["USD"]),
 }
 

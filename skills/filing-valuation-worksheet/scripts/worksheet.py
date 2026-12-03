@@ -96,6 +96,8 @@ def nearby_section(text: str, index: int) -> str:
     before = text[:index].splitlines()
     for line in reversed(before):
         value = re.sub(r"\s+", " ", line).strip()
+        if re.match(r"^(?:Liquidity and Capital Resources|Cash Flows|Management.?s Discussion and Analysis(?: of Financial Condition and Results of Operations)?)$", value, re.I):
+            return value
         if re.match(r"^(?:ITEM\s+\d+[A-Z]?\.?|[A-Z][A-Z ,&/()-]{4,}|\d+\.\s+.{3,})$", value):
             return value
     return "section not identified in saved text"
@@ -151,11 +153,37 @@ def concept_fact(facts: dict[str, Any], texts: dict[str, str], aliases: tuple[st
 
 def text_fact(texts: dict[str, str], labels: tuple[str, ...]) -> tuple[int | None, dict[str, str] | None]:
     """Read one reported number from the saved statement text, never infer it."""
-    for name, text in texts.items():
+    ordered = sorted(texts, key=lambda name: (not name.startswith(("10-K", "10-Q")), name))
+
+    def amount(match: re.Match[str]) -> int | None:
+        token, unit = match.group(1), (match.group(2) or "").lower()
+        # Ignore statement-footnote markers such as "Depreciation and
+        # amortization (1)".  A usable amount has a decimal, comma, at least
+        # two digits, or an explicit magnitude.
+        if not ("." in token or "," in token or len(token) >= 2 or unit):
+            return None
+        try:
+            scale = {"billion": 1_000_000_000, "million": 1_000_000}.get(unit, 1_000_000)
+            return int(round(float(token.replace(",", "")) * scale))
+        except ValueError:
+            return None
+
+    for name in ordered:
+        text = texts[name]
         for label in labels:
-            hit = re.search(re.escape(label) + r"(?:\s|\n|\$|\(|\)){1,80}([0-9][0-9,]*)", text, re.I)
-            if hit:
-                return int(hit.group(1).replace(",", "")) * 1_000_000, {"filing": name, "section": nearby_section(text, hit.start())}
+            # MD&A commonly states the cash-flow adjustment as "$3.6 billion
+            # of depreciation and amortization." Prefer that explicit amount
+            # over a later footnote marker with the same words.
+            before = re.compile(r"\$?\s*([0-9][0-9,]*(?:\.\d+)?)\s*(billion|million)?\s+of\s+" + re.escape(label), re.I)
+            for hit in before.finditer(text):
+                value = amount(hit)
+                if value is not None:
+                    return value, {"filing": name, "section": nearby_section(text, hit.start())}
+            after = re.compile(re.escape(label) + r"(?:\s|\n|\$|\(|\)){1,100}?\$?\s*([0-9][0-9,]*(?:\.\d+)?)\s*(billion|million)?", re.I)
+            for hit in after.finditer(text):
+                value = amount(hit)
+                if value is not None:
+                    return value, {"filing": name, "section": nearby_section(text, hit.start())}
     return None, None
 
 
@@ -182,6 +210,22 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
         if hit:
             amount = float(hit.group(1).replace(",", ""))
             scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)
+            return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
+    # Some EDGAR text extracts place the date, number, unit, and words
+    # "shares outstanding" on separate lines.  This is still an explicit
+    # cover-page disclosure, not a derived share count.
+    approximate_total = re.compile(
+        r"as\s+of\s+.{0,140}?there\s+were\s+approximately\s+"
+        r"([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)\s+shares?\s+"
+        r"of\s+the\s+registrant.?s\s+common\s+stock\s+outstanding",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = approximate_total.search(text)
+        if hit:
+            amount = float(hit.group(1).replace(",", ""))
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}[hit.group(2).lower()]
             return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
     expression = re.compile(r"([0-9][0-9,]{2,})\s+shares?\s+of[^.]{0,120}?common stock[^.]{0,120}?(?:outstanding|issued and outstanding)", re.I | re.S)
     for name in ordered:

@@ -35,7 +35,15 @@ class RelativeValuationTests(unittest.TestCase):
         )
         self.assertTrue(selected)
         self.assertNotIn("MRVL", [item["ticker"] for item in selected])
-        self.assertIn("target saved 10-K matched", selected[0]["basis"])
+        self.assertIn("industry anchors matched", selected[0]["basis"])
+
+    def test_catalog_does_not_treat_data_center_as_a_semiconductor_anchor(self):
+        selected = relative.catalog_peer_selection(
+            "Our customer relationship management and enterprise applications are delivered through subscription services and data center capacity.", "CRM"
+        )
+        tickers = [item["ticker"] for item in selected]
+        self.assertTrue(set(tickers) & {"ORCL", "MSFT", "NOW", "ADBE"})
+        self.assertFalse(set(tickers) & {"AMD", "AVGO", "INTC", "NVDA"})
 
 
 if __name__ == "__main__":

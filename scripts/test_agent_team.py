@@ -116,6 +116,17 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("[source: xbrl|tag=rev|period=2025-01-01:2025-12-31|value=1200]", section)
         self.assertIn("[source: ratio|operation=percent_change|inputs=1200;1000|result=0.2", section)
 
+    def test_deterministic_financial_section_adds_cash_conversion_and_free_cash_flow_proxy(self):
+        facts = {"concepts": {
+            "net_income": {"label": "Net income", "tag": "net", "current": {"val": 100, "start": "2025-01-01", "end": "2025-12-31"}},
+            "cash_from_operations": {"label": "Cash from operations", "tag": "cfo", "current": {"val": 150, "start": "2025-01-01", "end": "2025-12-31"}},
+            "capex": {"label": "Capital spending", "tag": "capex", "current": {"val": 25, "start": "2025-01-01", "end": "2025-12-31"}},
+        }}
+        section = agent_team.deterministic_financial_section(facts, [])
+        self.assertIn("Free cash flow proxy: 125", section)
+        self.assertIn("Cash conversion: 150.00%", section)
+        self.assertIn("Cash conversion was 150.00%", section)
+
     def test_attach_deterministic_sources_cites_an_exact_saved_filing_number(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

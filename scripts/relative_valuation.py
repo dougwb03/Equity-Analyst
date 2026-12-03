@@ -41,11 +41,17 @@ def catalog_peer_selection(filing_text: str, target_ticker: str) -> list[dict[st
         ticker = str(item.get("ticker", "")).upper()
         if not ticker or ticker == target_ticker.upper():
             continue
-        hits = [term for term in item.get("keywords", []) if re.search(r"\b" + re.escape(term.lower()) + r"\b", normalized)]
-        if hits:
-            scored.append((len(hits), str(item.get("category", ticker)), ticker, {
+        # Broad terms such as "data center" and "cloud" occur in many
+        # unrelated issuers' risk and supplier disclosures.  A catalog row
+        # therefore needs an industry anchor before it can select a peer.
+        # Older catalog entries fall back to their complete keyword set.
+        anchors = item.get("anchors") or item.get("keywords", [])
+        anchor_hits = [term for term in anchors if re.search(r"\b" + re.escape(term.lower()) + r"\b", normalized)]
+        keyword_hits = [term for term in item.get("keywords", []) if re.search(r"\b" + re.escape(term.lower()) + r"\b", normalized)]
+        if anchor_hits:
+            scored.append((len(anchor_hits) * 10 + len(keyword_hits), str(item.get("category", ticker)), ticker, {
                 "ticker": ticker,
-                "basis": f"catalog peer for {item.get('industry', 'industry not named')}; target saved 10-K matched: {', '.join(hits[:3])}",
+                "basis": f"catalog peer for {item.get('industry', 'industry not named')}; target saved 10-K industry anchors matched: {', '.join(anchor_hits[:3])}",
             }))
     # Prefer the category with the broadest independent support. This avoids
     # mixing a single broad keyword match (for example, "data center") with a

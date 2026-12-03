@@ -654,9 +654,22 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
             return None
         return f"- {name}: {ratio['value']:.2%}; {definition}. <!-- [source: ratio|{fields}|definition={definition}] -->"
 
+    def current_value(key: str) -> int | float | None:
+        item = (concepts.get(key, {}) or {}).get("current", {}) or {}
+        value = item.get("val")
+        return value if isinstance(value, (int, float)) else None
+
+    def calculation_line(label: str, value: int | float, operation: str,
+                         inputs: list[int | float], definition: str,
+                         percent: bool = False) -> str:
+        display = f"{value:.2%}" if percent else f"{value:,.0f}"
+        fields = f"operation={operation}|inputs={';'.join(str(item) for item in inputs)}|result={value}|definition={definition}"
+        return f"- {label}: {display}; {definition}. <!-- [source: ratio|{fields}] -->"
+
     lines = ["## Valuation Insights", "", "Financial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.", ""]
     for key, label in (("total_revenue", "Revenue"), ("operating_income", "Operating income"),
-                       ("cash_from_operations", "Cash from operations"), ("capex", "Capital spending")):
+                       ("net_income", "Net income"), ("cash_from_operations", "Cash from operations"),
+                       ("capex", "Capital spending")):
         rendered = fact_line(key, label)
         if rendered:
             lines.append(rendered)
@@ -665,11 +678,25 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
         rendered = ratio_line(name, definition, operation)
         if rendered:
             lines.append(rendered)
+    cfo_value, capex_value, net_income_value = (current_value("cash_from_operations"),
+                                                 current_value("capex"), current_value("net_income"))
+    if cfo_value is not None and capex_value is not None:
+        lines.append(calculation_line("Free cash flow proxy", cfo_value - capex_value, "subtract",
+                                      [cfo_value, capex_value], "cash from operations - capital spending"))
+    if cfo_value is not None and net_income_value not in (None, 0):
+        lines.append(calculation_line("Cash conversion", cfo_value / net_income_value, "divide",
+                                      [cfo_value, net_income_value], "cash from operations / net income", percent=True))
     lines += ["", "Valuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.", ""]
-    cfo = xbrl_record(concepts.get("cash_from_operations", {}), concepts.get("cash_from_operations", {}).get("current", {}))
-    capex = xbrl_record(concepts.get("capex", {}), concepts.get("capex", {}).get("current", {}))
-    sources = " ".join(f"<!-- {record} -->" for record in (cfo, capex) if record)
-    lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
+    if cfo_value is not None and net_income_value not in (None, 0):
+        conversion = cfo_value / net_income_value
+        fields = f"operation=divide|inputs={cfo_value};{net_income_value}|result={conversion}|definition=cash from operations / net income"
+        direction = "exceeded" if conversion >= 1 else "was below"
+        lines.append(f"**Insight: Cash conversion was {conversion:.2%}; operating cash flow {direction} reported net income before capital spending.** <!-- [source: ratio|{fields}] -->")
+    else:
+        cfo = xbrl_record(concepts.get("cash_from_operations", {}), concepts.get("cash_from_operations", {}).get("current", {}))
+        capex = xbrl_record(concepts.get("capex", {}), concepts.get("capex", {}).get("current", {}))
+        sources = " ".join(f"<!-- {record} -->" for record in (cfo, capex) if record)
+        lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
     return "\n".join(lines)
 
 

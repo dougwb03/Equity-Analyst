@@ -84,6 +84,13 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(shares, 878_200_000)
         self.assertEqual(source["section"], "Cover page")
 
+    def test_extracts_multiline_approximate_cover_page_shares(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "As of November\n27, 2026, there were approximately\n796\nmillion shares of the Registrant’s Common Stock outstanding."
+        })
+        self.assertEqual(shares, 796_000_000)
+        self.assertEqual(source["section"], "Cover page")
+
     def test_judgment_with_a_numeric_claim_is_replaced_by_the_evidence_bounded_version(self):
         unsafe = "Revenue will exceed $500 million next quarter."
         safe = worksheet.evidence_bounded_judgment(unsafe)
@@ -162,6 +169,18 @@ class WorksheetTests(unittest.TestCase):
         )
         self.assertEqual(value, 38534000000)
         self.assertEqual(source["filing"], "10-K.txt")
+
+    def test_depreciation_narrative_reads_a_decimal_with_an_explicit_unit(self):
+        value, source = worksheet.text_fact(
+            {"10-K.txt": "CASH FLOWS\nCash flow included $3.6 billion of depreciation and amortization and $3.5 billion of stock compensation."},
+            ("depreciation and amortization",),
+        )
+        self.assertEqual(value, 3_600_000_000)
+        self.assertEqual(source["filing"], "10-K.txt")
+
+    def test_nearby_section_recognizes_liquidity_and_capital_resources(self):
+        text = "FORWARD-LOOKING INFORMATION\nLiquidity and Capital Resources\nCash flow included $3.6 billion of depreciation and amortization."
+        self.assertEqual(worksheet.nearby_section(text, text.index("$3.6")), "Liquidity and Capital Resources")
 
     def test_share_count_adds_disclosed_common_share_classes(self):
         text = "As of January 1, 2026, Sample Issuer had outstanding 100 shares of Class A common stock, 40 shares of Class B common stock, and 0 shares of Class C common stock."
