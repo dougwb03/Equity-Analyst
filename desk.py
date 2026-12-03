@@ -11,6 +11,7 @@ MARKET = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_da
 SEEKER = ROOT / "skills" / "sec-spinoff-seeker" / "scripts" / "seeker.py"
 HOOK = ROOT / ".codex" / "hooks" / "verify_worksheet.py"
 RELATIVE = ROOT / "scripts" / "relative_valuation.py"
+RELATIVE_VALUE = ROOT / "Relative Value Test" / "relative_value.py"
 GUIDANCE = ROOT / "scripts" / "guidance_monitor.py"
 PUBLIC_DISCLOSURE = [
     "This is a learning exercise, not financial advice.",
@@ -201,7 +202,7 @@ def add_on_investment_discussion(run_dir: Path) -> list[str]:
 def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     investment=run_dir/"investment_report.md"
-    body=worksheet.read_text()
+    body=worksheet.read_text(encoding="utf-8")
     peer_relative=(run_dir/"peer_relative_valuation.md").read_text(encoding="utf-8")
     guidance=(run_dir/"guidance_credibility.md").read_text(encoding="utf-8")
     decision=worksheet_decision(body)
@@ -213,9 +214,12 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
           "", *add_on_investment_discussion(run_dir),
           "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
+    relative = run_dir / "relative_value.md"
+    if relative.exists():
+        text += ["", relative.read_text(encoding="utf-8")]
     text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]
     text += [""] + PUBLIC_DISCLOSURE
-    path=run_dir/"desk_report.md"; path.write_text("\n".join(text)+"\n"); return path
+    path=run_dir/"desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8"); return path
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:
     agent_command=[sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)]
     if peers: agent_command += ["--peers", *peers]
@@ -239,6 +243,7 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     print(f"final report: {timings['final report']:.1f} seconds")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
+    _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),ticker,"--output-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis")
     report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")
     return report

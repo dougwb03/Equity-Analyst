@@ -116,6 +116,18 @@ class DeskTests(unittest.TestCase):
             self.assertEqual((run / "conference_call.txt").read_text(), "Official call text")
             self.assertEqual(json.loads((run / "conference_call_source.json").read_text())["source_url"], "https://investor.example.test/call")
 
+    def test_final_report_includes_saved_relative_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "verified_report.md").write_text("Team context\n")
+            (run / "worksheet_2026-01-01.md").write_text("- **Recommendation: Hold.** Missing evidence.\n")
+            (run / "relative_value.md").write_text("## Relative value analysis\n\nRelative view.\n", encoding="utf-8")
+            (run / "peer_relative_valuation.md").write_text("## Peer-relative valuation\n", encoding="utf-8")
+            (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n", encoding="utf-8")
+            text = desk.final_report(run, "TEST", {}).read_text()
+            self.assertIn("## Relative value analysis\n\nRelative view.", text)
+            self.assertIn("**Recommendation: Hold.**", text)
+
 
 if __name__ == "__main__":
     unittest.main()

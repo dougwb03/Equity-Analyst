@@ -329,6 +329,16 @@ python3 scripts/factor_check.py \
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
+The optional `Relative Value Test/` feature adds a separate current Yahoo
+Finance snapshot. It selects four eligible same-industry companies, gives each
+peer 25% weight in EV/EBITDA, P/E, and EV/Revenue, and gives each method
+one-third weight in the implied share price. It saves inputs and output in
+`relative_value.json` and `relative_value.md`. Missing inputs or fewer than
+four eligible peers make this test unavailable. This snapshot is separate from
+the filing-time peer analysis and does not replace the worksheet decision.
+Fiscal periods and provider definitions can differ; the worksheet hook does
+not verify this additional analysis.
+
 Each run creates a new company-and-time folder in `runs/`. It saves filing
 texts, `facts.json`, every node's JSON input and output, `investment_report.md`,
 and `verified_report.md`. The verified report preserves the filings line first
