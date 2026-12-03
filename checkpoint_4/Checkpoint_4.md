@@ -9,7 +9,7 @@ Use this Brightspace submission text after the final commit is pushed:
 
 ```text
 Checkpoint 4 repository permalink:
-https://github.com/dougwb03/fin67110-fall2026/tree/COMMIT_HASH
+https://github.com/dougwb03/Equity-Analyst/tree/COMMIT_HASH
 ```
 
 Replace `COMMIT_HASH` after committing and pushing the Checkpoint 4 first-draft
