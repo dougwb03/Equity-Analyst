@@ -26,8 +26,8 @@ flowchart TD
     F --> G[Verifier: verified_report.md]
     G --> H[Worksheet: market data and value range]
     H --> I[Evidence hook: worksheet]
-    I --> J[Peer comparison and guidance monitor]
-    J --> K[Worksheet final client decision]
+    I --> J[Worksheet final client decision]
+    J --> K[Peer comparison and guidance monitor]
     K --> L[Relative value comparison]
     L --> M[Evidence hook: final report]
     M --> N[final_desk_report.md]
@@ -40,9 +40,14 @@ saves a filing packet; the worksheet reads those saved files and does not
 recompute team results. The hook is the **guard**. It refuses a number that
 lacks saved filing, fact, calculation, settings, or market-data support.
 
-The peer-relative valuation and guidance monitor are post-report additions.
-They cannot change the core report, worksheet arithmetic, verifier marks, or
-final client view. If evidence is unavailable, they say `not established`.
+The peer-relative valuation, earnings-versus-filed-projection monitor, and
+relative-value comparison are post-report additions. They cannot change the
+core report, worksheet arithmetic, verifier marks, or final client view. If
+evidence is unavailable, they say `not established` or `not computed`.
+The role instructions require an evidence chain: business mechanism, cited
+filing evidence, investor implication, and a measurable monitor. The Strategy
+Manager rejects a generic list of figures or an unsupported causal statement
+before the Verifier marks the remaining numerical claims.
 
 ## Evidence controls
 
@@ -56,7 +61,7 @@ final client view. If evidence is unavailable, they say `not established`.
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
 | Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
-| Relative P/E sensitivity | Appears after the final client decision. Uses filing/catalog peers first; Yahoo Finance can supply clearly labeled fallback candidate rows. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
+| Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 
 ## Client method and limits
 
