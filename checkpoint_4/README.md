@@ -9,8 +9,9 @@ the live record in `../runs/live/`.
 
 Checkpoint 4 first-draft status:
 
-1. Complete: MRVL was committed inside its 24-hour EDGAR window and is listed
-   in `../runs/live/README.md` and `product_manual.md`.
+1. Complete: NVDA, DELL, MRVL, and CRM were committed inside their documented
+   24-hour EDGAR windows and are listed in `../runs/live/README.md` and
+   `product_manual.md`.
 2. Complete: this folder, the desk, and the live record are in the repository.
 3. Before final project submission: Alex Lisitsas and Kole Williams should
    review their contribution paragraphs and revise them if needed.

@@ -17,6 +17,9 @@ The selected claims and saved evidence are listed below so a team member can
 perform the required human check efficiently. The final column deliberately
 does not claim a human result until a member opens the cited saved filing and
 marks it. Do not change a mark to Correct until the saved filing supports it.
+The later CRM live run is indexed in `../runs/live/README.md`; it is not one
+of the two selected final audits because this draft already prepared DELL and
+MRVL for that purpose.
 
 ### Audit 1 — NVDA live report
 

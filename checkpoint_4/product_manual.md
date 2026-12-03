@@ -82,16 +82,17 @@ whether a report is inside the window. The authoritative index is
 | NVDA | 8-K `0001045810-26-000088` | 2026-11-17 16:20:51 | `c62cdc4`, 2026-11-17 18:47:35 Eastern | Inside 24 hours. | Not computed: filing-sourced share count was unavailable. |
 | DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 12:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
 | MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
+| CRM | 8-K `0001108524-26-000258` | 2026-12-02 16:06:37 | `392c6c3`, 2026-12-03 09:08:23 Eastern | Inside 24 hours. | Hold: the filing packet did not establish both a share count and a low value per share. |
 
 ## Current client recommendation
 
-The latest supported client action is the MRVL worksheet's **Sell** result:
-its declared low owner-cash-flow value was 12.1339 per share versus a
-filing-time regular-way price of 153.67. This is a mechanical result of the
-team's declared valuation method and saved inputs, not a claim that Marvell
-will decline or a general recommendation to trade. The report's peer comparison
-and earnings-versus-filed-projection sections add context, but do not replace
-the worksheet as the sole source of the final client action.
+The latest supported client action is the CRM worksheet's **Hold** result. The
+saved filing packet did not establish both a filing-sourced share count and a
+low owner-cash-flow value per share, so the desk did not estimate an action
+from incomplete valuation inputs. This is an evidence limit, not a positive or
+negative thesis on Salesforce. The report's peer comparison and
+earnings-versus-filed-projection sections add context, but do not replace the
+worksheet as the sole source of the final client action.
 
 ## Client views, reactions, and base rate
 
@@ -100,6 +101,7 @@ the worksheet as the sole source of the final client action.
 | NVDA live run | Not computed. | Not scored. | The desk did not force a view without a required input. |
 | DELL live run | Less than the price. | Pending. | One observation is not evidence of accuracy. |
 | MRVL live run | Less than the price. | Pending. | The report has a supported view; one observation is not evidence of accuracy. |
+| CRM live run | Hold; value not computed. | Pending. | The desk preserved the valuation limitation rather than forcing a directional view. |
 
 The hit-rate command reads saved runs without changing their original view or
 time. A one-day reaction does not test a multi-year value range. A directional
@@ -110,10 +112,11 @@ comparison with an uncalculated base-rate result.
 ## Audits
 
 [`audits.md`](audits.md) contains the Session 10 ready-check format and
-prepared claim-and-source tables for NVDA, DELL, and the latest MRVL live run.
-The team will complete DELL and MRVL as its two final own-live-report audits;
-NVDA remains a documented price-reader transition case. This draft labels
-unfinished human-audit rows as pending.
+prepared claim-and-source tables for NVDA, DELL, and MRVL. The newer CRM run
+adds a fully saved verifier record and is available for review. The team will
+complete DELL and MRVL as its two final own-live-report audits; NVDA remains a
+documented price-reader transition case. This draft labels unfinished
+human-audit rows as pending.
 
 ## Join evaluation — draft status
 

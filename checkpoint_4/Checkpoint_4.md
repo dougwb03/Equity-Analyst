@@ -16,7 +16,8 @@ Replace `COMMIT_HASH` after committing and pushing the Checkpoint 4 first-draft
 updates. Use the full commit hash. Do not submit a moving branch link such as
 `main`.
 
-The current-week MRVL live report is already in `runs/live/README.md` and the
-product manual. Before submission, confirm the latest commit contains this
-folder, the desk, and `runs/live/`, then commit and push the first-draft
-updates.
+The latest Salesforce (CRM) live report, and the earlier NVDA, DELL, and MRVL
+live reports, are indexed in `runs/live/README.md` and the product manual.
+Before submission, confirm the latest commit contains this folder, the desk,
+and `runs/live/`, then copy that commit's permanent GitHub URL into
+Brightspace.
