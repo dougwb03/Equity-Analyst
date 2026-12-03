@@ -21,33 +21,138 @@ instructions are in `roles/`. The OpenAI Agents SDK makes each role call; a
 model never selects the next graph node. `desk.py` is the only client entry
 point: it runs the full desk in the required fixed order.
 
-Set `SEC_USER_AGENT` in `.env` to an SEC-compliant User-Agent that identifies
-you and gives SEC a way to contact you. The program sends that value on every
-SEC request.
+The desk requires local SEC, model-provider, and LSEG credentials. Follow the
+fresh-clone procedure below. It installs the required packages, creates the
+ignored local `.env` file, starts LSEG Workspace Desktop, and tests the desk
+without exposing a credential.
 
-Set `API_KEY` in `.env`. The program reads this name directly; it does not
-require an `OPENAI_API_KEY` alias. By default, the program uses the Purdue
-GenAI Studio endpoint and `llama3.1:latest`. Set `OPENAI_MODEL` or
-`OPENAI_BASE_URL` only to override those defaults.
+## Fresh-clone setup — macOS and Windows
 
-Set `LSEG_APP_KEY` in `.env` for the LSEG price-and-volume reader. Before a
-desk run, open and sign in to LSEG Workspace Desktop on the same computer.
-The reader uses LSEG daily `TRDPRC_1` and `ACVOL_UNS` data. It selects the
-last regular-session close available before the 8-K EDGAR Accepted time.
+These steps are the ready-check procedure. Complete them on a computer that
+does not contain an earlier copy of this project. A teammate who did not write
+this README must perform this procedure before the final project submission.
 
-`.env` is ignored by Git. Never add it, copy its values into a source file, or
-commit an API key, LSEG App Key, or SEC User-Agent.
+### What you need before you begin
 
-Install the required packages:
+- Git installed and available in a terminal.
+- Python 3.10 or later. Python 3.11 is recommended.
+- An approved model-provider `API_KEY`.
+- An SEC-compliant `SEC_USER_AGENT` that identifies you and gives the SEC a
+  contact address.
+- An LSEG Workspace account, LSEG Workspace Desktop, and an `LSEG_APP_KEY`.
+  The desktop program must be open and signed in on the same computer for a
+  price-and-volume run.
+- Internet access. EDGAR filings and model calls require it. The replay command
+  does not fetch data.
+
+The repository never contains credentials. Each runner creates a local `.env`
+file with their own values. Do not email, commit, paste into source code, or
+share an API key or LSEG App Key.
+
+### 1. Clone the repository
+
+Use Terminal on macOS or PowerShell on Windows. Run the commands in a folder
+where you keep coursework. The clone URL is public and has no credentials.
 
 ```bash
-python3 -m pip install -r requirements.txt
+git clone https://github.com/dougwb03/Equity-Analyst.git
+cd Equity-Analyst
 ```
 
-For a fresh clone, create `.env` locally with `SEC_USER_AGENT`, `API_KEY`,
-and `LSEG_APP_KEY`. Then install packages, open LSEG Workspace Desktop, and
-run the desk with the commands below. A teammate must use their own approved
-credentials; credentials are not shared through this repository.
+### 2. Confirm Python and create an isolated environment
+
+**macOS Terminal**
+
+```bash
+python3 --version
+python3 -m venv .venv
+./.venv/bin/python -m pip install --upgrade pip
+./.venv/bin/python -m pip install -r requirements.txt
+```
+
+**Windows PowerShell**
+
+```powershell
+py --version
+py -3 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install --upgrade pip
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+The commands use the virtual-environment Python directly. You do not need to
+activate it. If `py -3` fails, install Python 3 from python.org, reopen
+PowerShell, and repeat this step. If `python3 --version` fails on macOS,
+install a current Python 3 release, reopen Terminal, and repeat this step.
+
+### 3. Create your local `.env` file
+
+Create a file named `.env` in the repository root, beside `desk.py`. Add these
+three lines and replace only the placeholder text. Do not put quotation marks
+around a value unless the value itself requires them.
+
+```text
+SEC_USER_AGENT=Your Name contact-email@domain.edu
+API_KEY=your-model-provider-key
+LSEG_APP_KEY=your-lseg-app-key
+```
+
+`API_KEY` is the environment-variable name used by this desk. The default
+model endpoint is Purdue GenAI Studio and the default model is
+`llama3.1:latest`. Add `OPENAI_BASE_URL` or `OPENAI_MODEL` only when your
+approved provider requires an override.
+
+Confirm that Git ignores the file. The first command must print a `.gitignore`
+rule. The second command must print nothing.
+
+```bash
+git check-ignore -v .env
+git ls-files .env
+```
+
+The two commands are the same in macOS Terminal and Windows PowerShell. If
+`git ls-files .env` prints `.env`, stop. Remove the key from Git history and
+replace the exposed key before you continue. Never upload a folder through the
+GitHub web page because that can bypass the local ignore rule.
+
+### 4. Start LSEG Workspace Desktop and confirm access
+
+1. Open **LSEG Workspace Desktop** from Applications on macOS or the Start
+   menu on Windows.
+2. Sign in with the runner's approved Purdue account.
+3. Leave the desktop application open while the desk runs.
+4. Run a normal desk test. The saved `market_data.json` must name `LSEG Data
+   Library`, `TRDPRC_1`, and `ACVOL_UNS`.
+
+Do not treat a price from another provider as an LSEG result. If the reader
+reports that it cannot connect to the Desktop session, first confirm that the
+desktop application is open and signed in. Then close and reopen the desktop
+application and repeat the test.
+
+### 5. Run preflight tests
+
+Run these commands from the repository root. They do not require a live
+company filing or a model call.
+
+**macOS Terminal**
+
+```bash
+./.venv/bin/python -m unittest discover -s scripts -p 'test_*.py'
+./.venv/bin/python -m unittest discover -s .codex/hooks -p 'test_*.py'
+./.venv/bin/python -m unittest discover -s skills/sec-spinoff-seeker/scripts -p 'test_*.py'
+./.venv/bin/python -m unittest discover -s skills/filing-valuation-worksheet/scripts -p 'test_*.py'
+```
+
+**Windows PowerShell**
+
+```powershell
+& .\.venv\Scripts\python.exe -m unittest discover -s scripts -p 'test_*.py'
+& .\.venv\Scripts\python.exe -m unittest discover -s .codex\hooks -p 'test_*.py'
+& .\.venv\Scripts\python.exe -m unittest discover -s skills\sec-spinoff-seeker\scripts -p 'test_*.py'
+& .\.venv\Scripts\python.exe -m unittest discover -s skills\filing-valuation-worksheet\scripts -p 'test_*.py'
+```
+
+All tests must pass before a live run. A failed test is a desk issue, not a
+reason to use a report as a live record.
 
 ## One-command desk
 
@@ -115,6 +220,56 @@ If a post-report peer or guidance module fails, it writes a limitation and the
 checked core report remains available. A missing fact remains `not known` or
 `not computed`; it is never estimated.
 
+## Run the desk after setup
+
+Start with an ordinary test run. Choose a U.S. issuer that has an available
+EDGAR filing. Do not use `--live` for a practice run. The command prints the
+saved run folder at completion.
+
+**macOS Terminal**
+
+```bash
+./.venv/bin/python desk.py MSFT
+```
+
+**Windows PowerShell**
+
+```powershell
+& .\.venv\Scripts\python.exe desk.py MSFT
+```
+
+Open the printed run folder and confirm that it contains `desk_report.md`,
+`verified_report.md`, `market_data.json`, a dated `worksheet_*.md`, saved
+filings, and `facts.json`. `desk_report.md` is the client-facing combined
+report. `verified_report.md` is the numerical verification record. The
+worksheet holds the final Buy, Hold, or Sell decision. A missing price or
+filing fact must remain `not computed` or `not known`; it is not a reason to
+insert a number manually.
+
+If this ordinary run succeeds, a runner can use the browser UI:
+
+**macOS Terminal**
+
+```bash
+./.venv/bin/python -m streamlit run app.py
+```
+
+**Windows PowerShell**
+
+```powershell
+& .\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open the local address printed by Streamlit, enter a ticker or `screen`, and
+select **Run desk**. The page calls the same fixed desk pipeline; it is not a
+separate report generator.
+
+### Command reference
+
+The examples below use `python3` for brevity. On macOS use
+`./.venv/bin/python` instead. On Windows use
+`& .\.venv\Scripts\python.exe` instead.
+
 Run the full desk for one ticker:
 
 ```bash
@@ -174,9 +329,6 @@ python3 scripts/factor_check.py \
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
-On the page, enter a ticker or `screen`, then select **Run desk**. The page
-runs the same fixed pipeline and displays the saved final desk report.
-
 Each run creates a new company-and-time folder in `runs/`. It saves filing
 texts, `facts.json`, every node's JSON input and output, `investment_report.md`,
 and `verified_report.md`. The verified report preserves the filings line first
@@ -188,6 +340,64 @@ Live reports belong in `runs/live/`. Commit and push the completed live run
 within 24 hours of the earnings 8-K EDGAR Accepted time. The Git commit time,
 not the local report time, is the course record. Each live row is listed in
 [`runs/live/README.md`](runs/live/README.md).
+
+### Weekly live-record procedure
+
+1. Find a company that filed an earnings release or another SEC report in the
+   current Monday-to-Sunday course week. Open the filing index page and record
+   its EDGAR **Accepted** time. That time starts the 24-hour window.
+2. Start LSEG Workspace Desktop and sign in. Run the desk with `--live`.
+3. Read the first line of `desk_report.md`. It must name the trigger release
+   among the filings read. Check the dated worksheet, verification output, and
+   final client decision before the commit.
+4. Add one row to `runs/live/README.md` with the ticker, trigger accession,
+   Accepted time, run time, commit hash after the commit, status, and report
+   path. Do not call a failed or catch-up run a clean live report.
+5. Stage only the completed live folder and its index. Never use a broad
+   `git add .` command in a repository that contains local credentials.
+6. Commit and push before the window closes. Record the commit time in the
+   live-record row after the push.
+
+**macOS Terminal**
+
+```bash
+./.venv/bin/python desk.py TICKER --live
+git add runs/live/TICKER_YYYY-MM-DD_HH-MM-SS_ZONE runs/live/README.md
+git status --short
+git diff --cached --name-only
+git commit -m "Add TICKER live report"
+git push origin main
+```
+
+**Windows PowerShell**
+
+```powershell
+& .\.venv\Scripts\python.exe desk.py TICKER --live
+git add runs/live/TICKER_YYYY-MM-DD_HH-MM-SS_ZONE runs/live/README.md
+git status --short
+git diff --cached --name-only
+git commit -m "Add TICKER live report"
+git push origin main
+```
+
+Before the commit, read `git diff --cached --name-only`. It must list the live
+folder and index only. It must not list `.env`, a key file, a virtual
+environment, or an unrelated failed run. The actual folder name is printed by
+the desk command; replace the placeholder in the command with that name.
+If Git says the exact live folder is ignored, first run
+`git check-ignore -v runs/live/TICKER_YYYY-MM-DD_HH-MM-SS_ZONE`. Use
+`git add -f` only on that exact completed live folder after you confirm that it
+contains no credential or unrelated failed-run file. Do not use `git add -f .`.
+
+### Troubleshooting and safe failure behavior
+
+| Symptom | Check first | Safe action |
+|---|---|---|
+| `API_KEY is required` | Confirm `.env` is in the repository root and has a non-empty `API_KEY`. | Correct the local file. Do not print or commit the key. |
+| SEC request is rejected | Confirm `SEC_USER_AGENT` identifies the runner and includes contact information. | Correct the local value and retry at the SEC-compliant request rate. |
+| LSEG reports no proxy or no Desktop session | Confirm LSEG Workspace Desktop is open and signed in on the same computer. | Restart Workspace Desktop, then run a non-live test before retrying a live run. |
+| Model call or core pipeline fails | Read the printed failed part and keep the saved run folder. | Do not call the run complete. Replay only after the cause is fixed. Use the course fallback only when it meets the course rule. |
+| Price, share count, or filing fact is unavailable | Read the worksheet and verification record. | Keep the affected conclusion `not computed` or `not known`; do not estimate the missing value. |
 
 For the Session 10 ready check, a teammate who did not write this README must
 clone the repository on their own machine, follow this README without help,
