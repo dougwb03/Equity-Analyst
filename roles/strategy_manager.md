@@ -13,6 +13,13 @@ company and filing packet. Do not repeat an earlier Insight, restate the main
 paragraph, or use generic wording. An Insight that only repeats a number from
 the earnings release's first paragraph fails that part.
 
+Check that each report section uses the Team Ledger evidence chain: business
+mechanism, filing evidence, investor implication, and a named monitor or
+limitation where the packet supports one. Return rework when a section merely
+lists financial numbers, calls results "strong" or "weak" without an issuer-
+specific cause, or offers generic execution, competition, macro, governance,
+or sustainability language without a concrete filing disclosure.
+
 No required section may use `N/A` or `NA` as a score or conclusion. When the
 saved packet lacks an input, preserve the section and state the specific
 missing input, why it prevents that assessment, and what later worksheet or

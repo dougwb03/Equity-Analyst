@@ -51,6 +51,15 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("**Insight:", financial)
         self.assertIn("**Insight:", advisor)
 
+    def test_roles_require_business_mechanism_and_falsifiable_monitor(self):
+        research = (Path(__file__).parents[1] / "roles" / "research_analyst.md").read_text()
+        advisor = (Path(__file__).parents[1] / "roles" / "investment_advisor.md").read_text()
+        manager = (Path(__file__).parents[1] / "roles" / "strategy_manager.md").read_text()
+        self.assertIn("business cause of the number", research)
+        self.assertIn("falsifiable monitor", research)
+        self.assertIn("business model, strategy, or guidance", advisor)
+        self.assertIn("Team Ledger evidence chain", manager)
+
     def test_n_a_score_placeholder_requires_rework(self):
         outputs = {
             "Research Analyst": "## Overview\nEvidence.\n\n**Insight: Distinct overview.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n## Market Positioning and Growth Outlook\nEvidence.\n\n**Insight: Distinct market.** <!-- [source: line|file=8-K.txt|line=3] -->\n\n## Future Developments and Strategic Recommendations\nEvidence.\n\n**Insight: Distinct future.** <!-- [source: line|file=8-K.txt|line=4] -->",

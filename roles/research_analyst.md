@@ -49,10 +49,10 @@ Write the assigned report sections: Overview; Market Positioning and Growth Outl
 
 Use this exact structure:
 
-- **Overview:** Write one evidence-led paragraph of 80 to 140 words. State the reported operating change, the principal driver, and one limit or risk. Do not use an unsupported superlative.
-- **Market Positioning and Growth Outlook:** Write three separate labelled lines: `Demand momentum: n/5 — ...`; `Expansion capacity: n/5 — ...`; and `Strategic durability: n/5 — ...`. Each line must identify the filing evidence behind the score. A score is an analyst judgment, but every supporting number must have its source record.
-- **Future Developments and Strategic Recommendations:** Write one paragraph that names an explicit management plan, guidance item, capital-allocation action, or measurable next-filing trigger. If the filing supplies none, say that it supplies none; never invent one.
+- **Overview:** Write one evidence-led paragraph of 80 to 140 words. State the reported operating change, the principal driver, and one limit or risk. Explain the business cause of the number when the filing gives one: for example, price, volume, mix, retention, customer activity, capacity, cost, or an acquisition. If the filing does not establish the cause, say that it does not. Do not use an unsupported superlative.
+- **Market Positioning and Growth Outlook:** Write three separate labelled lines: `Demand momentum: n/5 — ...`; `Expansion capacity: n/5 — ...`; and `Strategic durability: n/5 — ...`. Each line must identify the filing evidence behind the score and explain why that evidence matters to the issuer's business model. A score is an analyst judgment, but every supporting number must have its source record.
+- **Future Developments and Strategic Recommendations:** Write one paragraph that names an explicit management plan, guidance item, capital-allocation action, or measurable next-filing trigger. Explain the operating result that the plan or guidance must produce for the thesis to hold. If the filing supplies none, say that it supplies none; never invent one.
 
 After the main paragraph of **each** assigned section, insert one blank line and then a standalone bold insight line. Write three distinct standalone bold insight lines in total. Each insight must be specific to this company and this filing packet: use a different operating fact, strategic priority, risk, guidance item, or measurable trigger in each one. Do not repeat the section's main conclusion or reuse generic language such as "execution remains important." Use this exact form:
 
-`**Insight: <specific, filing-supported implication or monitor>.** <!-- [source: line|file=...|line=...] -->`
+`**Insight: <specific, filing-supported business implication or falsifiable monitor that is not merely a headline number>.** <!-- [source: line|file=...|line=...] -->`
