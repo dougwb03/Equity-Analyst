@@ -880,7 +880,10 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
             gated.append(line)
             continue
         citations = " ".join(f"<!-- [source: {source}] -->" for source in SOURCE.findall(line))
-        if line.lstrip().startswith("**Insight:"):
+        score = re.match(r"^(\s*(?:[-*]\s*)?\*\*(?:Demand momentum|Expansion capacity|Strategic durability):\s*[1-5]\s*/\s*5\s*(?:—|-)?\*\*)", line, re.I)
+        if score:
+            gated.append(score.group(1) + " The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted. " + citations)
+        elif line.lstrip().startswith("**Insight:"):
             gated.append("**Insight: The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.** " + citations)
         else:
             prefix = "- " if line.lstrip().startswith("-") else ""
@@ -1245,7 +1248,13 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
                   model_settings=ModelSettings(max_tokens=4_000,
                                                extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
-    return str(result.final_output or "").strip()
+    output = str(result.final_output or "").strip()
+    # Some compatible providers return the prompt transcript instead of a
+    # verifier answer. Never place that packet in the client report.
+    if output.startswith("System:") or output.startswith("User:"):
+        assistant = re.split(r"(?m)^Assistant:\s*", output)
+        output = assistant[-1].strip() if len(assistant) > 1 else ""
+    return output or "Semantic model review was unavailable. The deterministic verification table remains the authoritative check for this run."
 
 
 def verifier_node(state: DeskState) -> dict[str, Any]:

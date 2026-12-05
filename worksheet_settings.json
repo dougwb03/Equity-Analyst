@@ -1,9 +1,9 @@
 {
   "client_purchase_size": 100000,
   "valuation": {
-    "method": "owner_cash_flow_multiple",
-    "low_rate": 4,
-    "mid_rate": 6
+    "method": "capitalization_rate",
+    "low_rate": 0.05,
+    "mid_rate": 0.04
   },
   "conviction": {
     "high_if_all_of": [

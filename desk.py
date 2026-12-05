@@ -186,7 +186,11 @@ def client_team_report(text: str) -> str:
         "Here is the revised output:",
     }
     lines = [line for line in text.splitlines() if line.strip() not in discard]
-    return "\n".join(lines).strip()
+    cleaned = "\n".join(lines)
+    # Source comments are invisible in rendered Markdown. Models sometimes
+    # wrap them in parentheses, which leaves an empty "()" for the reader.
+    cleaned = re.sub(r"\(\s*((?:<!--\s*\[source:.*?\]\s*-->\s*)+)\)", r"\1", cleaned)
+    return cleaned.strip()
 
 def verifier_evidence(verified_text: str) -> str:
     """Return the verifier record that precedes the report narrative.
