@@ -525,8 +525,11 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     if value["low"] is None:
         lines.append(f"- not computed: {value['reason']}.")
     else:
+        formula = ("owner cash flow ÷ low or mid capitalization rate ÷ filing-sourced shares outstanding"
+                   if value["method"] == "capitalization_rate"
+                   else "owner cash flow × low or mid input ÷ filing-sourced shares outstanding")
         lines += [f"- Low value per share: {value['low']:.4f}; mid value per share: {value['mid']:.4f}.",
-                  f"- Recomputable arithmetic: owner cash flow × low or mid input ÷ filing-sourced shares outstanding ({value['shares']})."]
+                  f"- Recomputable arithmetic: {formula} ({value['shares']})."]
     if price is None:
         lines.append("- Price and price against low value: not computed; close is not available.")
     elif value["low"] is None:

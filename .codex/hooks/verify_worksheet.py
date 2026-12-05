@@ -95,6 +95,7 @@ def relevant_numbers(line: str) -> list[str]:
     line = re.sub(r"\b[A-Za-z][A-Za-z0-9_]*_\d+\b", "", line)
     # SEC form names identify a document; their leading number is not a claim.
     line = re.sub(r"\b(?:\d{1,3}-[A-Z](?:/[A-Z])?|S-\d+|20-F|40-F)\b", "", line, flags=re.I)
+    line = re.sub(r"\bForm\s+\d+\b", "", line, flags=re.I)
     return [token for token in NUMBER.findall(line) if not re.fullmatch(r"\d+", token) or not re.search(r"(?:line|section)\s+" + re.escape(token) + r"\b", line, re.I)]
 
 
@@ -120,13 +121,15 @@ def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]
                 values.add(result / 1_000_000)
                 values.add(result / 1_000_000_000)
                 valuation = settings.get("valuation", {})
-                if valuation.get("method") == "owner_cash_flow_multiple":
-                    for rate in (valuation.get("low_rate"), valuation.get("mid_rate")):
-                        if isinstance(rate, (int, float)):
-                            for share_count in shares:
+                for rate in (valuation.get("low_rate"), valuation.get("mid_rate")):
+                    if isinstance(rate, (int, float)):
+                        for share_count in shares:
+                            if valuation.get("method") == "capitalization_rate":
+                                per_share_value = result / float(rate) / share_count
+                            else:
                                 per_share_value = result * float(rate) / share_count
-                                values.add(per_share_value)
-                                values |= {per_share_value - close for close in closes}
+                            values.add(per_share_value)
+                            values |= {per_share_value - close for close in closes}
             continue
         for token in relevant_numbers(line):
             value = numeric(token)
