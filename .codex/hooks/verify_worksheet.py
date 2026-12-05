@@ -49,6 +49,13 @@ def filing_share_values(run_dir: Path) -> set[float]:
         ):
             scale = {"million": 1_000_000, "billion": 1_000_000_000}.get(unit.lower(), 1)
             values.add(float(amount.replace(",", "")) * scale)
+        for amount, unit in re.findall(
+            r"number\s+of\s+shares\s+of\s+the\s+registrant.?s\s+common\s+stock.{0,180}?"
+            r"outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?\s+shares?",
+            text, re.I | re.S,
+        ):
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}.get(unit.lower(), 1)
+            values.add(float(amount.replace(",", "")) * scale)
     return values
 
 
