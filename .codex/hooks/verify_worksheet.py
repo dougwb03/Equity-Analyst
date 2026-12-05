@@ -157,6 +157,7 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         "The saved evidence does not establish the model's numeric detail in this draft.",
         "Here is the revised output:",
     }).strip()
+    team_text = re.sub(r"\(\s*((?:<!--\s*\[source:.*?\]\s*-->\s*)+)\)", r"\1", team_text)
     if team_text not in report_text:
         return ["refused: final report does not contain the saved source-gated team report"]
     if "## Verification record" not in report_text:

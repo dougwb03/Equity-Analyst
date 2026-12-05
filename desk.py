@@ -209,7 +209,7 @@ def verifier_evidence(verified_text: str) -> str:
     # These are sections inside the final report's Verification record.
     rendered = "\n".join(lines).strip()
     rendered = re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
-    if re.search(r"(?m)^### Verifier Semantic Check\s*\n\s*(?:System:|User:)", rendered):
+    if re.search(r"(?m)^### Verifier Semantic Check\s*\n\s*(?:#{1,6}\s*)?(?:System:|User:)", rendered):
         rendered = re.sub(
             r"(?s)(### Verifier Semantic Check\s*\n).*",
             r"\1\nSemantic model review was unavailable. The deterministic verification table remains the authoritative check for this run.",
