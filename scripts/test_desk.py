@@ -86,6 +86,7 @@ class DeskTests(unittest.TestCase):
             (run / "02_step_2_output.json").write_text(json.dumps({"8-K": {"form": "8-K", "accession": "0000000000-00-000001"}}))
             (run / "peer_relative_valuation.md").write_text("## Peer-relative valuation\n- Relative valuation conclusion: not established.\n")
             (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n- Credibility conclusion: not established.\n")
+            (run / "bull_bear_thesis.md").write_text("## Filing-bounded Bull / Base / Bear thesis matrix\n- Matrix context.\n")
             (run / "peer_relative_valuation.json").write_text(json.dumps({"classification": "not established", "reason": "no safely mapped peer"}))
             (run / "guidance_monitor.json").write_text(json.dumps({"result_vs_guidance": []}))
             report = desk.final_report(run, "TEST", {"agent team": 1.0})
@@ -103,6 +104,7 @@ class DeskTests(unittest.TestCase):
             self.assertIn("### Verifier Semantic Check", text)
             self.assertLess(text.index("### Verification Marks"), text.index("## Overview"))
             self.assertIn("## Relative value analysis", text)
+            self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix", text)
             self.assertIn("required report section is missing", text)
             self.assertIn("Source-gated team context", text)
             self.assertNotIn("Team context", text)
@@ -148,10 +150,12 @@ class DeskTests(unittest.TestCase):
             (run / "relative_value.md").write_text("## Relative value analysis\n\nRelative view.\n", encoding="utf-8")
             (run / "peer_relative_valuation.md").write_text("## Peer-relative valuation\n", encoding="utf-8")
             (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n", encoding="utf-8")
+            (run / "bull_bear_thesis.md").write_text("## Filing-bounded Bull / Base / Bear thesis matrix\n\nMatrix view.\n", encoding="utf-8")
             text = desk.final_report(run, "TEST", {}).read_text()
             self.assertIn("## Relative value analysis\n\nRelative view.", text)
             self.assertIn("**Recommendation: Hold.**", text)
             self.assertLess(text.index("## Final client decision"), text.index("## Relative value analysis"))
+            self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix\n\nMatrix view.", text)
 
 
 if __name__ == "__main__":

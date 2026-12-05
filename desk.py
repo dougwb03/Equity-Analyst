@@ -13,6 +13,7 @@ HOOK = ROOT / ".codex" / "hooks" / "verify_worksheet.py"
 RELATIVE = ROOT / "scripts" / "relative_valuation.py"
 RELATIVE_VALUE = ROOT / "Relative Value Test" / "relative_value.py"
 GUIDANCE = ROOT / "scripts" / "guidance_monitor.py"
+BULL_BEAR = ROOT / "Thesis Matrix" / "thesis_matrix.py"
 PUBLIC_DISCLOSURE = [
     "This is a learning exercise, not financial advice.",
     "",
@@ -250,6 +251,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     body=worksheet.read_text(encoding="utf-8")
     peer_relative=(run_dir/"peer_relative_valuation.md").read_text(encoding="utf-8")
     guidance=(run_dir/"guidance_credibility.md").read_text(encoding="utf-8")
+    thesis=(run_dir/"bull_bear_thesis.md").read_text(encoding="utf-8")
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = client_team_report(team_report)
@@ -259,6 +261,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", *add_on_investment_discussion(run_dir),
+          "", thesis.rstrip(),
           "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]
@@ -290,11 +293,13 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     add_on_placeholder(run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     add_on_placeholder(run_dir,"guidance_credibility.md","Guidance credibility monitor")
     add_on_placeholder(run_dir,"relative_value.md","Relative value analysis",required_section=True)
+    add_on_placeholder(run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
     _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
+    _,timings["bull/base/bear thesis matrix"]=execute_add_on([sys.executable,str(BULL_BEAR),"--run-dir",str(run_dir)],"bull/base/bear thesis matrix",run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
     report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")
     return report

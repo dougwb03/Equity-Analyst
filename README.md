@@ -194,10 +194,10 @@ stated metric, period, units, and range can be matched to a later reported SEC
 result without estimation. A failed historical fetch writes the monitor's
 limitation and does not stop the desk.
 
-The peer and guidance modules run only after the agent team has saved its
-normal report. They add sections to the final desk report and do not change
-the agent-team model prompts, output limits, worksheet judgment, verification,
-or final recommendation.
+The peer, guidance, relative-value, and Bull / Base / Bear modules run only
+after the agent team has saved its normal report. They add sections to the
+final desk report and do not change the agent-team model prompts, output
+limits, worksheet judgment, verification, or final recommendation.
 
 ## What a completed run contains
 
@@ -216,9 +216,9 @@ reports a beat or miss only where the issuer explicitly compares a result with
 its own previous guidance midpoint. It does not use analyst-consensus data.
 
 If a core part fails, the command stops and keeps the run folder for replay.
-If a post-report peer or guidance module fails, it writes a limitation and the
-checked core report remains available. A missing fact remains `not known` or
-`not computed`; it is never estimated.
+If a post-report feature fails, it writes a limitation and the checked core
+report remains available. A missing fact remains `not known` or `not
+computed`; it is never estimated.
 
 ## Run the desk after setup
 
@@ -343,6 +343,15 @@ only SEC annual diluted EPS and LSEG filing-time regular-way closes. If fewer
 than two peers validate, that calculation states `not computed`, while the
 clearly labeled Yahoo candidate comparison remains visible. The filing-backed
 peer section supplies the growth-and-margin quality context.
+
+The `Thesis Matrix/` feature appears in every new final report. It creates a
+filing-bounded Bull / Base / Bear matrix from saved SEC annual facts, the
+saved worksheet action, and the saved guidance-monitor packet. It calculates
+only stated monitor metrics: revenue growth, operating margin, cash conversion,
+free-cash-flow proxy, and debt-to-free-cash-flow when every required input
+exists. Its thresholds are declared in `Thesis Matrix/thesis_settings.json`.
+They are next-filing monitor rules, not forecasts, price targets, or inputs to
+the worksheet decision. A missing input stays `not established`.
 
 Each run creates a new company-and-time folder in `runs/`. It saves filing
 texts, `facts.json`, every node's JSON input and output, `investment_report.md`,

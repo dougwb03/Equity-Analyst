@@ -29,8 +29,9 @@ flowchart TD
     I --> J[Worksheet final client decision]
     J --> K[Peer comparison and guidance monitor]
     K --> L[Relative value comparison]
-    L --> M[Evidence hook: final report]
-    M --> N[final_desk_report.md]
+    L --> M[Bull / Base / Bear thesis matrix]
+    M --> N[Evidence hook: final report]
+    N --> O[final_desk_report.md]
 ```
 
 The desk uses a **pipeline join**. `desk.py` fixes the order in code: seeker
@@ -40,10 +41,11 @@ saves a filing packet; the worksheet reads those saved files and does not
 recompute team results. The hook is the **guard**. It refuses a number that
 lacks saved filing, fact, calculation, settings, or market-data support.
 
-The peer-relative valuation, earnings-versus-filed-projection monitor, and
-relative-value comparison are post-report additions. They cannot change the
-core report, worksheet arithmetic, verifier marks, or final client view. If
-evidence is unavailable, they say `not established` or `not computed`.
+The peer-relative valuation, earnings-versus-filed-projection monitor,
+relative-value comparison, and Bull / Base / Bear thesis matrix are
+post-report additions. They cannot change the core report, worksheet
+arithmetic, verifier marks, or final client view. If evidence is unavailable,
+they say `not established` or `not computed`.
 The role instructions require an evidence chain: business mechanism, cited
 filing evidence, investor implication, and a measurable monitor. The Strategy
 Manager rejects a generic list of figures or an unsupported causal statement
@@ -62,6 +64,7 @@ before the Verifier marks the remaining numerical claims.
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
 | Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
 | Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
+| Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
 
 ## Client method and limits
 
@@ -154,6 +157,7 @@ change. A changed value will be retained only if the saved filing supports it.
 | Legacy price-provider difference | NVDA saved a Yahoo Finance close before the LSEG reader became the current reader. | The NVDA audit must identify the provider clearly; subsequent live runs use saved LSEG price and volume data. |
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
+| Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 
 ## What the desk cannot show
@@ -162,6 +166,7 @@ change. A changed value will be retained only if the saved filing supports it.
 - A value range depends on the declared method and stated inputs.
 - No guidance disclosure is not proof that management gave no guidance.
 - No peer comparison is not proof that the company has no competitors.
+- A Bull, Base, or Bear monitor is not a probability, forecast, or second client recommendation.
 - The current live-record sample cannot validate an investment method.
 - Human review is necessary for filing context and accounting definitions.
 

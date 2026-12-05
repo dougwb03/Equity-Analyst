@@ -1,0 +1,6 @@
+{
+  "cash_conversion_floor": 1.0,
+  "operating_margin_warning_change": -0.02,
+  "debt_to_free_cash_flow_warning": 4.0,
+  "purpose": "Monitor thresholds for the Filing-Bounded Bull / Base / Bear Thesis Matrix. They are not forecasts, price targets, or inputs to the worksheet Buy/Hold/Sell decision."
+}
