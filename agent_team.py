@@ -916,6 +916,9 @@ def canonical_source_markup(report: str, facts: dict[str, Any] | None = None) ->
         if line_pairs:
             return " ".join(f"[source: line|file={name.strip()}|line={number}]"
                             for name, number in line_pairs)
+        legacy_line_key = re.fullmatch(r"\s*line\s*\|\s*file\s*=\s*([^|]+)\s*\|\s*L(\d+)\s*", source, re.I)
+        if legacy_line_key:
+            return f"[source: line|file={legacy_line_key.group(1).strip()}|line={legacy_line_key.group(2)}]"
 
         # Older role drafts used ``fact=...|key=...|period=current,prior``.
         # The saved facts map supplies the exact tag, period, and value needed
