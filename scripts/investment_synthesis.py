@@ -22,7 +22,7 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
             owner_cash_flow = float(match.group(1).replace(",", ""))
     growth = derived.get("revenue_growth")
     if not isinstance(owner_cash_flow, (int, float)) or owner_cash_flow <= 0:
-        return "not suitable for a positive capitalization value because saved free-cash-flow proxy is not positive; the worksheet correctly leaves that value not computed"
+        return "not suitable for a positive capitalization value because saved owner cash flow is not positive; the worksheet correctly leaves that value not computed"
     if isinstance(growth, (int, float)) and growth > 0.15:
         return "a steady-state anchor only because reported revenue growth is above 15%; the desk does not substitute an unsourced forecast DCF"
     return "a reasonable steady-state anchor because saved owner cash flow is positive and the desk applies stated capitalization rates; it is not a full forecast DCF"
