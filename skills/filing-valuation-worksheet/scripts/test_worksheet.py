@@ -84,6 +84,13 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(shares, 878_200_000)
         self.assertEqual(source["section"], "Cover page")
 
+    def test_extracts_cover_page_shares_with_par_value_clause(self):
+        shares, source = worksheet.extract_shares({
+            "10-K.txt": "The number of shares of the registrant's common stock, par value $0.01 per share, outstanding as of March 23, 2026 was\n43,736,630\nshares."
+        })
+        self.assertEqual(shares, 43_736_630)
+        self.assertEqual(source["section"], "Cover page")
+
     def test_extracts_multiline_approximate_cover_page_shares(self):
         shares, source = worksheet.extract_shares({
             "10-Q.txt": "As of November\n27, 2026, there were approximately\n796\nmillion shares of the Registrant’s Common Stock outstanding."

@@ -211,6 +211,20 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
             amount = float(hit.group(1).replace(",", ""))
             scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)
             return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
+    # Some cover pages insert a par-value clause between "common stock" and
+    # "outstanding". The disclosed quantity remains an explicit share count.
+    registrant_common = re.compile(
+        r"number\s+of\s+shares\s+of\s+the\s+registrant.?s\s+common\s+stock.{0,180}?"
+        r"outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?\s+shares?",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = registrant_common.search(text)
+        if hit:
+            amount = float(hit.group(1).replace(",", ""))
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)
+            return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
     # Some EDGAR text extracts place the date, number, unit, and words
     # "shares outstanding" on separate lines.  This is still an explicit
     # cover-page disclosure, not a derived share count.
