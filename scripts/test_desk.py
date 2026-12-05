@@ -131,6 +131,14 @@ class DeskTests(unittest.TestCase):
             text = desk.final_report(run, "TEST", {}).read_text()
             self.assertIn("predates the thesis-matrix feature", text)
 
+    def test_partial_saved_run_reassembles_with_add_on_limitations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "verified_report.md").write_text("Team context\n")
+            (run / "worksheet_2026-01-01.md").write_text("- **Recommendation: Hold.** Missing evidence.\n")
+            text = desk.final_report(run, "TEST", {}).read_text()
+            self.assertIn("did not finish this add-on", text)
+
     def test_verified_report_ends_with_the_checked_worksheet_decision(self):
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "verified_report.md"

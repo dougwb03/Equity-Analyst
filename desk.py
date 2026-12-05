@@ -249,8 +249,14 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     investment=run_dir/"investment_report.md"
     body=worksheet.read_text(encoding="utf-8")
-    peer_relative=(run_dir/"peer_relative_valuation.md").read_text(encoding="utf-8")
-    guidance=(run_dir/"guidance_credibility.md").read_text(encoding="utf-8")
+    def saved_section(filename: str, heading: str) -> str:
+        path = run_dir / filename
+        if path.exists():
+            return path.read_text(encoding="utf-8")
+        return f"## {heading}\n\n- not computed: this saved run did not finish this add-on. The checked core report and worksheet remain available.\n"
+
+    peer_relative=saved_section("peer_relative_valuation.md", "Peer-relative valuation")
+    guidance=saved_section("guidance_credibility.md", "Guidance credibility monitor")
     thesis_path = run_dir / "bull_bear_thesis.md"
     thesis = thesis_path.read_text(encoding="utf-8") if thesis_path.exists() else (
         "## Filing-bounded Bull / Base / Bear thesis matrix\n\n"
