@@ -1,0 +1,9 @@
+{
+  "manager_review": "REWORK ROLE: Research Analyst|Financial Analyst|Investment Advisor; PART: Valuation Insights; FEEDBACK: The section lists financial numbers without a concrete filing disclosure and lacks specific issuer-specific causes.",
+  "rework": {
+    "role": "Research Analyst",
+    "part": "Market Positioning and Growth Outlook",
+    "feedback": "Include 'Demand momentum: n/5' with filing-backed evidence; do not omit any of the three required scores."
+  },
+  "review_format_valid": true
+}

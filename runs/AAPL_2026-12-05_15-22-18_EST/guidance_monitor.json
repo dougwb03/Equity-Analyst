@@ -1,0 +1,34 @@
+{
+  "current_accession": "0000320193-26-000024",
+  "current_guidance_excerpts": [],
+  "result_vs_guidance": [],
+  "history": [
+    {
+      "accession": "0000320193-26-000018",
+      "filed": "2026-07-30",
+      "path": "0000320193-26-000018_99_1.txt",
+      "guidance_excerpts": []
+    },
+    {
+      "accession": "0000320193-26-000011",
+      "filed": "2026-04-30",
+      "path": "0000320193-26-000011_99_1.txt",
+      "guidance_excerpts": []
+    },
+    {
+      "accession": "0000320193-26-000005",
+      "filed": "2026-01-29",
+      "path": "0000320193-26-000005_99_1.txt",
+      "guidance_excerpts": []
+    },
+    {
+      "accession": "0000320193-25-000077",
+      "filed": "2025-10-30",
+      "path": "0000320193-25-000077_99_1.txt",
+      "guidance_excerpts": []
+    }
+  ],
+  "errors": [],
+  "guidance_action": "not disclosed in the saved release",
+  "guidance_signal": "not established"
+}

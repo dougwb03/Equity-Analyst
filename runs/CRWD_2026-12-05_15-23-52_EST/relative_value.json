@@ -1,0 +1,51 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "saved filing-named or catalog peer selection",
+    "excluded": []
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "CRWD",
+    "price": 229.44,
+    "price_date": "2026-11-20",
+    "selection": "target filing-time regular-way close",
+    "p_e": null,
+    "revenue_growth": 0.21711245176577237,
+    "operating_margin": -0.06095006135696035,
+    "eps": -0.65,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001535527-26-000010"
+  },
+  "peers": [
+    {
+      "ticker": "ORCL",
+      "price": 101.19,
+      "price_date": "2026-11-20",
+      "selection": "catalog peer for enterprise applications and cloud software; target saved 10-K industry anchors matched: customer relationship management, database",
+      "p_e": 17.356775300171527,
+      "revenue_growth": 0.17348734298506943,
+      "operating_margin": 0.30592217586887777,
+      "eps": 5.83,
+      "fiscal_year_end": "2026-05-31",
+      "filing": "0001193125-26-277521"
+    },
+    {
+      "ticker": "NOW",
+      "price": 87.61,
+      "price_date": "2026-11-20",
+      "selection": "catalog peer for enterprise workflow software; target saved 10-K industry anchors matched: workflow, software as a service",
+      "p_e": 52.461077844311376,
+      "revenue_growth": 0.20884923525127458,
+      "operating_margin": 0.13737008585630367,
+      "eps": 1.67,
+      "fiscal_year_end": "2025-12-31",
+      "filing": "0001373715-26-000007"
+    }
+  ],
+  "result": {
+    "status": "not computed",
+    "reason": "target filing-time price or annual diluted EPS is unavailable",
+    "eligible_peer_count": 2
+  }
+}

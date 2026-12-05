@@ -1,0 +1,110 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "$114.5",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L12 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=12",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "12%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L12 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=12",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "12%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L12 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=12",
+      "correction": ""
+    },
+    {
+      "line": "16",
+      "number": "478,834,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-09-28:2026-09-26 | value=478834000000",
+      "correction": ""
+    },
+    {
+      "line": "17",
+      "number": "158,063,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-09-28:2026-09-26 | value=158063000000",
+      "correction": ""
+    },
+    {
+      "line": "18",
+      "number": "132,175,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetIncomeLoss | period=2025-09-28:2026-09-26 | value=132175000000",
+      "correction": ""
+    },
+    {
+      "line": "19",
+      "number": "145,097,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-09-28:2026-09-26 | value=145097000000",
+      "correction": ""
+    },
+    {
+      "line": "20",
+      "number": "9,041,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-09-28:2026-09-26 | value=9041000000",
+      "correction": ""
+    },
+    {
+      "line": "21",
+      "number": "15.06%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=478834000000;416161000000 | result=0.1505979656911628 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "33.01%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=158063000000;478834000000 | result=0.3300997840587761 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "136,056,000,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=145097000000;9041000000 | result=136056000000 | definition=cash from operations - capital spending",
+      "correction": ""
+    },
+    {
+      "line": "24",
+      "number": "109.78%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=145097000000;132175000000 | result=1.09776432759599 | definition=cash from operations / net income",
+      "correction": ""
+    },
+    {
+      "line": "28",
+      "number": "109.78%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=145097000000;132175000000 | result=1.09776432759599 | definition=cash from operations / net income",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "### Semantic Verification and Corrections:\n\n#### **Insight:** Demand momentum: 5/5 \u2014 Apple's quarterly revenue increased by 12% year over year, indicating strong demand.\n- Correct. This is a correct claim supported by the filing text (\"8-K_exhibit_99_1.txt:L9\").\n\n#### **Insight:** Expansion capacity: 4/5 \u2014 The company has introduced new products and services, including the iPhone Duo and Apple Vision Pro, expanding its offerings.\n- Correct. This is a correct claim supported by the filing text (\"10-K.txt:L933\").\n\n#### **Insight:** Strategic durability: 3/5 \u2014 The company faces competition from companies with significant technical, marketing, distribution, and other resources.\n- Correct. This is a correct claim supported by the filing text (\"10-K.txt:L1042\").\n\n#### Insight: Cash conversion was 109.78%; operating cash flow exceeded reported net income before capital spending.\n- Correct. This is a correct claim supported by the calculation in the user-provided JSON packet.\n\n#### **Insight:** Apple's strong revenue growth is driven by the popularity of its iPhone and Services segments.\n- Correct. This is a correct claim supported by the filing text (\"8-K_exhibit_99_1.txt:L9\").\n\n#### **Insight:** The company faces significant competition from companies with significant resources, but its focus on innovation and customer experience will be crucial in driving growth.\n- Correct. This is a correct claim supported by the filing text (\"10-K.txt:L1042\").\n\n#### **Insight:** Apple's strong track record of innovation and customer loyalty will be essential in maintaining its competitive edge in the face of industry-wide challenges.\n- Correct. This is a correct claim supported by the filing text (\"10-K.txt:L931\").\n\n### Valuation Insights:\n\n- Revenue: 478,834,000,000\n    - Supported by XBRL tag \"us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax\" in the user-provided JSON packet.\n    \n- Operating income: 158,063,000,000\n    - Supported by XBRL tag \"us-gaap:OperatingIncomeLoss\" in the user-provided JSON packet.\n    \n- Net income: 132,175,000,000\n    - Supported by XBRL tag \"us-gaap:NetIncomeLoss\" in the user-provided JSON packet.\n    \n- Cash from operations: 145,097,000,000\n    - Supported by XBRL tag \"us-gaap:NetCashProvidedByUsedInOperatingActivities\" in the user-provided JSON packet.\n\n### Future Developments and Strategic Recommendations\n\nThe company's focus on innovation and customer experience will be crucial in driving growth and maintaining its competitive edge.",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/AAPL_2026-12-05_15-22-18_EST/verified_report.md"
+}

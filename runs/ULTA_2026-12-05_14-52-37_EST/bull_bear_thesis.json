@@ -1,0 +1,78 @@
+{
+  "method": "saved annual SEC facts plus saved worksheet and guidance-monitor artifacts; no forecast or valuation calculation",
+  "settings": {
+    "cash_conversion_floor": 1.0,
+    "operating_margin_warning_change": -0.02,
+    "debt_to_free_cash_flow_warning": 4.0,
+    "purpose": "Monitor thresholds for the Filing-Bounded Bull / Base / Bear Thesis Matrix. They are not forecasts, price targets, or inputs to the worksheet Buy/Hold/Sell decision."
+  },
+  "worksheet_recommendation": "**Recommendation: Sell.** The filing-time regular-way price is above the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.",
+  "guidance_status": {
+    "status": "guidance language disclosed; comparable result-versus-guidance check not established",
+    "reason": "saved issuer Exhibit 99.1"
+  },
+  "metrics": {
+    "total_revenue": {
+      "current": 12392820000.0,
+      "prior": 11295654000.0,
+      "source": "0001104659-26-035243"
+    },
+    "operating_income": {
+      "current": 1532992000.0,
+      "prior": 1564972000.0,
+      "source": "0001104659-26-035243"
+    },
+    "net_income": {
+      "current": 1153479000.0,
+      "prior": 1201118000.0,
+      "source": "0001104659-26-035243"
+    },
+    "cash_from_operations": {
+      "current": 1502780000.0,
+      "prior": 1338605000.0,
+      "source": "0001104659-26-035243"
+    },
+    "capex": {
+      "current": 434829000.0,
+      "prior": 374458000.0,
+      "source": "0001104659-26-035243"
+    },
+    "long_term_debt": {
+      "current": null,
+      "prior": null,
+      "source": null
+    },
+    "current_debt": {
+      "current": 62287000.0,
+      "prior": null,
+      "source": "0001104659-26-035243"
+    },
+    "derived": {
+      "revenue_growth": 0.09713169330434519,
+      "operating_margin": 0.12370001339485283,
+      "prior_operating_margin": 0.13854638252906826,
+      "cash_conversion": 1.3028238918957347,
+      "free_cash_flow_proxy": 1067951000.0,
+      "free_cash_flow_proxy_growth": 0.10766408026991735,
+      "total_debt": 62287000.0,
+      "debt_to_free_cash_flow": 0.058323836955066294
+    }
+  },
+  "derived": {
+    "revenue_growth": 0.09713169330434519,
+    "operating_margin": 0.12370001339485283,
+    "prior_operating_margin": 0.13854638252906826,
+    "cash_conversion": 1.3028238918957347,
+    "free_cash_flow_proxy": 1067951000.0,
+    "free_cash_flow_proxy_growth": 0.10766408026991735,
+    "total_debt": 62287000.0,
+    "debt_to_free_cash_flow": 0.058323836955066294,
+    "operating_margin_change": -0.014846369134215429
+  },
+  "sources": {
+    "revenue": "10-K 0001104659-26-035243",
+    "operating": "10-K 0001104659-26-035243",
+    "cash": "10-K 0001104659-26-035243",
+    "debt": "10-K 0001104659-26-035243"
+  }
+}

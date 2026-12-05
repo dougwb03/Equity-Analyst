@@ -1,0 +1,233 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "Yahoo Finance industry candidate discovery; SEC EDGAR and LSEG validation was attempted for every candidate",
+    "limit": null,
+    "excluded": [
+      {
+        "ticker": "CASY",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "WSM",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "BBY",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "TSCO",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "GME",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "DKS",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "FIVE",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "MUSA",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "ASO",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "BBWI",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "BOBS",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      },
+      {
+        "ticker": "RH",
+        "reason": "SEC/LSEG validation failed: ValueError"
+      }
+    ]
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "ULTA",
+    "price": 636.45,
+    "price_date": "2026-12-03",
+    "selection": "target filing-time regular-way close",
+    "p_e": 24.82254290171607,
+    "revenue_growth": 0.09713169330434519,
+    "operating_margin": 0.12370001339485283,
+    "eps": 25.64,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001104659-26-035243"
+  },
+  "peers": [
+    {
+      "ticker": "WMT",
+      "price": 126.04,
+      "price_date": "2026-12-03",
+      "selection": "catalog peer for mass retail; target saved 10-K industry anchors matched: retail, store, merchandise",
+      "p_e": 46.16849816849817,
+      "revenue_growth": 0.04725214211766779,
+      "operating_margin": 0.041820733829433104,
+      "eps": 2.73,
+      "fiscal_year_end": "2026-01-31",
+      "filing": "0000104169-26-000055"
+    },
+    {
+      "ticker": "CASY",
+      "price": 722.52,
+      "price_date": "current provider snapshot",
+      "eps": 21.11,
+      "p_e": 34.226433,
+      "revenue_growth": 0.243,
+      "operating_margin": 0.059299998,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "WSM",
+      "price": 193.32,
+      "price_date": "current provider snapshot",
+      "eps": 10.17,
+      "p_e": 19.00885,
+      "revenue_growth": 0.058,
+      "operating_margin": 0.17954999,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "BBY",
+      "price": 105.61,
+      "price_date": "current provider snapshot",
+      "eps": 7.01,
+      "p_e": 15.06562,
+      "revenue_growth": 0.058,
+      "operating_margin": 0.043,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "TSCO",
+      "price": 37.39,
+      "price_date": "current provider snapshot",
+      "eps": 1.86,
+      "p_e": 20.10215,
+      "revenue_growth": 0.051,
+      "operating_margin": 0.08701,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "GME",
+      "price": 25.2,
+      "price_date": "current provider snapshot",
+      "eps": 1.56,
+      "p_e": 16.153847,
+      "revenue_growth": -0.187,
+      "operating_margin": 0.13867,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "DKS",
+      "price": 142.54,
+      "price_date": "current provider snapshot",
+      "eps": 10.27,
+      "p_e": 13.879259,
+      "revenue_growth": 0.232,
+      "operating_margin": 0.07411,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "FIVE",
+      "price": 210.98,
+      "price_date": "current provider snapshot",
+      "eps": 12.06,
+      "p_e": 17.494194,
+      "revenue_growth": 0.254,
+      "operating_margin": 0.12208,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "MUSA",
+      "price": 506.16,
+      "price_date": "current provider snapshot",
+      "eps": 35.55,
+      "p_e": 14.237975,
+      "revenue_growth": 0.393,
+      "operating_margin": 0.047319997,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "ASO",
+      "price": 66.44,
+      "price_date": "current provider snapshot",
+      "eps": 5.96,
+      "p_e": 11.147652,
+      "revenue_growth": 0.03,
+      "operating_margin": 0.093059994,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "BBWI",
+      "price": 18.08,
+      "price_date": "current provider snapshot",
+      "eps": 3.62,
+      "p_e": 4.9944754,
+      "revenue_growth": -0.011,
+      "operating_margin": 0.14333001,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "BOBS",
+      "price": 20.85,
+      "price_date": "current provider snapshot",
+      "eps": 1.07,
+      "p_e": 19.485981,
+      "revenue_growth": 0.103,
+      "operating_margin": 0.06627,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    },
+    {
+      "ticker": "RH",
+      "price": 97.87,
+      "price_date": "current provider snapshot",
+      "eps": 5.66,
+      "p_e": 17.291521,
+      "revenue_growth": 0.026,
+      "operating_margin": 0.07868,
+      "filing": null,
+      "validation_status": "Yahoo Finance fallback; SEC/LSEG validation unavailable",
+      "selection": "Yahoo Finance industry discovery: specialty-retail. SEC EDGAR and LSEG validation attempted."
+    }
+  ],
+  "result": {
+    "status": "not computed",
+    "reason": "fewer than two selected peers have a positive trailing P/E and LSEG price",
+    "eligible_peer_count": 1
+  }
+}

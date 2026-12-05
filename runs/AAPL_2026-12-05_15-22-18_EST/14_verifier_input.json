@@ -1,0 +1,274 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "The saved evidence does not establish the model's numeric detail in this draft.\n## Overview\n\nApple's fiscal 2026 fourth quarter results show a significant increase in revenue, with $114.5 billion in quarterly revenue, up 12% year over year. The company also reported a record September quarter for net income and EPS. This increase is attributed to the strong performance of iPhone and Services segments. However, the company faces challenges from industry-wide shortages and significant commodity pricing fluctuations for key components, including advanced semiconductors, memory, and storage. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=12] -->\n\n## Market Positioning and Growth Outlook\n\n* **Demand momentum: 5/5 \u2014 Apple's quarterly revenue increased by 12% year over year, indicating strong demand.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=12] -->\n* **Expansion capacity: 4/5 \u2014 The company has introduced new products and services, including the iPhone Duo and Apple Vision Pro, expanding its offerings.** <!-- [source: line|file=10-K.txt|line=933] -->\n* **Strategic durability: 3/5 \u2014 The company faces competition from companies with significant technical, marketing, distribution, and other resources. However, it has a strong track record of innovation and customer loyalty.** <!-- [source: line|file=10-K.txt|line=1042] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 478,834,000,000. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-09-28:2026-09-26|value=478834000000] -->\n- Operating income: 158,063,000,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-09-28:2026-09-26|value=158063000000] -->\n- Net income: 132,175,000,000. <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-09-28:2026-09-26|value=132175000000] -->\n- Cash from operations: 145,097,000,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-09-28:2026-09-26|value=145097000000] -->\n- Capital spending: 9,041,000,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-09-28:2026-09-26|value=9041000000] -->\n- Revenue growth: 15.06%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=478834000000;416161000000|result=0.1505979656911628|definition=(revenue - prior revenue) / prior revenue] -->\n- Operating margin: 33.01%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=158063000000;478834000000|result=0.3300997840587761|definition=operating income / revenue] -->\n- Free cash flow proxy: 136,056,000,000; cash from operations - capital spending. <!-- [source: ratio|operation=subtract|inputs=145097000000;9041000000|result=136056000000|definition=cash from operations - capital spending] -->\n- Cash conversion: 109.78%; cash from operations / net income. <!-- [source: ratio|operation=divide|inputs=145097000000;132175000000|result=1.09776432759599|definition=cash from operations / net income] -->\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Cash conversion was 109.78%; operating cash flow exceeded reported net income before capital spending.** <!-- [source: ratio|operation=divide|inputs=145097000000;132175000000|result=1.09776432759599|definition=cash from operations / net income] -->\n\n## Future Developments and Strategic Recommendations\n\nApple plans to continue expanding its market opportunities related to smartphones, personal computers, tablets, wearables, and services. The company's focus on innovation and customer experience will be crucial in driving growth and maintaining its competitive edge.\n\n**Insight: Apple's strong revenue growth is driven by the popularity of its iPhone and Services segments.**\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] -->\n\n**Insight: The company faces significant competition from companies with significant resources, but its focus on innovation and customer experience will be crucial in driving growth.**\n\n<!-- [source: line|file=10-K.txt|line=1042] -->\n\n**Insight: Apple's strong track record of innovation and customer loyalty will be essential in maintaining its competitive edge in the face of industry-wide challenges.**\n\n<!-- [source: line|file=10-K.txt|line=931] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view.\n\n**Main support:**\nThe company's quarterly revenue increased by 12% year over year, driven by strong demand for iPhone and Services segments. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=12] -->\n\n**Main risk:**\nThe company faces significant competition from companies with significant resources, but its focus on innovation and customer experience will be crucial in driving growth. <!-- [source: line|file=10-K.txt|line=1042] -->\n\n**Monitor:**\nRevenue growth should remain strong if the demand for Apple's iPhone and Services segments continues to increase. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-09-28:2026-09-26|value=478834000000] -->\n\n**Valuation limit:**\nThe valuation is not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight:** Apple's strong revenue growth is driven by the popularity of its iPhone and Services segments, but it faces significant competition from companies with significant resources. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] -->\n",
+    "filing_texts": {
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L7: Apple reports fourth quarter results\n8-K_exhibit_99_1.txt:L8: September quarter records for total company revenue, iPhone revenue, and EPS\n8-K_exhibit_99_1.txt:L9: Services revenue reaches new all-time high\n8-K_exhibit_99_1.txt:L10: CUPERTINO, CALIFORNIA \u2014 Apple\n8-K_exhibit_99_1.txt:L11: \u00ae\n8-K_exhibit_99_1.txt:L12: today announced financial results for its fiscal 2026 fourth quarter ended September 26, 2026. The Company posted quarterly revenue of $114.5 billion, up 12 percent year over year. Company gross margin was 47.9 percent, including a favorable impact of approximately 1 percentage point from tariff refunds. Diluted earnings per share was $2.10, up 14 percent year over year, and included a favorable impact of $0.05 from tariff refunds.\n8-K_exhibit_99_1.txt:L13: \u201cToday, Apple is proud to report a September quarter revenue record of $114.5 billion, up 12 percent from a year ago, with iPhone reaching a September quarter record and Services reaching an all-time high, capping off our best fiscal year ever,\u201d said John Ternus, Apple\u2019s CEO. \u201cWe\u2019re closing the year with our most ambitious lineup yet. That includes the iPhone Duo, the most transformational iPhone since the original, alongside iPhone 18 Pro and iPhone 18 Pro Max, our most powerful iPhones yet. We also just introduced a whole new generation of hardware for the home and brought Touch to Mac for the first time. Together with the all-new Siri AI, it\u2019s an incredible lineup to carry us into the holiday season.\u201d\n8-K_exhibit_99_1.txt:L14: \u201cApple delivered September quarter records for net income and EPS. Our record September quarter capped off a strong fiscal 2026, with all-time record revenue of $479 billion and double-digit EPS growth,\u201d said Kevan Parekh, Apple\u2019s CFO. \u201cWe generated $28 billion in operating cash flow during the quarter, allowing us to return $28 billion to shareholders. Thanks to our very high levels of customer satisfaction and loyalty, our installed base of active devices reached a new all-time high across all major product categories and geographic segments.\u201d",
+      "10-K.txt": "10-K.txt:L929: Item 1.\u00a0\u00a0\u00a0\u00a0Business\n10-K.txt:L930: Company Background\n10-K.txt:L931: The Company designs, manufactures and markets smartphones, personal computers, tablets, wearables and accessories, and sells a variety of related services. The Company\u2019s fiscal year is the 52- or 53-week period that ends on the last Saturday of September.\n10-K.txt:L932: Products\n10-K.txt:L933: iPhone\n10-K.txt:L934: iPhone\n10-K.txt:L935: \u00ae\n10-K.txt:L1040: The markets for the Company\u2019s products and services are highly competitive and are characterized by aggressive price competition, downward pressure on gross margins, continual improvement in product performance, and price sensitivity on the part of consumers and businesses. The markets in which the Company competes are further defined by frequent introduction of new products, services and technologies, including artificial intelligence technologies, short product life cycles, evolving industry standards, and rapid adoption of technological advancements. Many of the Company\u2019s competitors seek to compete primarily through aggressive pricing and very low cost structures, and by imitating the Company\u2019s products and infringing on its intellectual property.\n10-K.txt:L1041: Apple Inc. | 2026 Form 10-K | 2\n10-K.txt:L1042: The Company\u2019s ability to compete successfully depends heavily on ensuring the continuing and timely introduction of innovative new products, services and technologies. The Company designs and develops nearly the entire solution for its products, including the hardware, operating system, numerous software applications and related services. Principal competitive factors important to the Company include price, product and service features, including security features, relative price and performance, product and service quality and reliability, design and technology innovation, a strong third-party software and accessories ecosystem, marketing and distribution capability, service and support, corporate reputation, and the ability to effectively protect and enforce the Company\u2019s intellectual property rights.\n10-K.txt:L1043: The Company is focused on expanding its market opportunities related to smartphones, personal computers, tablets, wearables and accessories, and services. The Company\u2019s products, services and technologies face substantial competition from companies that have significant technical, marketing, distribution and other resources, as well as established hardware, software, and service offerings with large customer bases. In addition, the Company faces significant competition as competitors imitate the Company\u2019s product features and applications to offer more competitive solutions. The Company also expects competition to intensify as competitors imitate the Company\u2019s approach to providing components seamlessly within their offerings or work collaboratively to offer integrated solutions. Some of the Company\u2019s competitors have broad product lines, low-priced products, large installed bases of active devices, and large customer bases. Competition has been particularly intense as competitors have aggressively cut prices and lowered product margins. Certain competitors have the resources, experience or cost structures to provide products and services at little or no profit or even at a loss. The Company has a minority market share in the global smartphone, personal computer, tablet and wearables markets, and some of the markets in which the Company competes have from time to time experienced little to no growth or contracted overall. The Company also competes with a number of companies in the development and deployment of artificial intelligence and has made significant investments in building artificial intelligence features and related infrastructure across its products and services.\n10-K.txt:L1044: Supply of Components and Computing Resources"
+    },
+    "facts": {
+      "fiscal_year_end": "2026-09-26",
+      "prior_fiscal_year_end": "2025-09-27",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 478834000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 416161000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          },
+          "reported_label": "Net sales",
+          "definition": "Net sales; the consolidated statement does not report a separate total-revenue line",
+          "filing": "0000320193-26-000026"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 158063000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 133050000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 132175000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 112010000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 8.98,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 7.46,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2026-09-26",
+            "val": 112093000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026Q3I"
+          },
+          "prior": {
+            "end": "2025-09-27",
+            "val": 73733000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025Q3I"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:LongTermDebtNoncurrent",
+          "current": {
+            "end": "2026-09-26",
+            "val": 68208000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026Q3I"
+          },
+          "prior": {
+            "end": "2025-09-27",
+            "val": 78328000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025Q3I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:LongTermDebtCurrent",
+          "current": {
+            "end": "2026-09-26",
+            "val": 9906000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026Q3I"
+          },
+          "prior": {
+            "end": "2025-09-27",
+            "val": 12350000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025Q3I"
+          }
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 145097000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 111482000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        },
+        "depreciation": {
+          "label": "Depreciation and amortization",
+          "tag": "us-gaap:DepreciationDepletionAndAmortization",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 13423000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 11698000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-09-28",
+            "end": "2026-09-26",
+            "val": 9041000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2026"
+          },
+          "prior": {
+            "start": "2024-09-29",
+            "end": "2025-09-27",
+            "val": 12715000000,
+            "accn": "0000320193-26-000026",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-11-03",
+            "frame": "CY2025"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

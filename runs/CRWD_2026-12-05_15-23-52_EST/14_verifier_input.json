@@ -1,0 +1,232 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "The saved evidence does not establish the model's numeric detail in this draft.\n## Overview\n\nCrowdStrike Holdings, Inc. has reported record performance in its third quarter fiscal year 2027, with all-time highs in net new ARR, cash flow from operations, free cash flow, and pipeline entering Q4. The company has accelerated growth to 58% year-over-year and delivered a definitive agreement to acquire Zscaler for approximately $43.9 billion. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=12] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=24] -->\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] -->\n\nThe principal driver behind this performance is the company's focus on cloud-native and AI-driven cybersecurity solutions, as evident from its Falcon platform. The platform has been designed to be the definitive platform for cybersecurity consolidation, purpose-built to stop breaches.\n\n<!-- [source: line|file=10-K.txt|line=1633] -->\n\nA limit or risk identified is the company's increasing reliance on its subscription-based model. If customers fail to renew their subscriptions, it could negatively impact the company's revenue.\n\n<!-- [source: line|file=10-K.txt|line=1897] -->\n\n## Market Positioning and Growth Outlook\n\n*   **Demand momentum:** 3/5 - The company has reported a 27% year-over-year growth in ARR, but the evidence is limited to a single metric without context on customer activity or geographic reach. Further analysis of the filing is required to determine if this growth is sustainable. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=14] -->\n    <!-- [source: line|file=8-K_exhibit_99_1.txt|line=31] -->\n*   **Expansion capacity:** 5/5 - The company has announced a definitive agreement to acquire Zscaler for approximately $43.9 billion, expanding its presence in the network security market. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=24] -->\n    <!-- [source: line|file=8-K_exhibit_99_1.txt|line=24] -->\n*   **Strategic durability:** 4/5 - The company has demonstrated its ability to innovate and adapt to changing market conditions, with a strong focus on R&D.\n    <!-- [source: line|file=10-K.txt|line=1826] -->\n\n**Insight:** CrowdStrike's acquisition of Zscaler will significantly expand its presence in the network security market, but the company's increasing reliance on its subscription-based model could negatively impact its revenue if customers fail to renew their subscriptions.\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=22] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 4,812,005,000. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax|period=2025-02-01:2026-01-31|value=4812005000] -->\n- The saved evidence does not establish the model's numeric detail in this draft. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-02-01:2026-01-31|value=-293292000] -->\n- The saved evidence does not establish the model's numeric detail in this draft. <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-02-01:2026-01-31|value=-162502000] -->\n- Cash from operations: 1,612,349,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=1612349000] -->\n- Capital spending: 302,108,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-01:2026-01-31|value=302108000] -->\n- Revenue growth: 21.71%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=4812005000;3953624000|result=0.21711245176577237|definition=(revenue - prior revenue) / prior revenue] -->\n- The saved evidence does not establish the model's numeric detail in this draft. <!-- [source: ratio|operation=divide|inputs=-293292000;4812005000|result=-0.06095006135696035|definition=operating income / revenue] -->\n- Free cash flow proxy: 1,310,241,000; cash from operations - capital spending. <!-- [source: ratio|operation=subtract|inputs=1612349000;302108000|result=1310241000|definition=cash from operations - capital spending] -->\n- The saved evidence does not establish the model's numeric detail in this draft. <!-- [source: ratio|operation=divide|inputs=1612349000;-162502000|result=-9.922025575069846|definition=cash from operations / net income] -->\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.** <!-- [source: ratio|operation=divide|inputs=1612349000;-162502000|result=-9.922025575069846|definition=cash from operations / net income] -->\n\n## Future Developments and Strategic Recommendations\n\nCrowdStrike is expected to benefit from its acquisition of Zscaler, which will expand its presence in the network security market. The company has also announced plans to increase its guidance for fiscal year 2027.\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n\nHowever, the company's increasing reliance on its subscription-based model could be a risk if customers fail to renew their subscriptions.\n\n**Insight:** CrowdStrike's acquisition of Zscaler will significantly expand its presence in the network security market. However, the company's increasing reliance on its subscription-based model could negatively impact its revenue if customers fail to renew their subscriptions.\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=22] -->\n\n**Insight:** CrowdStrike's focus on cloud-native and AI-driven cybersecurity solutions has enabled it to deliver innovative solutions that meet the evolving needs of its customers.\n\n<!-- [source: line|file=10-K.txt|line=1826] -->\n\n**Insight:** CrowdStrike's increasing guidance for fiscal year 2027 reflects its confidence in its business momentum.\n\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view.\n**Main support:** CrowdStrike has reported record performance in its third quarter fiscal year 2027, with all-time highs in net new ARR, cash flow from operations, free cash flow, and pipeline entering Q4. The company's focus on cloud-native and AI-driven cybersecurity solutions has enabled it to deliver innovative solutions that meet the evolving needs of its customers.\n**Main risk:** CrowdStrike's increasing reliance on its subscription-based model could be a risk if customers fail to renew their subscriptions.\n**Monitor:** We will monitor the net new ARR growth in Q4, which is expected to be 45% year-over-year growth at the midpoint. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=16] -->\n**Valuation limit:** The company's acquisition of Zscaler will significantly expand its presence in the network security market.\n\n**Insight:** CrowdStrike's increasing guidance for fiscal year 2027 reflects its confidence in its business momentum.\n",
+    "filing_texts": {
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L9: Zscaler\n8-K_exhibit_99_1.txt:L10: \u2022\n8-K_exhibit_99_1.txt:L11: Delivers all-ti\n8-K_exhibit_99_1.txt:L12: me record net new ARR of $419 million, accelerates growth to 58% year-over-year\n8-K_exhibit_99_1.txt:L13: \u2022\n8-K_exhibit_99_1.txt:L14: Ending ARR reaches $6.26 billion, accelerates growth for the fifth consecutive quarter to 27% year-over-year\n8-K_exhibit_99_1.txt:L15: \u2022\n8-K_exhibit_99_1.txt:L16: Increases FY27 net new ARR growth guidance by 1,060 basis points to 45% year-over-year growth at the midpoint\n8-K_exhibit_99_1.txt:L17: \u2022\n8-K_exhibit_99_1.txt:L18: Achieves all-time record cash flow from operations of $665 million and all-time record free cash flow of $474 million\n8-K_exhibit_99_1.txt:L20: -- CrowdStrike Holdings, Inc. (Nasdaq: CRWD), today announced financial results for the third quarter fiscal year 2027, ended October\u00a031, 2026.\n8-K_exhibit_99_1.txt:L21: \u201cQ3 was the best quarter in CrowdStrike\u2019s history,\u201d said George Kurtz, CrowdStrike\u2019s Founder and Chief Executive Officer. \u201cGrowth accelerated across the business as customers consolidated on the Falcon platform through Falcon Flex. Falcon Guardian, which secures AI agents across the enterprise, crossed $100 million in ARR in its first year following the quarter end. With today\u2019s announced acquisition of Zscaler, we will add the network, entering security\u2019s largest TAM as a scaled leader. Falcon is the security operating system for the agentic era.\u201d\n8-K_exhibit_99_1.txt:L22: Burt Podbere, CrowdStrike's Chief Financial Officer, added, \"Our Q3 results delivered record performance across the board, highlighted by all-time record net new ARR, cash flow from operations, free cash flow, and our all-time record pipeline entering Q4. Our strong business momentum gives us the confidence to significantly raise our full-year outlook. I am also incredibly excited about our intent to acquire Zscaler, which we expect will be significantly and immediately accretive to free cash flow per share upon close before factoring any synergies. We also expect it will be accretive to revenue growth, non-GAAP operating margin and free cash flow margin, after synergies, within the first fiscal year after close.\u201d\n8-K_exhibit_99_1.txt:L23: CrowdStrike Enters Into Definitive Agreement to Acquire Zscaler\n8-K_exhibit_99_1.txt:L24: CrowdStrike and Zscaler (Nasdaq: ZS), today announced that they have entered into a definitive agreement under which CrowdStrike will acquire Zscaler in an all-stock transaction that values Zscaler at approximately $43.9 billion. Under the terms of the agreement, Zscaler shareholders will receive 1.135 shares of CrowdStrike common stock for each share of Zscaler common stock they own. Additional information is available at ir.crowdstrike.com.\n8-K_exhibit_99_1.txt:L25: Third Quarter Fiscal 2027 Financial Highlights\n8-K_exhibit_99_1.txt:L26: \u2022\n8-K_exhibit_99_1.txt:L29: \u2022\n8-K_exhibit_99_1.txt:L30: Annual Recurring Revenue (ARR)\n8-K_exhibit_99_1.txt:L31: grew 27% year-over-year to $6.26 billion as of October\u00a031, 2026, of which $419.2 million was net new ARR added in the quarter.\n8-K_exhibit_99_1.txt:L32: \u2022\n8-K_exhibit_99_1.txt:L33: Subscription Gross Margin:",
+      "10-K.txt": "10-K.txt:L1631: Our Threat Graph, which uses a combination of AI and behavioral pattern-matching techniques to correlate and analyze trillions of cybersecurity events, enriched with threat intelligence, and third-party data to identify and link threat activity together to automatically prevent threats in real time across CrowdStrike\u2019s global customer base. This also provides customers with increased visibility of attacks for proactive threat hunting and timely detection and remediation of novel threats.\n10-K.txt:L1632: \u2022\n10-K.txt:L1633: Our Intel Graph, which analyzes and correlates data and threat intelligence to visualize the connections between adversaries and attacks to help customers prioritize investigations and gain a deep understanding of the threat landscape. The latest intel on adversaries, tactics, techniques, and procedures is delivered seamlessly within the CrowdStrike Falcon platform and is mapped to the MITRE ATT&CK\u00ae framework.\n10-K.txt:L1634: \u2022\n10-K.txt:L1635: Our Asset Graph, which dynamically monitors and tracks the complex interactions among assets, providing a single holistic view of the risks those assets pose. Asset Graph provides graph visualizations of the relationships among all assets such as devices, users, accounts, applications, cloud workloads and operations technology, along with the rich context necessary for proper security hygiene and proactive security posture management to reduce risk in their organizations - without impacting IT.\n10-K.txt:L1824: \u2022\n10-K.txt:L1825: Consulting Services.\n10-K.txt:L1826: Our proactive consulting security services include technical assessment and strategic advisory services designed to help organizations understand their cyber maturity levels. These services include endpoint, identity, and cloud workload compromise assessments, cybersecurity maturity assessments, security program in-depth assessments, service organization control assessments, IT hygiene assessments, and active directory security assessments. We advise customers on readiness and preparation through the execution of table-top exercises, live fire exercises, red team/blue team assessments, and advanced adversary emulation exercises. We also offer AI red-teaming and other AI security services to help organizations understand where these emerging models introduce cyber risk, where they can be exploited, and where to take corrective security actions. All of these services are designed to evaluate our customers\u2019 security profile so they can identify areas of vulnerability, secure their network, and improve their response if their defenses are breached. Our services also align to executive and board level cybersecurity priorities and are designed to help organizations effectively achieve cybersecurity risk reduction objectives and to maximize investments.\n10-K.txt:L1827: \u2022\n10-K.txt:L1828: Platform Professional Services.\n10-K.txt:L1895: 17\n10-K.txt:L1896: Table of Contents\n10-K.txt:L1897: existence at the beginning of the period, as well as contract renewals and new customer contracts during the period, backlog at the beginning of any period is not necessarily indicative of future revenue performance. We do not utilize backlog as a key management metric internally.\n10-K.txt:L1898: Seasonality\n10-K.txt:L1899: Given the annual budget approval process of many of our customers, we see seasonal patterns in our business. Net new ARR generation is typically greater in the second half of the year, particularly in the fourth quarter, as compared to the first half of the year. In addition, we also experience seasonality in our operating margin, typically with a lower margin in the first half of our fiscal year due to a step up in costs for payroll taxes and annual sales and marketing events. This also impacts the timing of operating cash flow."
+    },
+    "facts": {
+      "fiscal_year_end": "2026-01-31",
+      "prior_fiscal_year_end": "2025-01-31",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 4812005000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 3953624000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024"
+          },
+          "reported_label": "Total revenue",
+          "definition": "Consolidated total revenue as reported on the statement of operations",
+          "filing": "0001535527-26-000010"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -293292000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -116400000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -162502000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -15241000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -0.65,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -0.06,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2026-01-31",
+            "val": 4428390000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 3279494000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:LongTermDebtNoncurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 745471000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 743983000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:LongTermDebtAndFinanceLeaseObligationsCurrent",
+          "current": null,
+          "prior": null
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 1612349000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 1381727000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024"
+          }
+        },
+        "depreciation": {
+          "label": "Depreciation and amortization",
+          "tag": "us-gaap:DepreciationDepletionAndAmortization",
+          "current": null,
+          "prior": null
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 302108000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 254852000,
+            "accn": "0001535527-26-000010",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-05",
+            "frame": "CY2024"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

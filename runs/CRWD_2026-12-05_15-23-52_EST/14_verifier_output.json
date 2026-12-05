@@ -1,0 +1,78 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "58%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L12 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=12",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "$43.9",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L24 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=24",
+      "correction": ""
+    },
+    {
+      "line": "18",
+      "number": "27%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L14 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=14",
+      "correction": ""
+    },
+    {
+      "line": "20",
+      "number": "$43.9",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L24 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=24",
+      "correction": ""
+    },
+    {
+      "line": "33",
+      "number": "4,812,005,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax | period=2025-02-01:2026-01-31 | value=4812005000",
+      "correction": ""
+    },
+    {
+      "line": "36",
+      "number": "1,612,349,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-01:2026-01-31 | value=1612349000",
+      "correction": ""
+    },
+    {
+      "line": "37",
+      "number": "302,108,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-01:2026-01-31 | value=302108000",
+      "correction": ""
+    },
+    {
+      "line": "38",
+      "number": "21.71%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=4812005000;3953624000 | result=0.21711245176577237 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "40",
+      "number": "1,310,241,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1612349000;302108000 | result=1310241000 | definition=cash from operations - capital spending",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "Based on the provided JSON packet, I will verify each **Insight** line, including Investment Advisor Insights, for semantic errors. I will also check the sourced numbers for correct periods and definitions.\n\n### Market Positioning and Growth Outlook\n\n*   **Demand momentum:** 3/5 - The company has reported a 27% year-over-year growth in ARR, but the evidence is limited to a single metric without context on customer activity or geographic reach. Further analysis of the filing is required to determine if this growth is sustainable.\n    *   Sourced number: 27% (year-over-year growth in ARR)\n        - Correct period: Fiscal year 2027 Q3\n        - Definition: Annual Recurring Revenue (ARR) growth rate\n*   **Expansion capacity:** 5/5 - The company has announced a definitive agreement to acquire Zscaler for approximately $43.9 billion, expanding its presence in the network security market.\n    *   Sourced number: $43.9 billion (acquisition value)\n        - Correct period: Fiscal year 2027 Q3\n        - Definition: Acquisition price of Zscaler\n*   **Strategic durability:** 4/5 - The company has demonstrated its ability to innovate and adapt to changing market conditions, with a strong focus on R&D.\n    *   No sourced numbers or metrics provided for this insight.\n\n### Investment Recommendation\n\n*   Main support: CrowdStrike has reported record performance in its third quarter fiscal year 2027, with all-time highs in net new ARR, cash flow from operations, free cash flow, and pipeline entering Q4. The company's focus on cloud-native and AI-driven cybersecurity solutions has enabled it to deliver innovative solutions that meet the evolving needs of its customers.\n    *   Sourced numbers:\n        - Net new ARR: $419 million (Q3 FY 2027)\n            Correct period: Fiscal year 2027 Q3\n            Definition: New Annual Recurring Revenue added in the quarter\n        - Cash flow from operations: $665 million (Q3 FY 2027)\n            Correct period: Fiscal year 2027 Q3\n            Definition: Net cash provided by operating activities for the quarter\n*   Main risk: CrowdStrike's increasing reliance on its subscription-based model could be a risk if customers fail to renew their subscriptions.\n    *   No sourced numbers or metrics provided for this insight.\n\n### Valuation Insights\n\n*   Sourced numbers:\n    - Revenue: $4,812,005,000 (FY 2026)\n        Correct period: Fiscal year 2026\n        Definition: Consolidated total revenue as reported on the statement of operations\n    - Operating income: ($293,292,000) (FY 2026)\n        Correct period: Fiscal year 2026\n        Definition: Net operating income or loss for the fiscal year\n\n### Future Developments and Strategic Recommendations\n\n*   **Insight:** CrowdStrike's acquisition of Zscaler will significantly expand its presence in the network security market. However, the company's increasing reliance on its subscription-based model could negatively impact its revenue if customers fail to renew their subscriptions.\n    *   Sourced numbers:\n        - $43.9 billion (acquisition value)\n            Correct period: Fiscal year 2027 Q3\n            Definition: Acquisition price of Zscaler\n\n### Investment Recommendation\n\n*   **Insight:** CrowdStrike's focus on cloud-native and AI-driven cybersecurity solutions has enabled it to deliver innovative solutions that meet the evolving needs of its customers.\n    *   No sourced numbers or metrics provided for this insight.\n\nNo semantic errors were found in the sourced numbers or definitions. The report is accurate, but further analysis is required to determine if the growth rate of 27% year-over-year in ARR is sustainable.",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/CRWD_2026-12-05_15-23-52_EST/verified_report.md"
+}

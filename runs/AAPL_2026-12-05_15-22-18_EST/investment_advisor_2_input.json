@@ -1,0 +1,12 @@
+{
+  "task": "Revise only the failing part once.",
+  "context": {
+    "prior_output": "Filing-backed investment context, not the final client view.\n**Main support:** Apple's quarterly revenue increased by 12% year over year, driven by strong demand for iPhone and Services segments. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] -->\n**Main risk:** The company faces significant competition from companies with significant resources, but its focus on innovation and customer experience will be crucial in driving growth. <!-- [source: line|file=10-K.txt|L1042] -->\n**Monitor:** Revenue growth should remain strong if the demand for Apple's iPhone and Services segments continues to increase. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-09-28:2026-09-26|value=478834000000] -->\n**Valuation limit:** The valuation is not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Apple's strong revenue growth is driven by the popularity of its iPhone and Services segments, but it faces significant competition from companies with significant resources.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] -->",
+    "manager_feedback": {
+      "role": "Investment Advisor",
+      "part": "Investment Recommendation",
+      "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+    }
+  },
+  "expected_output": "One replacement Markdown section named 'Investment Recommendation', in 180 words or fewer, retaining valid citations. Put a blank line after the main paragraph, then one bold **Insight:** line with an exact filing and line citation. Do not revise any other part."
+}

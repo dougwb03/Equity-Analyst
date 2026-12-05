@@ -1,0 +1,39 @@
+{
+  "target": {
+    "ticker": "ULTA",
+    "price": 636.45,
+    "price_date": "2026-12-03",
+    "selection": "target filing-time regular-way close",
+    "p_e": 24.82254290171607,
+    "revenue_growth": 0.09713169330434519,
+    "operating_margin": 0.12370001339485283,
+    "eps": 25.64,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001104659-26-035243"
+  },
+  "peers": [
+    {
+      "ticker": "WMT",
+      "price": 126.04,
+      "price_date": "2026-12-03",
+      "selection": "catalog peer for mass retail; target saved 10-K industry anchors matched: retail, store, merchandise",
+      "p_e": 46.16849816849817,
+      "revenue_growth": 0.04725214211766779,
+      "operating_margin": 0.041820733829433104,
+      "eps": 2.73,
+      "fiscal_year_end": "2026-01-31",
+      "filing": "0000104169-26-000055"
+    }
+  ],
+  "excluded_peers": [],
+  "peer_selection": [
+    {
+      "ticker": "WMT",
+      "basis": "catalog peer for mass retail; target saved 10-K industry anchors matched: retail, store, merchandise"
+    }
+  ],
+  "feature_limit": null,
+  "classification": "not established",
+  "reason": "fewer than two selected peers have a filing-time trailing P/E",
+  "peer_median_p_e": 46.16849816849817
+}

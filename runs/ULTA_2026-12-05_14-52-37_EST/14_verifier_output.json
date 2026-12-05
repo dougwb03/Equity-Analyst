@@ -1,0 +1,166 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "7.8%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L9 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=9",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "5.8%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L11 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=11",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "40.5%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L57 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=57",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "11.7%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L100 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=100",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "$345.6",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L100 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=100",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "25.3%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L102 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=102",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "9.0%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L104 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=104",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "$251.7",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L104 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=104",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "12,392,820,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:Revenues | period=2025-02-02:2026-01-31 | value=12392820000",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "1,532,992,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-02-02:2026-01-31 | value=1532992000",
+      "correction": ""
+    },
+    {
+      "line": "24",
+      "number": "1,153,479,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetIncomeLoss | period=2025-02-02:2026-01-31 | value=1153479000",
+      "correction": ""
+    },
+    {
+      "line": "25",
+      "number": "1,502,780,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-02:2026-01-31 | value=1502780000",
+      "correction": ""
+    },
+    {
+      "line": "26",
+      "number": "434,829,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-02:2026-01-31 | value=434829000",
+      "correction": ""
+    },
+    {
+      "line": "27",
+      "number": "9.71%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=12392820000;11295654000 | result=0.09713169330434519 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "28",
+      "number": "12.37%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=1532992000;12392820000 | result=0.12370001339485283 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "29",
+      "number": "1,067,951,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1502780000;434829000 | result=1067951000 | definition=cash from operations - capital spending",
+      "correction": ""
+    },
+    {
+      "line": "30",
+      "number": "130.28%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=1502780000;1153479000 | result=1.3028238918957347 | definition=cash from operations / net income",
+      "correction": ""
+    },
+    {
+      "line": "34",
+      "number": "130.28%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=1502780000;1153479000 | result=1.3028238918957347 | definition=cash from operations / net income",
+      "correction": ""
+    },
+    {
+      "line": "38",
+      "number": "25%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L102 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=102",
+      "correction": ""
+    },
+    {
+      "line": "46",
+      "number": "25%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L102 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=102",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "### System:\nYou are the Verifier. Use only the JSON packet. Skip the Investment Recommendation thesis, but do verify every bold Insight line, including an Investment Advisor Insight. Check whether each sourced number has the correct period and definition. Focus on semantic errors that arithmetic and exact text matching cannot detect, such as adjusted versus unadjusted values. For each semantic error, give a correction only when the supplied filing text or facts supports it, with the actual filing line or XBRL tag and period. If no correction is supported, say so. Do not repeat correct claims, do not use outside knowledge, and write 350 words or fewer.\n\n### User:\n{\"task\": \"Semantically verify sourced numbers and provide corrections.\", \"context\": {\"compiled_report\": \"The saved evidence does not establish the model's numeric detail in this draft.\\n## Overview\\n\\nUlta Beauty, Inc.'s operating results for the third quarter of fiscal 2026 exceeded expectations due to strong sales and earnings growth. The company's net sales increased by 7.8% year-over-year, with comparable sales rising 5.8%. Gross profit margin expanded to 40.5%, driven by higher merchandise margins and supply chain leverage. Operating income rose 11.7% to $345.6 million, with the effective tax rate increasing to 25.3%. Net income increased 9.0% to $251.7 million, including equity net loss of affiliate related to the Company's joint venture in Mexico. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=57] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=100] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=102] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=104] -->\\n\\nThe principal driver of this growth was healthy consumer demand, which reflects the effectiveness of Ulta Beauty's value creation principles and its team's ability to deliver against the Ulta Beauty Unleashed strategy. However, there are risks associated with continued inflationary pressures, rising interest rates, and potential changes in government policies that could impact the company's business.\\n\\n## Market Positioning and Growth Outlook\\n\\nThe saved evidence does not establish the model's numeric detail in this draft. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=90] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] -->\\nThe saved evidence does not establish the model's numeric detail in this draft. <!-- [source: line|file=10-K.txt|L3108] -->\\nThe saved evidence does not establish the model's numeric detail in this draft. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=103] -->\\n\\n\\n\\n**Insight:** **Ulta Beauty's ability to maintain a strong comparable sales growth while facing rising interest rates and inflationary pressures is a key strategic advantage.** <!-- [source: line|file=10-K.txt|L3109] -->\\n\\n## Valuation Insights\\n\\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\\n\\n- Revenue: 12,392,820,000. <!-- [source: xbrl|tag=us-gaap:Revenues|period=2025-02-02:2026-01-31|value=12392820000] -->\\n- Operating income: 1,532,992,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-02-02:2026-01-31|value=1532992000] -->\\n- Net income: 1,153,479,000. <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-02-02:2026-01-31|value=1153479000] -->\\n- Cash from operations: 1,502,780,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-02:2026-01-31|value=1502780000] -->\\n- Capital spending: 434,829,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-02:2026-01-31|value=434829000] -->\\n- Revenue growth: 9.71%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=12392820000;11295654000|result=0.09713169330434519|definition=(revenue - prior revenue) / prior revenue] -->\\n- Operating margin: 12.37%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=1532992000;12392820000|result=0.12370001339485283|definition=operating income / revenue] -->\\n- Free cash flow proxy: 1,067,951,000; cash from operations - capital spending. <!-- [source: ratio|operation=subtract|inputs=1502780000;434829000|result=1067951000|definition=cash from operations - capital spending] -->\\n- Cash conversion: 130.28%; cash from operations / net income. <!-- [source: ratio|operation=divide|inputs=1502780000;1153479000|result=1.3028238918957347|definition=cash from operations / net income] -->\\n\\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\\n\\n**Insight: Cash conversion was 130.28%; operating cash flow exceeded reported net income before capital spending.** <!-- [source: ratio|operation=divide|inputs=1502780000;1153479000|result=1.3028238918957347|definition=cash from operations / net income] -->\\n\\n## Future Developments and Strategic Recommendations\\n\\nThe company has a plan to continue investing in its e-commerce platform, supply chain, and store remodels. It also plans to maintain its dividend payout ratio of 25% or less. To achieve these goals, Ulta Beauty must continue to execute its strategy effectively and manage risks associated with inflationary pressures, rising interest rates, and potential changes in government policies. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=102] -->\\n\\n**Insight:**\\n\\n*   **Ulta Beauty's strong third-quarter results demonstrate the effectiveness of its value creation principles and team execution.**\\n    <!-- [source: line|file=8-K_exhibit_99_1.txt|line=103] -->\\n*   **The company's ability to maintain a high gross profit margin while investing in e-commerce and supply chain improvements is a key strategic advantage.**\\n    <!-- [source: line|file=10-K.txt|L2766] -->\\n*   **Ulta Beauty's commitment to maintaining its dividend payout ratio of 25% or less demonstrates its focus on shareholder value creation.** <!-- [source: line|file=8-K_exhibit_99_1.txt|line=102] -->\\n    <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1036] -->\\n\\n## Investment Recommendation\\n\\n**Filing-backed investment context, not the final client view.**\\n**Main support:** Ulta Beauty's strong third-quarter results demonstrate the effectiveness of its value creation principles and team execution, with 5/5 growth quality due to a reported comparable sales growth of 5.8% (<!-- [source: line|file=8-K_exhibit_99_1.txt|line=90] -->) and an operating margin expansion to 12.37% (<!-- [source: ratio|operation=divide|inputs=1532992000;12392820000|result=0.12370001339485283|definition=operating income / revenue] -->). <!-- [source: line|file=8-K_exhibit_99_1.txt|line=11] -->\\n**Main risk:** The company's ability to maintain its gross profit margin while investing in e-commerce and supply chain improvements is a key strategic advantage, but it also faces risks associated with continued inflationary pressures (<!-- [source: line|file=10-K.txt|L2766] -->) and rising interest rates (<!-- [source: line|file=8-K_exhibit_99_1.txt|line=1036] -->).\\n**Monitor:** Ulta Beauty's cash conversion, which was 130.28% in the third quarter of fiscal 2026, is a key metric to monitor, as it indicates that operating cash flow exceeded reported net income before capital spending (<!-- [source: ratio|operation=divide|inputs=1502780000;1153479000|result=1.3028238918957347|definition=cash from operations / net income] -->).\\n**Valuation limit:** The filing-time price and final client recommendation remain the worksheet's responsibility.\\n\\n**Insight:** Ulta Beauty's strong third-quarter results demonstrate the effectiveness of its value creation principles and team execution.\\n\", \"filing_texts\": {\"8-K_exhibit_99_1.txt\": \"8-K_exhibit_99_1.txt:L7: \u200b\\n8-K_exhibit_99_1.txt:L8: \u25cf\\n8-K_exhibit_99_1.txt:L9: Net sales increased 7.8%\\n8-K_exhibit_99_1.txt:L10: \u25cf\\n8-K_exhibit_99_1.txt:L11: Comparable sales increased 5.8%\\n8-K_exhibit_99_1.txt:L12: \u25cf\\n8-K_exhibit_99_1.txt:L13: Operating income increased 11.7%\\n8-K_exhibit_99_1.txt:L55: \u200b\\n8-K_exhibit_99_1.txt:L56: \u200b\\n8-K_exhibit_99_1.txt:L57: 40.5%\\n8-K_exhibit_99_1.txt:L58: \u200b\\n8-K_exhibit_99_1.txt:L59: \u200b\\n8-K_exhibit_99_1.txt:L88: \u200b\\n8-K_exhibit_99_1.txt:L89: \u25cf\\n8-K_exhibit_99_1.txt:L90: Net sales increased 7.8% to $3.1 billion,\\n8-K_exhibit_99_1.txt:L91: due to increased comparable sales and sales from new stores\\n8-K_exhibit_99_1.txt:L92: .\\n8-K_exhibit_99_1.txt:L98: Selling, general and administrative (SG&A) expenses increased 6.7% to $897.3 million.  As a\u00a0percentage of net sales, SG&A expenses decreased to 29.1% compared to 29.4%, primarily due to leverage of store payroll, incentive compensation, and store expenses, partially offset by higher corporate expenses, including an increase in advertising expense to drive awareness and traffic.\\n8-K_exhibit_99_1.txt:L99: \u25cf\\n8-K_exhibit_99_1.txt:L100: Operating income increased 11.7% to $345.6 million. As a percentage of net sales, operating income increased to 11.2% compared to 10.8%.\\n8-K_exhibit_99_1.txt:L101: \u25cf\\n8-K_exhibit_99_1.txt:L102: The effective tax rate increased to 25.3% compared to 24.1%, primarily due to discrete tax expense recognized in connection with the resolution of certain state and local income tax matters.\\n8-K_exhibit_99_1.txt:L103: \u25cf\\n8-K_exhibit_99_1.txt:L104: Net income increased 9.0% to $251.7 million, including $3.3 million of equity net loss of affiliate related to the Company\u2019s joint venture in Mexico.\\n8-K_exhibit_99_1.txt:L105: \u25cf\\n8-K_exhibit_99_1.txt:L106: Diluted earnings per share increased 14.8% to $5.90 compared to $5.14. Diluted weighted average common shares outstanding decreased 5.1% to 42.6 million shares as a result of share repurchases.\\n8-K_exhibit_99_1.txt:L1034: \u200b\\n8-K_exhibit_99_1.txt:L1035: \u2014\\n8-K_exhibit_99_1.txt:L1036: Short-term debt\\n8-K_exhibit_99_1.txt:L1037: \u200b\\n8-K_exhibit_99_1.txt:L1038: \u200b\"}, \"facts\": {\"fiscal_year_end\": \"2026-01-31\", \"prior_fiscal_year_end\": \"2025-02-01\", \"concepts\": {\"total_revenue\": {\"label\": \"Total revenue\", \"tag\": \"us-gaap:Revenues\", \"current\": {\"start\": \"2025-02-02\", \"end\": \"2026-01-31\", \"val\": 12392820000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2025\"}, \"prior\": {\"start\": \"2024-02-04\", \"end\": \"2025-02-01\", \"val\": 11295654000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2024\"}, \"reported_label\": \"Net sales\", \"definition\": \"Net sales; the consolidated statement does not report a separate total-revenue line\", \"filing\": \"0001104659-26-035243\"}, \"operating_income\": {\"label\": \"Operating income\", \"tag\": \"us-gaap:OperatingIncomeLoss\", \"current\": {\"start\": \"2025-02-02\", \"end\": \"2026-01-31\", \"val\": 1532992000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2025\"}, \"prior\": {\"start\": \"2024-02-04\", \"end\": \"2025-02-01\", \"val\": 1564972000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2024\"}}, \"net_income\": {\"label\": \"Net income\", \"tag\": \"us-gaap:NetIncomeLoss\", \"current\": {\"start\": \"2025-02-02\", \"end\": \"2026-01-31\", \"val\": 1153479000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\"}, \"prior\": {\"start\": \"2024-02-04\", \"end\": \"2025-02-01\", \"val\": 1201118000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\"}}, \"diluted_eps\": {\"label\": \"Diluted EPS\", \"tag\": \"us-gaap:EarningsPerShareDiluted\", \"current\": {\"start\": \"2025-02-02\", \"end\": \"2026-01-31\", \"val\": 25.64, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2025\"}, \"prior\": {\"start\": \"2024-02-04\", \"end\": \"2025-02-01\", \"val\": 25.34, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\", \"frame\": \"CY2024\"}}, \"stockholders_equity\": {\"label\": \"Stockholders' equity\", \"tag\": \"us-gaap:StockholdersEquity\", \"current\": {\"end\": \"2026-01-31\", \"val\": 2803451000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\"}, \"prior\": {\"end\": \"2025-02-01\", \"val\": 2488353000, \"accn\": \"0001104659-26-035243\", \"fy\": 2025, \"fp\": \"FY\", \"form\": \"10-K\", \"filed\": \"2026-03-26\"}}, \"long_term_debt\": {\"label\": \"Long-term debt\", \"tag\": \"us-gaap:LongTermDebtAndFinanceLeaseObligationsNoncurrent\", \"current\": null, \"prior\": null}, \"current_debt\": {\"label\": \"Current portion of long-term debt\", \"tag\": \"us-gaap:ShortTermBorrowings\", \"current\": {\"",
+  "verified_report": "runs/ULTA_2026-12-05_14-52-37_EST/verified_report.md"
+}

@@ -1,0 +1,66 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "saved filing-named or catalog peer selection",
+    "excluded": []
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "AAPL",
+    "price": 338.32,
+    "price_date": "2026-11-02",
+    "selection": "target filing-time regular-way close",
+    "p_e": 37.67483296213808,
+    "revenue_growth": 0.1505979656911628,
+    "operating_margin": 0.3300997840587761,
+    "eps": 8.98,
+    "fiscal_year_end": "2026-09-26",
+    "filing": "0000320193-26-000026"
+  },
+  "peers": [
+    {
+      "ticker": "NVDA",
+      "price": 202.06,
+      "price_date": "2026-11-02",
+      "selection": "catalog peer for accelerated computing and semiconductors; target saved 10-K industry anchors matched: semiconductor",
+      "p_e": 41.23673469387755,
+      "revenue_growth": 0.654735357900948,
+      "operating_margin": 0.6038168363141272,
+      "eps": 4.9,
+      "fiscal_year_end": "2026-01-25",
+      "filing": "0001045810-26-000021"
+    },
+    {
+      "ticker": "AMD",
+      "price": 466.84,
+      "price_date": "2026-11-02",
+      "selection": "catalog peer for semiconductors; target saved 10-K industry anchors matched: semiconductor",
+      "p_e": 176.16603773584905,
+      "revenue_growth": 0.34337793290672874,
+      "operating_margin": 0.10664280146655504,
+      "eps": 2.65,
+      "fiscal_year_end": "2025-12-27",
+      "filing": "0000002488-26-000018"
+    },
+    {
+      "ticker": "AVGO",
+      "price": 322.23,
+      "price_date": "2026-11-02",
+      "selection": "catalog peer for semiconductors and infrastructure software; target saved 10-K industry anchors matched: semiconductor",
+      "p_e": 67.55345911949686,
+      "revenue_growth": 0.23874432853763525,
+      "operating_margin": 0.3988917933225852,
+      "eps": 4.77,
+      "fiscal_year_end": "2025-11-02",
+      "filing": "0001730168-25-000121"
+    }
+  ],
+  "result": {
+    "status": "computed",
+    "eligible_peer_count": 3,
+    "peer_median_p_e": 67.55345911949686,
+    "implied_price": 606.6300628930819,
+    "difference_pct": 79.30659224789605,
+    "comparison": "indicated above the filing-time price"
+  }
+}
