@@ -14,6 +14,7 @@ RELATIVE = ROOT / "scripts" / "relative_valuation.py"
 RELATIVE_VALUE = ROOT / "Relative Value Test" / "relative_value.py"
 GUIDANCE = ROOT / "scripts" / "guidance_monitor.py"
 BULL_BEAR = ROOT / "Thesis Matrix" / "thesis_matrix.py"
+SYNTHESIS = ROOT / "scripts" / "investment_synthesis.py"
 PUBLIC_DISCLOSURE = [
     "This is a learning exercise, not financial advice.",
     "",
@@ -284,10 +285,12 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
         "## Relative value analysis\n\n"
         "- not computed: required report section is missing from this saved run.\n"
     )
+    synthesis_path = run_dir / "investment_synthesis.md"
+    synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
-          "", thesis.rstrip(), "", relative_text.rstrip(), "", "## Pipeline timing"]
+          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
@@ -313,12 +316,14 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     add_on_placeholder(run_dir,"guidance_credibility.md","Guidance credibility monitor")
     add_on_placeholder(run_dir,"relative_value.md","Relative value analysis",required_section=True)
     add_on_placeholder(run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
+    add_on_placeholder(run_dir,"investment_synthesis.md","Cross-feature investment synthesis",required_section=True)
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
     _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
     _,timings["bull/base/bear thesis matrix"]=execute_add_on([sys.executable,str(BULL_BEAR),"--run-dir",str(run_dir)],"bull/base/bear thesis matrix",run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
+    _,timings["cross-feature synthesis"]=execute_add_on([sys.executable,str(SYNTHESIS),"--run-dir",str(run_dir)],"cross-feature synthesis",run_dir,"investment_synthesis.md","Cross-feature investment synthesis",required_section=True)
     report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")
     return report
