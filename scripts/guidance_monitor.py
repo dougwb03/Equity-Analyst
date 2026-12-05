@@ -29,6 +29,20 @@ ITEM_202 = re.compile(r"item\s*2\.02", re.I)
 VERSUS_GUIDANCE_PATTERN = re.compile(r"\b(?:above|below)\s+the\s+(?:mid-?point|midpoint)\s+of\s+(?:the\s+)?(?:company(?:['’]s)?\s+)?guidance\b", re.I)
 
 
+def guidance_signal(text: str) -> tuple[str, str]:
+    """Classify only an explicit management guidance action in saved text."""
+    compact = re.sub(r"\s+", " ", text)
+    if re.search(r"\b(?:raises?|raised|increases?|increased|updat(?:es?|ed))\b.{0,90}\b(?:guidance|outlook)\b", compact, re.I):
+        return "raised or increased", "supportive disclosure context"
+    if re.search(r"\b(?:lowers?|lowered|cuts?|cut|reduces?|reduced|withdraws?|withdrawn)\b.{0,90}\b(?:guidance|outlook)\b", compact, re.I):
+        return "lowered, reduced, or withdrawn", "cautionary disclosure context"
+    if re.search(r"\breaffirm(?:s|ed|ing)?\b.{0,90}\b(?:guidance|outlook)\b", compact, re.I):
+        return "reaffirmed", "neutral disclosure context"
+    if GUIDANCE_PATTERN.search(compact):
+        return "disclosed without a safely classified change", "neutral disclosure context"
+    return "not disclosed in the saved release", "not established"
+
+
 def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
     """Return short saved-filing excerpts that contain a guidance term."""
     excerpts: list[str] = []
@@ -129,7 +143,9 @@ def render(result: dict[str, Any]) -> str:
             else:
                 lines.append(f"- No guidance-language excerpt located in saved Exhibit 99.1 [{item['accession']}; filed {item['filed']}].")
     credibility = ("not established" if not comparisons else "limited to the explicit comparison above")
-    lines += ["", f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
+    action, signal = result.get("guidance_action", "not established"), result.get("guidance_signal", "not established")
+    lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a disclosure signal, not a forecast or a change to the worksheet decision.",
+              f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
               "- What would establish a score: an explicit prior target for revenue, EPS, margin, or cash flow with a stated period and units, plus the matching later reported metric from an SEC filing.",
               "- Limitation: no guidance language is not evidence that management gave no guidance; it can appear in a presentation, call, or another company document that this run did not save."]
     if result.get("errors"):
@@ -150,6 +166,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         "history": [],
         "errors": [],
     }
+    result["guidance_action"], result["guidance_signal"] = guidance_signal(current_text)
     try:
         load_dotenv(ROOT / ".env")
         client = sec.EdgarClient()

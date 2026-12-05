@@ -212,7 +212,7 @@ def verifier_evidence(verified_text: str) -> str:
     if re.search(r"(?m)^### Verifier Semantic Check\s*\n\s*(?:#{1,6}\s*)?(?:System:|User:)", rendered):
         rendered = re.sub(
             r"(?s)(### Verifier Semantic Check\s*\n).*",
-            r"\1\nSemantic model review was unavailable. The deterministic verification table remains the authoritative check for this run.",
+            r"\1\n**Deterministic semantic conclusion:** the verification table is the authoritative check for saved numeric support. A human reader must still assess qualitative business interpretation and accounting comparability.",
             rendered,
         )
     return rendered

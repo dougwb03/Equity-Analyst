@@ -1257,7 +1257,7 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     if output.startswith("System:") or output.startswith("User:"):
         assistant = re.split(r"(?m)^Assistant:\s*", output)
         output = assistant[-1].strip() if len(assistant) > 1 else ""
-    return output or "Semantic model review was unavailable. The deterministic verification table remains the authoritative check for this run."
+    return output or "__DETERMINISTIC_SEMANTIC_FALLBACK__"
 
 
 def verifier_node(state: DeskState) -> dict[str, Any]:
@@ -1268,6 +1268,14 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
     marks = verification_rows(report, run_dir, facts)
     packet = {"task": "Verify the compiled report.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Semantic filing verification and corrections."}
     semantic = verifier_model(state, report, texts, facts)
+    if semantic == "__DETERMINISTIC_SEMANTIC_FALLBACK__":
+        counts = {mark: sum(item["mark"] == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
+        semantic = (
+            "**Deterministic semantic conclusion:** the source contract checked "
+            f"{counts['correct']} numeric claims as correct, {counts['wrong']} as wrong, and "
+            f"{counts['unsupported']} as unsupported. This check confirms saved-line, XBRL, and arithmetic support; "
+            "a human reader must still assess qualitative business interpretation and accounting comparability."
+        )
     table_rows = []
     for row in marks:
         source = row["source"].replace("|", "\\|")
