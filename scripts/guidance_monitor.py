@@ -106,8 +106,10 @@ def render(result: dict[str, Any]) -> str:
     if comparisons:
         lines += ["- **Result versus filed projection: established.** The issuer explicitly states the comparison below; the desk does not recalculate a beat or miss."]
         lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in comparisons]
+        lines += ["- **Investor interpretation: supportive operating context.** The issuer disclosed a comparable result against its own prior guidance. This does not replace the worksheet valuation decision."]
     else:
         lines += ["- **Result versus filed projection: not established.** The saved release does not contain an explicit, comparable reported result versus the issuer's stated guidance midpoint."]
+        lines += ["- **Investor interpretation: neutral.** Guidance language alone does not establish a comparable beat, miss, raise, or cut. The worksheet valuation decision remains unchanged."]
     lines += ["- **Pricing-in monitor:** not established from the filing alone. The desk records the filing-time regular-way close; it treats the first regular close after the filing as the future reaction check, not as proof that guidance was already priced in.", "",
         "## Guidance credibility monitor",
         "",
@@ -126,7 +128,8 @@ def render(result: dict[str, Any]) -> str:
                 lines += [f"- {excerpt} [Exhibit 99.1, {item['accession']}; filed {item['filed']}]" for excerpt in excerpts]
             else:
                 lines.append(f"- No guidance-language excerpt located in saved Exhibit 99.1 [{item['accession']}; filed {item['filed']}].")
-    lines += ["", "- **Credibility conclusion: not established.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
+    credibility = ("not established" if not comparisons else "limited to the explicit comparison above")
+    lines += ["", f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
               "- What would establish a score: an explicit prior target for revenue, EPS, margin, or cash flow with a stated period and units, plus the matching later reported metric from an SEC filing.",
               "- Limitation: no guidance language is not evidence that management gave no guidance; it can appear in a presentation, call, or another company document that this run did not save."]
     if result.get("errors"):

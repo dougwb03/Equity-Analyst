@@ -189,7 +189,15 @@ def render(result: dict[str, Any]) -> str:
         price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
         lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {item.get('filing') or 'not known'}; {item.get('selection', 'target issuer')} |")
     verdict = result["classification"]
+    interpretation = (
+        "supportive valuation context only; the worksheet decision remains unchanged"
+        if verdict == "potentially undervalued versus the selected peer set" else
+        "cautionary valuation context only; the worksheet decision remains unchanged"
+        if verdict == "potentially overvalued versus the selected peer set" else
+        "neutral because the selected evidence does not establish a relative valuation result; the worksheet decision remains unchanged"
+    )
     lines += ["", f"- **Relative valuation conclusion: {verdict}.** {result['reason']}",
+              f"- **Investor interpretation: {interpretation}.**",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
               "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
     return "\n".join(lines)

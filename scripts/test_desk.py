@@ -95,10 +95,9 @@ class DeskTests(unittest.TestCase):
             self.assertEqual(text.count("View: less than the price."), 1)
             self.assertIn("sole authoritative client view", text)
             self.assertIn("- **Recommendation: Sell.** Supported low value is below the price.", text)
-            self.assertIn("## Final client decision", text)
+            self.assertIn("### Current worksheet decision", text)
             self.assertIn("## Peer-relative valuation", text)
             self.assertIn("## Guidance credibility monitor", text)
-            self.assertIn("## Add-on investment discussion", text)
             self.assertIn("## Verification record", text)
             self.assertIn("### Verification Marks", text)
             self.assertIn("### Verifier Semantic Check", text)
@@ -164,7 +163,7 @@ class DeskTests(unittest.TestCase):
             text = desk.final_report(run, "TEST", {}).read_text()
             self.assertIn("## Relative value analysis\n\nRelative view.", text)
             self.assertIn("**Recommendation: Hold.**", text)
-            self.assertLess(text.index("## Final client decision"), text.index("## Relative value analysis"))
+            self.assertLess(text.index("## Relative value analysis"), text.index("## Worksheet — sole authoritative client view"))
             self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix\n\nMatrix view.", text)
 
 

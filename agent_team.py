@@ -406,7 +406,7 @@ def replace_section(prior: str, part: str, replacement: str) -> str:
     """Replace only the failed H2 section; never leave the earlier version active."""
     content = section_text(replacement, part) or replacement.strip()
     block = f"## {part}\n\n{content}".strip()
-    match = re.search(rf"(?m)^#{{1,2}}\s+{re.escape(part)}\s*$", prior)
+    match = re.search(part_heading_pattern(part), prior, re.M | re.I)
     if not match:
         return prior.rstrip() + "\n\n" + block
     following = re.search(r"(?m)^#{1,2}\s+", prior[match.end():])
@@ -453,14 +453,26 @@ def section_text(text: str, part: str) -> str | None:
     A role that uses ``**Heading**`` instead of an H2 must not cause the
     compiler to copy its entire output into every missing section.
     """
-    heading = rf"(?:#{{1,6}}\s+|\*\*){re.escape(part)}(?:\*\*)?\s*"
-    match = re.search(rf"(?m)^{heading}$", text)
+    match = re.search(part_heading_pattern(part), text, re.M | re.I)
     if not match:
         return None
     other_parts = "|".join(re.escape(value) for value in REQUIRED_PARTS)
-    following = re.search(rf"(?m)^(?:#{{1,6}}\s+|\*\*)(?:{other_parts})(?:\*\*)?\s*$", text[match.end():])
+    following = re.search(
+        rf"^(?:#{{1,6}}\s+|\*\*)(?:{other_parts})(?::)?(?:\*\*)?\s*$",
+        text[match.end():], re.M | re.I,
+    )
     end = match.end() + following.start() if following else len(text)
     return text[match.end():end].strip()
+
+
+def part_heading_pattern(part: str) -> str:
+    """Match H2-style and bold role headings, including a trailing colon.
+
+    Providers often write ``**Overview:**`` rather than ``## Overview``.
+    Treat both as the same section so a permitted rework replaces, rather than
+    appends, the prior section.
+    """
+    return rf"^(?:#{{1,6}}\s+|\*\*){re.escape(part)}(?::)?(?:\*\*)?\s*$"
 
 
 def research_section(text: str, part: str) -> str | None:

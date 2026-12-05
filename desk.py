@@ -262,20 +262,17 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     team_report = client_team_report(team_report)
     team_report = add_current_decision(team_report, decision)
     evidence = verifier_evidence(verified.read_text(encoding="utf-8"))
-    text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
-          "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
-          "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
-          "", *add_on_investment_discussion(run_dir),
-          "", thesis.rstrip(),
-          "", "## Worksheet — sole authoritative client view", body.rstrip(), "", "## Pipeline timing"]
-    text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
-    text += ["", "## Final client decision", "- Reproduced unchanged from the worksheet's supported valuation decision.", decision]
     relative = run_dir / "relative_value.md"
     relative_text = relative.read_text(encoding="utf-8") if relative.exists() else (
         "## Relative value analysis\n\n"
         "- not computed: required report section is missing from this saved run.\n"
     )
-    text += ["", relative_text.rstrip()]
+    text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
+          "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
+          "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
+          "", thesis.rstrip(), "", relative_text.rstrip(), "", "## Pipeline timing"]
+    text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
+    text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
     path=run_dir/"final_desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8"); return path
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:

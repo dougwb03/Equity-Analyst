@@ -77,6 +77,23 @@ class AgentTeamTests(unittest.TestCase):
         self.assertNotIn("N/A", replacement)
         self.assertIn("Insight: New", replacement)
 
+    def test_bold_colon_heading_rework_replaces_the_prior_section_without_duplication(self):
+        prior = (
+            "**Overview:**\nOverview evidence.\n\n"
+            "**Market Positioning and Growth Outlook:**\nOld market evidence.\n\n"
+            "**Future Developments and Strategic Recommendations:**\nFuture evidence."
+        )
+        revised = (
+            "**Market Positioning and Growth Outlook:**\nReplacement market evidence."
+        )
+        replacement = agent_team.replace_section(prior, "Market Positioning and Growth Outlook", revised)
+        self.assertNotIn("Old market evidence", replacement)
+        self.assertEqual(replacement.count("Market Positioning and Growth Outlook"), 1)
+        self.assertEqual(
+            agent_team.section_text(replacement, "Market Positioning and Growth Outlook"),
+            "Replacement market evidence.",
+        )
+
     def test_canonical_markup_repairs_legacy_file_then_line_citation(self):
         report = "Revenue increased. <!-- [source: 8-K_exhibit_99_1.txt|line=13] -->"
         repaired = agent_team.canonical_source_markup(report)

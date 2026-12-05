@@ -230,15 +230,25 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
         )
     lines.append("")
     if result["status"] == "computed":
+        difference = float(result["difference_pct"])
+        interpretation = (
+            "supportive relative-value context only; the worksheet decision remains unchanged"
+            if difference >= 0.20 else
+            "cautionary relative-value context only; the worksheet decision remains unchanged"
+            if difference <= -0.20 else
+            "neutral relative-value context; the worksheet decision remains unchanged"
+        )
         lines += [
             f"- Eligible peers: {result['eligible_peer_count']}; median trailing P/E: {result['peer_median_p_e']:.2f}x.",
             f"- Implied relative price: {result['implied_price']:.2f}; filing-time reference price: {float(target['price']):.2f}.",
             f"- **Relative P/E comparison: {result['comparison']} ({result['difference_pct']:+.2f}%).**",
+            f"- **Investor interpretation: {interpretation}.**",
         ]
     else:
         lines += [
             f"- not computed: {result['reason']}.",
             f"- Eligible peers: {result['eligible_peer_count']}.",
+            "- **Investor interpretation: neutral.** The evidence does not establish a SEC/LSEG relative-P/E result, so this add-on does not change the worksheet decision.",
         ]
     source = discovery.get("source", "saved filing and catalog selection")
     lines.append(f"- Discovery record: {source}.")
