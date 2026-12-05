@@ -134,6 +134,9 @@ def classify_relative_value(target_pe: float | None, peer_pes: list[float | None
     median_pe, median_growth, median_margin = median(peer_pes), median(peer_growth), median(peer_margins)
     if target_pe is None or median_pe is None:
         return {"classification": "not established", "reason": "target or peer trailing P/E is not available", "peer_median_p_e": median_pe}
+    eligible_peer_count = sum(value is not None for value in peer_pes)
+    if eligible_peer_count < 2:
+        return {"classification": "not established", "reason": "fewer than two selected peers have a filing-time trailing P/E", "peer_median_p_e": median_pe}
     growth_support = target_growth is not None and median_growth is not None and target_growth >= median_growth
     margin_support = target_margin is not None and median_margin is not None and target_margin >= median_margin
     weaker_growth = target_growth is not None and median_growth is not None and target_growth <= median_growth
