@@ -208,7 +208,14 @@ def verifier_evidence(verified_text: str) -> str:
     lines = [line for line in evidence.splitlines() if line.strip() not in discard]
     # These are sections inside the final report's Verification record.
     rendered = "\n".join(lines).strip()
-    return re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
+    rendered = re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
+    if re.search(r"(?m)^### Verifier Semantic Check\s*\n\s*(?:System:|User:)", rendered):
+        rendered = re.sub(
+            r"(?s)(### Verifier Semantic Check\s*\n).*",
+            r"\1\nSemantic model review was unavailable. The deterministic verification table remains the authoritative check for this run.",
+            rendered,
+        )
+    return rendered
 
 def add_current_decision(team_report: str, decision: str) -> str:
     """Place the code-derived worksheet action in the recommendation section.
