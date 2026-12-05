@@ -75,6 +75,8 @@ def supported_values(run_dir: Path, settings: dict, market: dict) -> set[float]:
         text = text_file.read_text(errors="replace")
         for amount in re.findall(r"(?:depreciation\s+and\s+amortization|depreciation,\s+amortization,\s+and\s+other)(?:\s|\n|\$|\(|\)){1,80}([0-9][0-9,]*)", text, re.I):
             values.add(float(amount.replace(",", "")) * 1_000_000)
+        for amount in re.findall(r"\$\s*([0-9][0-9,]*(?:\.\d+)?)\s*(?:million|m)\s+of\s+depreciation\s+and\s+amortization", text, re.I):
+            values.add(float(amount.replace(",", "")) * 1_000_000)
         cover = re.search(r"outstanding\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+A\s+common stock,?\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+B\s+common stock", text, re.I | re.S)
         if cover:
             values.add(float(int(cover.group(1).replace(",", "")) + int(cover.group(2).replace(",", ""))))
