@@ -251,7 +251,12 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     body=worksheet.read_text(encoding="utf-8")
     peer_relative=(run_dir/"peer_relative_valuation.md").read_text(encoding="utf-8")
     guidance=(run_dir/"guidance_credibility.md").read_text(encoding="utf-8")
-    thesis=(run_dir/"bull_bear_thesis.md").read_text(encoding="utf-8")
+    thesis_path = run_dir / "bull_bear_thesis.md"
+    thesis = thesis_path.read_text(encoding="utf-8") if thesis_path.exists() else (
+        "## Filing-bounded Bull / Base / Bear thesis matrix\n\n"
+        "- not computed: this saved run predates the thesis-matrix feature. "
+        "A replay preserves the original evidence packet and does not infer a new matrix.\n"
+    )
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = client_team_report(team_report)

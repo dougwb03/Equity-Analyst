@@ -122,6 +122,16 @@ class DeskTests(unittest.TestCase):
         self.assertIn(decision, section)
         self.assertEqual(amended.count(decision), 1)
 
+    def test_legacy_run_without_thesis_matrix_replays_with_a_limitation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "verified_report.md").write_text("Team context\n")
+            (run / "worksheet_2026-01-01.md").write_text("- **Recommendation: Hold.** Missing evidence.\n")
+            (run / "peer_relative_valuation.md").write_text("## Peer-relative valuation\n")
+            (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n")
+            text = desk.final_report(run, "TEST", {}).read_text()
+            self.assertIn("predates the thesis-matrix feature", text)
+
     def test_verified_report_ends_with_the_checked_worksheet_decision(self):
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp) / "verified_report.md"
