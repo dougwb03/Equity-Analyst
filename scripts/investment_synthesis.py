@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 
@@ -11,9 +12,14 @@ def read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def valuation_review(thesis: dict) -> str:
+def valuation_review(run_dir: Path, thesis: dict) -> str:
     derived = thesis.get("derived", {})
-    owner_cash_flow = derived.get("free_cash_flow_proxy")
+    worksheet = next(iter(sorted(run_dir.glob("worksheet_*.md"), reverse=True)), None)
+    owner_cash_flow = None
+    if worksheet:
+        match = re.search(r"=\s*(-?[0-9,]+)\.", worksheet.read_text(encoding="utf-8", errors="replace"))
+        if match:
+            owner_cash_flow = float(match.group(1).replace(",", ""))
     growth = derived.get("revenue_growth")
     if not isinstance(owner_cash_flow, (int, float)) or owner_cash_flow <= 0:
         return "not suitable for a positive capitalization value because saved free-cash-flow proxy is not positive; the worksheet correctly leaves that value not computed"
@@ -32,7 +38,7 @@ def render(run_dir: Path) -> str:
     lines = [
         "## Cross-feature investment synthesis",
         "",
-        "- **Valuation method review:** " + valuation_review(thesis) + ".",
+        "- **Valuation method review:** " + valuation_review(run_dir, thesis) + ".",
         "- **Peer review:** " + str(peer.get("classification", "not established")) + "; " + str(peer.get("reason", "no filing-backed peer conclusion was available")) + ".",
         "- **Relative-value test:** " + str(relative_result) + ". Yahoo-discovered peers remain coverage only unless SEC and LSEG validation succeeds.",
         "- **Guidance monitor:** management guidance was " + str(guidance.get("guidance_action", "not established")) + "; " + str(guidance.get("guidance_signal", "no disclosure signal was established")) + ".",
