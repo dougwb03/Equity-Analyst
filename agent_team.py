@@ -475,6 +475,14 @@ def part_heading_pattern(part: str) -> str:
     return rf"^(?:#{{1,6}}\s+|\*\*){re.escape(part)}(?::)?(?:\*\*)?\s*$"
 
 
+def contains_foreign_part_heading(text: str, part: str) -> bool:
+    """Reject a compiled section that has swallowed another required part."""
+    return any(
+        other != part and re.search(part_heading_pattern(other), text, re.M | re.I)
+        for other in REQUIRED_PARTS
+    )
+
+
 def research_section(text: str, part: str) -> str | None:
     """Read a Research Analyst section even when score headings replace its H2.
 
@@ -505,6 +513,13 @@ def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[
     """Keep complete, machine-verifiable sections when a provider cuts off citations."""
     sections: list[str] = []
     repaired = False
+    # A duplicate required heading means the Manager has folded one section
+    # into another. Use the saved specialist section instead of preserving a
+    # structurally ambiguous compilation.
+    manager_has_duplicate_heading = any(
+        len(re.findall(part_heading_pattern(part), manager_text, re.M | re.I)) > 1
+        for part in REQUIRED_PARTS
+    )
     for part in REQUIRED_PARTS:
         content = section_text(manager_text, part)
         specialist = (research_section(role_outputs[PART_ROLE[part]], part)
@@ -512,7 +527,8 @@ def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[
                       else section_text(role_outputs[PART_ROLE[part]], part))
         # The Manager compiles the report, but must not discard source records
         # while it makes the prose shorter.
-        if (not content or source_count(content) < source_count(specialist or "")
+        if (manager_has_duplicate_heading or not content or contains_foreign_part_heading(content, part)
+                or source_count(content) < source_count(specialist or "")
                 or (section_has_insight(specialist or "") and not section_has_insight(content))):
             repaired = True
             content = specialist

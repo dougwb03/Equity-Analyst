@@ -94,6 +94,29 @@ class AgentTeamTests(unittest.TestCase):
             "Replacement market evidence.",
         )
 
+    def test_compile_rejects_a_section_that_contains_another_required_heading(self):
+        roles = {
+            "Research Analyst": (
+                "**Overview:**\nOverview evidence.\n\n"
+                "**Market Positioning and Growth Outlook:**\nMarket evidence.\n\n"
+                "**Future Developments and Strategic Recommendations:**\nClean future evidence."
+            ),
+            "Financial Analyst": "## Valuation Insights\nFinancial evidence.",
+            "Investment Advisor": "## Investment Recommendation\nAdvisor evidence.",
+        }
+        manager = (
+            "## Overview\nOverview evidence.\n\n"
+            "## Market Positioning and Growth Outlook\nMarket evidence.\n\n"
+            "## Valuation Insights\nFinancial evidence.\n\n"
+            "## Future Developments and Strategic Recommendations\nBad future intro.\n\n"
+            "## Market Positioning and Growth Outlook\nDuplicated market evidence.\n\n"
+            "## Investment Recommendation\nAdvisor evidence."
+        )
+        compiled, _ = agent_team.guaranteed_report(manager, roles)
+        future = agent_team.section_text(compiled, "Future Developments and Strategic Recommendations")
+        self.assertEqual(future, "Clean future evidence.")
+        self.assertEqual(compiled.count("## Market Positioning and Growth Outlook"), 1)
+
     def test_canonical_markup_repairs_legacy_file_then_line_citation(self):
         report = "Revenue increased. <!-- [source: 8-K_exhibit_99_1.txt|line=13] -->"
         repaired = agent_team.canonical_source_markup(report)
