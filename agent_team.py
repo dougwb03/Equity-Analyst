@@ -409,7 +409,11 @@ def replace_section(prior: str, part: str, replacement: str) -> str:
     match = re.search(part_heading_pattern(part), prior, re.M | re.I)
     if not match:
         return prior.rstrip() + "\n\n" + block
-    following = re.search(r"(?m)^#{1,2}\s+", prior[match.end():])
+    other_parts = "|".join(re.escape(value) for value in REQUIRED_PARTS if value != part)
+    following = re.search(
+        rf"^(?:#{{1,6}}\s+|\*\*)(?:{other_parts})(?::)?(?:\*\*)?\s*$",
+        prior[match.end():], re.M | re.I,
+    )
     end = match.end() + following.start() if following else len(prior)
     return prior[:match.start()].rstrip() + "\n\n" + block + "\n" + prior[end:].lstrip()
 

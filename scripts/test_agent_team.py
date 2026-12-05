@@ -93,6 +93,7 @@ class AgentTeamTests(unittest.TestCase):
             agent_team.section_text(replacement, "Market Positioning and Growth Outlook"),
             "Replacement market evidence.",
         )
+        self.assertIn("Future evidence.", replacement)
 
     def test_compile_rejects_a_section_that_contains_another_required_heading(self):
         roles = {
