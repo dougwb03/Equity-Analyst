@@ -20,6 +20,14 @@ lists financial numbers, calls results "strong" or "weak" without an issuer-
 specific cause, or offers generic execution, competition, macro, governance,
 or sustainability language without a concrete filing disclosure.
 
+Reject a section when it restates the same operating fact or conclusion from a
+different required section without adding a new business mechanism, risk,
+guidance item, or monitor. The Overview explains the reported period; the
+Market section scores demand, capacity, and durability; Future Developments
+names the next action or trigger; and Investment Recommendation weighs a
+support, risk, monitor, and valuation limit. A repeated comparable-sales or
+revenue sentence across those sections is not a distinct analysis.
+
 No required section may use `N/A` or `NA` as a score or conclusion. When the
 saved packet lacks an input, preserve the section and state the specific
 missing input, why it prevents that assessment, and what later worksheet or

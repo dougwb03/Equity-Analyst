@@ -40,6 +40,8 @@ def guidance_signal(text: str) -> tuple[str, str]:
         return "lowered, reduced, or withdrawn", "cautionary disclosure context: management explicitly reduced or withdrew its outlook; monitor the cited metric in the next filing"
     if linked(r"reaffirm(?:s|ed|ing)?"):
         return "reaffirmed", "neutral disclosure context: management repeated its outlook, but the release does not by itself establish a beat or miss"
+    if re.search(r"\b(?:revised|updated)\b.{0,240}\b(?:outlook|guidance)\b.{0,320}\b(?:decline|decrease|lower)\b", compact, re.I):
+        return "revised outlook with stated decline", "cautionary disclosure context: management's saved outlook includes a stated decline; compare the next reported result with the disclosed range"
     if GUIDANCE_PATTERN.search(compact):
         return "disclosed without a safely classified change", "neutral disclosure context"
     return "not disclosed in the saved release", "not established"

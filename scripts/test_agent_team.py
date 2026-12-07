@@ -70,6 +70,38 @@ class AgentTeamTests(unittest.TestCase):
         self.assertEqual(failure["role"], "Financial Analyst")
         self.assertIn("N/A", failure["feedback"])
 
+    def test_research_placeholder_requires_a_section_rework(self):
+        outputs = {
+            "Research Analyst": (
+                "## Overview\nReported evidence.\n\n**Insight: Overview monitor.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n"
+                "## Market Positioning and Growth Outlook\n"
+                "Demand momentum: 3/5 - the saved evidence does not establish the model's numeric detail in this draft.\n"
+                "Expansion capacity: 3/5 - capacity evidence.\nStrategic durability: 3/5 - durability evidence.\n\n"
+                "**Insight: Market monitor.** <!-- [source: line|file=8-K.txt|line=3] -->\n\n"
+                "## Future Developments and Strategic Recommendations\nPlan evidence.\n\n"
+                "**Insight: Future monitor.** <!-- [source: line|file=8-K.txt|line=4] -->"
+            ),
+            "Financial Analyst": "## Valuation Insights\nFinancial evidence.\n\n**Insight: Financial monitor.** <!-- [source: ratio|operation=divide|inputs=2;1|result=2|definition=test] -->",
+            "Investment Advisor": "## Investment Recommendation\n**Main support:** x\n**Main risk:** y\n**Monitor:** z\n**Valuation limit:** q\n\n**Insight: Advisor monitor.** <!-- [source: line|file=8-K.txt|line=5] -->",
+        }
+        failure = agent_team.structure_failure(outputs)
+        self.assertEqual(failure["part"], "Market Positioning and Growth Outlook")
+
+    def test_insight_check_requires_one_insight_in_each_research_section(self):
+        outputs = {
+            "Research Analyst": (
+                "## Overview\nEvidence.\n\n**Insight: One.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n"
+                "## Market Positioning and Growth Outlook\nDemand momentum: 3/5 - evidence.\nExpansion capacity: 3/5 - evidence.\nStrategic durability: 3/5 - evidence.\n\n"
+                "**Insight: Two.** <!-- [source: line|file=8-K.txt|line=3] -->\n\n"
+                "**Insight: Duplicate list item.** <!-- [source: line|file=8-K.txt|line=4] -->\n\n"
+                "## Future Developments and Strategic Recommendations\nPlan evidence.\n\n**Insight: Three.** <!-- [source: line|file=8-K.txt|line=5] -->"
+            ),
+            "Financial Analyst": "## Valuation Insights\nEvidence.\n\n**Insight: Four.** <!-- [source: ratio|operation=divide|inputs=2;1|result=2|definition=test] -->",
+            "Investment Advisor": "## Investment Recommendation\nEvidence.\n\n**Insight: Five.** <!-- [source: line|file=8-K.txt|line=6] -->",
+        }
+        failure = agent_team.insight_failure(outputs, "Revenue grew 10%.")
+        self.assertEqual(failure["part"], "Market Positioning and Growth Outlook")
+
     def test_replace_section_replaces_instead_of_appending_a_failed_section(self):
         prior = "## Valuation Insights\nValuation: N/A\n\n**Insight: Old.** <!-- [source: line|file=8-K.txt|line=5] -->"
         revised = "## Valuation Insights\nValuation evidence is limited.\n\n**Insight: New.** <!-- [source: line|file=8-K.txt|line=6] -->"

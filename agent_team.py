@@ -384,6 +384,11 @@ def structure_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
             return {"role": "Research Analyst", "part": "Market Positioning and Growth Outlook",
                     "feedback": f"Include '{label}: n/5' with filing-backed evidence; do not omit any of the three required scores."}
     future = section_text(role_outputs.get("Research Analyst", ""), "Future Developments and Strategic Recommendations") or ""
+    for part in ("Overview", "Market Positioning and Growth Outlook", "Future Developments and Strategic Recommendations"):
+        content = research_section(role_outputs.get("Research Analyst", ""), part) or ""
+        if re.search(r"the saved evidence does not establish the model.?s numeric detail", content, re.I):
+            return {"role": "Research Analyst", "part": part,
+                    "feedback": "Replace the placeholder with filing-backed analysis. Preserve an evidence limit only when you name the exact missing input and its consequence."}
     if re.search(r"\b(?:should consider|could be further|exploring opportunities)\b", future, re.I):
         return {"role": "Research Analyst", "part": "Future Developments and Strategic Recommendations",
                 "feedback": "Replace generic advice with a filing-stated plan, guidance item, capital-allocation action, or measurable next-filing monitor."}
@@ -421,14 +426,16 @@ def replace_section(prior: str, part: str, replacement: str) -> str:
 def insight_failure(role_outputs: dict[str, str], release_first_paragraph: str) -> dict[str, str] | None:
     """Apply the two required Insight checks without adding a graph branch."""
     release_numbers = {token.rstrip("%") for token in NUMBER.findall(release_first_paragraph)}
-    expected_counts = {"Research Analyst": 3, "Financial Analyst": 1, "Investment Advisor": 1}
     seen_claims: set[str] = set()
-    for role in ("Research Analyst", "Financial Analyst", "Investment Advisor"):
-        lines = insight_lines(role_outputs.get(role, ""))
-        part = next(part for part, mapped_role in PART_ROLE.items() if mapped_role == role)
-        if len(lines) != expected_counts[role]:
-            required = "three distinct bold Insight lines" if expected_counts[role] == 3 else "one bold Insight line"
-            return {"role": role, "part": part, "feedback": f"Add {required}, each with a saved filing and one exact line source."}
+    assignments = [(part, role) for part, role in PART_ROLE.items()]
+    for part, role in assignments:
+        content = (research_section(role_outputs.get(role, ""), part)
+                   if role == "Research Analyst"
+                   else section_text(role_outputs.get(role, ""), part)) or ""
+        lines = insight_lines(content)
+        if len(lines) != 1:
+            return {"role": role, "part": part,
+                    "feedback": "Include exactly one standalone bold Insight line for this section, with a saved filing and one exact line source. Do not use an Insight list or repeat an earlier section."}
         for line in lines:
             sources = [source_fields(source) for source in SOURCE.findall(line)]
             allowed_kinds = {"line"} if role != "Financial Analyst" else {"line", "xbrl", "ratio"}

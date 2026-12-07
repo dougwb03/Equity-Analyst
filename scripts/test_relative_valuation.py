@@ -51,6 +51,12 @@ class RelativeValuationTests(unittest.TestCase):
         )
         self.assertEqual({item["ticker"] for item in selected}, {"PEP", "KDP", "MNST"})
 
+    def test_catalog_prefers_athletic_apparel_over_broad_retail_match(self):
+        selected = relative.catalog_peer_selection(
+            "We design athletic apparel and yoga products and operate activewear stores.", "LULU"
+        )
+        self.assertEqual({item["ticker"] for item in selected}, {"NKE", "DECK", "UA"})
+
 
 if __name__ == "__main__":
     unittest.main()

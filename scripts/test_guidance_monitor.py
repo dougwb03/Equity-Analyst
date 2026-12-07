@@ -42,6 +42,12 @@ class GuidanceMonitorTests(unittest.TestCase):
         self.assertEqual(action, "raised or increased")
         self.assertIn("explicitly raised", signal)
 
+    def test_classifies_revised_outlook_with_a_stated_decline(self):
+        text = "The company provided its revised full-year outlook. It now expects revenue to decline in the fiscal year."
+        action, signal = guidance.guidance_signal(text)
+        self.assertEqual(action, "revised outlook with stated decline")
+        self.assertIn("stated decline", signal)
+
 
 if __name__ == "__main__":
     unittest.main()

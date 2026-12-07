@@ -196,6 +196,21 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
         if hit:
             total = int(hit.group(1).replace(",", "")) + int(hit.group(2).replace(",", ""))
             return total, {"filing": name, "section": nearby_section(text, hit.start())}
+    # NIKE-style dual-class cover pages list the Class A and Class B counts on
+    # separate table rows after a single outstanding-shares instruction. Both
+    # are direct filing facts, so summing them is a transparent share-count
+    # calculation rather than an estimate.
+    dual_class_table = re.compile(
+        r"as\s+of\s+.{0,180}?number\s+of\s+shares\s+of\s+the\s+registrant.?s\s+common\s+stock\s+outstanding\s+were\s*:"
+        r"\s*class\s*a\s*([0-9][0-9,]{2,})\s*class\s*b\s*([0-9][0-9,]{2,})",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = dual_class_table.search(text)
+        if hit:
+            total = int(hit.group(1).replace(",", "")) + int(hit.group(2).replace(",", ""))
+            return total, {"filing": name, "section": "Cover page"}
     # Many issuers use the standard SEC cover-page sentence rather than the
     # Class A/Class B wording above.  EDGAR plain text can split the sentence
     # across several lines, and the quantity can be stated in millions.
@@ -221,6 +236,23 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
     for name in ordered:
         text = texts[name]
         hit = registrant_common.search(text)
+        if hit:
+            amount = float(hit.group(1).replace(",", ""))
+            scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)
+            return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
+    # Adobe- and Lululemon-style cover pages place the count between the
+    # phrase "there were" and "shares of the registrant's common stock" and
+    # may insert a par-value clause before "outstanding". This remains an
+    # explicit cover-page count, even when EDGAR splits it across lines.
+    cover_single = re.compile(
+        r"as\s+of\s+.{0,160}?(?:there\s+(?:were|was)\s+)?"
+        r"([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?\s+shares?\s+of\s+(?:the\s+)?registrant.?s\s+common\s+stock"
+        r".{0,180}?(?:were\s+)?(?:issued\s+and\s+)?outstanding",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = cover_single.search(text)
         if hit:
             amount = float(hit.group(1).replace(",", ""))
             scale = {"million": 1_000_000, "billion": 1_000_000_000}.get((hit.group(2) or "").lower(), 1)

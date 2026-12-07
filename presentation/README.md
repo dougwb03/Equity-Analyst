@@ -9,7 +9,7 @@ This folder contains the team presentation draft and three prepared company-cand
 | `AAPL_Candidate_Report_Summary.pptx` | Prepared Apple example. Useful for scale and valuation-limit discussion. |
 | `CRWD_Candidate_Report_Summary.pptx` | Prepared CrowdStrike example. Useful for evidence restraint and growth-versus-valuation discussion. |
 
-The main deck is an eight-slide desk overview. It intentionally does not include a prepared-company case. Keep the live unfamiliar-ticker run open in the background, explain the desk and its evidence controls, then return to that live run. The candidate decks remain optional preparation material for the team; do not append them unless the team decides to use one.
+The main deck is an eleven-slide presentation. Slides 1 through 8 explain the desk, its controls, and the live-demo plan. Slides 9 through 11 add the prepared Lululemon walk-through selected from the Nike, Lululemon, and Adobe UI runs. Keep the live unfamiliar-ticker run open in the background, introduce the desk, show the prepared Lululemon example, and then return to the live run. The candidate decks remain optional preparation material for the team.
 
 All figures and conclusions in the candidate decks are summaries of the saved `final_desk_report.md` files in their corresponding run folders. The worksheet remains the sole authoritative source of each report's Buy, Hold, or Sell action.
 

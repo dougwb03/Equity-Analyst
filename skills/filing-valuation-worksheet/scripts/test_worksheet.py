@@ -109,6 +109,20 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(shares, 4_301_902_335)
         self.assertEqual(source["section"], "Cover page")
 
+    def test_extracts_dual_class_cover_page_shares(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "As of September 28, 2026, the number of shares of the Registrant's Common Stock outstanding were:\nClass A\n281,387,752\nClass B\n1,203,921,077"
+        })
+        self.assertEqual(shares, 1_485_308_829)
+        self.assertEqual(source["section"], "Cover page")
+
+    def test_extracts_par_value_cover_page_shares_stated_in_millions(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "As of September 18, 2026,\n389.2\nmillion shares of the registrant’s common stock, $0.0001 par value per share, were issued and outstanding."
+        })
+        self.assertEqual(shares, 389_200_000)
+        self.assertEqual(source["section"], "Cover page")
+
     def test_judgment_with_a_numeric_claim_is_replaced_by_the_evidence_bounded_version(self):
         unsafe = "Revenue will exceed $500 million next quarter."
         safe = worksheet.evidence_bounded_judgment(unsafe)
