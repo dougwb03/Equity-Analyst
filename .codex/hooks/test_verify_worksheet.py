@@ -86,6 +86,20 @@ class WorksheetHookTests(unittest.TestCase):
             )
             self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
 
+    def test_common_cover_page_share_count_supports_value_calculation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            (run / "10-Q.txt").write_text(
+                "The number of shares of common stock, $0.001 par value, outstanding as of August 21, 2026, was 24.1 billion."
+            )
+            sheet.write_text(
+                "Shares outstanding: 24100000000\n"
+                "100 + 100 - 100 = 100\n"
+                "Low value per share: 0.0000; mid value per share: 0.0000.\n"
+                "Price: 10 on 2026-01-02; source: TRDPRC_1; low-value difference: -10.0000.\n"
+            )
+            self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
+
     def test_final_report_must_keep_the_checked_worksheet_and_filing_line(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"

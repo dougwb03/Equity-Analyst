@@ -533,6 +533,8 @@ def normalize_section_insight(part: str, content: str) -> str:
     body_lines = []
     for line in content.splitlines():
         stripped = line.strip()
+        if re.search(r"the saved evidence does not establish the model.?s numeric detail", stripped, re.I):
+            continue
         if re.match(r"^\*\*Insight:", stripped, re.I):
             continue
         if re.match(r"^Note:\s*These insights", stripped, re.I):
@@ -622,8 +624,20 @@ def rework_node(state: DeskState) -> dict[str, Any]:
     # the first role call so the compiling Manager still has every required
     # section available.
     roles = dict(state["role_outputs"])
-    roles[role] = replace_section(state["role_outputs"][role], rework["part"], output)
-    return record(state, "12_rework", packet, {"role": role, "output": output}) | {"role_outputs": roles}
+    replacement = replace_section(state["role_outputs"][role], rework["part"], output)
+    fallback_to_prior = False
+    # A one-pass retry can omit Market scorecards that were present in the
+    # original specialist output. Preserve the complete saved section rather
+    # than replace it with a shorter malformed response.
+    if role == "Research Analyst" and rework["part"] == "Market Positioning and Growth Outlook":
+        candidate = research_section(replacement, rework["part"]) or ""
+        labels = ("Demand momentum", "Expansion capacity", "Strategic durability")
+        if any(not re.search(rf"\b{re.escape(label)}\s*:\s*[1-5]\s*/\s*5\b", candidate, re.I) for label in labels):
+            replacement = state["role_outputs"][role]
+            fallback_to_prior = True
+    roles[role] = replacement
+    return record(state, "12_rework", packet, {"role": role, "output": output,
+                                                  "fallback_to_prior": fallback_to_prior}) | {"role_outputs": roles}
 
 
 def compile_node(state: DeskState) -> dict[str, Any]:
@@ -931,7 +945,11 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
             gated.append(line)
             continue
         citations = " ".join(f"<!-- [source: {source}] -->" for source in SOURCE.findall(line))
-        score = re.match(r"^(\s*(?:[-*]\s*)?\*\*(?:Demand momentum|Expansion capacity|Strategic durability):\s*[1-5]\s*/\s*5\s*(?:—|-)?\*\*)", line, re.I)
+        score = re.match(
+            r"^(\s*(?:[-*]\s*)?\*\*(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\*\*\s*[1-5]\s*/\s*5\s*(?:—|-)?|"
+            r"\s*(?:[-*]\s*)?(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\s*[1-5]\s*/\s*5\s*(?:—|-)?)(?:\s*)",
+            line, re.I,
+        )
         if score:
             gated.append(score.group(1) + " The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted. " + citations)
         elif line.lstrip().startswith("**Insight:"):

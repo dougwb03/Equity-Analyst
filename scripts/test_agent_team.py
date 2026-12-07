@@ -115,6 +115,20 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("file=8-K.txt|line=12", normalized)
         self.assertNotIn("unsupported list item", normalized)
 
+    def test_market_rework_does_not_replace_complete_scorecards_with_an_incomplete_retry(self):
+        prior = (
+            "## Overview\nOverview.\n\n"
+            "## Market Positioning and Growth Outlook\n"
+            "Demand momentum: 2/5 - evidence.\nExpansion capacity: 3/5 - evidence.\nStrategic durability: 3/5 - evidence.\n\n"
+            "## Future Developments and Strategic Recommendations\nFuture."
+        )
+        retry = "## Market Positioning and Growth Outlook\nDemand momentum: 2/5 - replacement evidence."
+        state = {"role_outputs": {"Research Analyst": prior}, "rework": {"role": "Research Analyst", "part": "Market Positioning and Growth Outlook", "feedback": "test"}}
+        with patch.object(agent_team, "call_role", return_value=retry), patch.object(agent_team, "record", side_effect=lambda state, *_args, **_kwargs: {}):
+            result = agent_team.rework_node(state)
+        market = agent_team.research_section(result["role_outputs"]["Research Analyst"], "Market Positioning and Growth Outlook")
+        self.assertIn("Expansion capacity: 3/5", market)
+
     def test_replace_section_replaces_instead_of_appending_a_failed_section(self):
         prior = "## Valuation Insights\nValuation: N/A\n\n**Insight: Old.** <!-- [source: line|file=8-K.txt|line=5] -->"
         revised = "## Valuation Insights\nValuation evidence is limited.\n\n**Insight: New.** <!-- [source: line|file=8-K.txt|line=6] -->"
@@ -275,6 +289,16 @@ class AgentTeamTests(unittest.TestCase):
             gated = agent_team.source_gate(report, run, {"concepts": {}})
             self.assertNotIn("25%", gated)
             self.assertIn("file=8-K_exhibit_99_1.txt|line=1", gated)
+
+    def test_source_gate_keeps_market_score_when_it_removes_unsupported_detail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text("Comparable sales declined.\n")
+            report = "- **Demand momentum:** 2/5 - Comparable sales declined 9%. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->"
+            gated = agent_team.source_gate(report, run, {"concepts": {}})
+            self.assertIn("Demand momentum:** 2/5", gated)
+            self.assertIn("unsupported numerical detail is omitted", gated)
+            self.assertNotIn("saved evidence does not establish", gated)
 
     def test_qualitative_market_score_is_not_treated_as_a_filing_fact(self):
         line = "Demand momentum: 4/5 — revenue increased $114.5 billion."

@@ -123,6 +123,13 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(shares, 389_200_000)
         self.assertEqual(source["section"], "Cover page")
 
+    def test_extracts_common_cover_page_shares_without_registrant_wording(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "The number of shares of common stock, $0.001 par value, outstanding as of August 21, 2026, was\n24.1\nbillion."
+        })
+        self.assertEqual(shares, 24_100_000_000)
+        self.assertEqual(source["section"], "Cover page")
+
     def test_judgment_with_a_numeric_claim_is_replaced_by_the_evidence_bounded_version(self):
         unsafe = "Revenue will exceed $500 million next quarter."
         safe = worksheet.evidence_bounded_judgment(unsafe)
