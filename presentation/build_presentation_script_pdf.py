@@ -73,56 +73,55 @@ def main():
              p("Timing and speaking notes", styles["h1"])]
 
     stage(story, "0:00-0:30", "Douglas", "Before Slide 1", "Start the live run", [
-        "Open LSEG Workspace Desktop before class and confirm that it is signed in.",
-        "When the instructor gives the ticker, Exhibit 99.1 URL, and EDGAR Accepted time, enter the ticker in the browser UI and select Run desk.",
-        "Say: We will let the unfamiliar ticker run in the background. First, we will show the evidence controls that produce the same output structure."
+        "Action: Before Slide 1, open LSEG Workspace Desktop, confirm that it is signed in, and open the desk UI. When the instructor gives the ticker, enter it and select Run desk.",
+        "Say exactly: While the desk runs on the company chosen today, we will show the controls and outputs on a prepared example. At the end, we will return to the live run and inspect the same evidence chain on a company we did not choose."
     ], styles)
     stage(story, "0:30-1:10", "Douglas", "Slides 1-2", "Client question", [
-        "Say: Team Ledger serves an absolute-return investor. The question is whether saved filing evidence supports a view that the company appears worth more or less than its filing-time price.",
-        "Say: We separate the business explanation from the final action. The worksheet owns Buy, Hold, or Sell."
+        "Say exactly: Team Ledger is an equity-research desk for an absolute-return investor. It asks a narrow question: do saved SEC filings and the filing-time market price support a view that the company appears worth more or less than the price?",
+        "Say exactly: We separate explanation from action. The agent team explains the business drivers, the verifier checks support, and the deterministic worksheet alone produces Buy, Hold, or Sell. That division keeps an interesting narrative from silently changing the client action."
     ], styles)
     stage(story, "1:10-2:05", "Douglas", "Slides 3-4", "Workflow and hand-off", [
-        "Say: CP1 built the filing reader and roles. CP2 made verification mandatory. CP3 joined the roles, worksheet, and hook in a saved run folder. CP4 added the hand-off materials and browser UI.",
-        "Say: Code fixes the order. The model does not choose what runs next. Every later stage reads saved evidence from the run folder."
+        "Say exactly: In Checkpoint 1, we built the EDGAR reader and the four research roles. In Checkpoint 2, we made verification mandatory. In Checkpoint 3, we joined the roles, the worksheet, and the hook into one saved run folder. In Checkpoint 4, we added the browser UI, product manual, live record, and hand-off materials.",
+        "Say exactly: The orchestration is code, not a model choice. The desk saves the filing packet first. The team reads that packet. The worksheet reads the saved run. The hook checks each output. This prevents two stages from using different versions of a filing."
     ], styles)
     stage(story, "2:05-2:55", "Kole", "Slide 5", "Verification", [
-        "Say: The verifier checks quoted numbers against saved filing lines, XBRL facts, and deterministic calculations. The final report preserves a verification record so a reader can inspect support and corrections.",
-        "Say: If an input is missing, the desk states the limit rather than inserting an estimate."
+        "Say exactly: The verifier checks every supported number against a saved filing line, an SEC XBRL fact, or a deterministic calculation. The verification record stays in the final report, so a client can see the support and any correction rather than taking the report on trust.",
+        "Say exactly: Missing evidence is not filled with a model estimate. The desk says not established, and it explains what filing evidence would be needed. That is a limitation, but it is more reliable than false precision."
     ], styles)
     stage(story, "2:55-4:10", "Alex", "Slides 6-7", "Unique analysis features", [
-        "Say: Relative value selects filing-named or catalog peers. SEC facts and LSEG prices validate any calculated peer comparison. Yahoo can discover candidates, but unvalidated rows cannot change the worksheet action.",
-        "Say: The guidance monitor separates an explicit filed result versus an earlier guidance midpoint from general outlook language.",
-        "Say: The Bull, Base, and Bear matrix creates next-filing conditions from annual growth, margin, cash conversion, and debt evidence. It does not forecast a price or replace the worksheet.",
-        "Say: The report explains the business mechanism behind a number: demand, pricing, mix, cost, capacity, or management action."
+        "Say exactly: Our first unique feature is relative value. It selects filing-named or catalog peers, then validates the comparison with SEC annual facts and LSEG prices. Yahoo Finance can only discover candidates; an unvalidated candidate cannot alter the worksheet action.",
+        "Say exactly: Our second feature is the guidance credibility monitor. It distinguishes a specific reported result versus a prior guidance midpoint from ordinary management outlook. That keeps us from calling a vague statement a beat, miss, raise, or cut.",
+        "Say exactly: Our third feature is a filing-bounded Bull, Base, and Bear matrix. It turns annual growth, margin, cash conversion, and debt data into conditions to test in the next filing. It is not a probability forecast and it does not replace the valuation worksheet.",
+        "Say exactly: Across all three features, our aim is business context. We explain whether demand, pricing, mix, cost, capacity, or management action is behind the financial result."
     ], styles)
     stage(story, "4:10-4:35", "Douglas", "Slide 8", "Prepared case transition", [
-        "Say: We now show the same structure on Lululemon, a company we prepared in advance. We will then return to the unfamiliar live ticker."
+        "Say exactly: We will now show the same structure on Lululemon, a company we prepared in advance. This lets us explain the evidence in detail. Then we will return to the unfamiliar ticker to show that the process is general."
     ], styles)
     story.append(PageBreak())
     story += [p("Prepared Lululemon walk-through", styles["h1"])]
     stage(story, "4:35-5:45", "Douglas", "Slide 9", "Lululemon operating case", [
-        "Say: Lululemon gives us a useful tension. Q2 FY2026 revenue fell 4% to $2.4 billion and comparable sales fell 9%, showing near-term demand pressure.",
-        "Say: The annual filing still showed a 19.9% operating margin and cash conversion of 1.01 times. The desk keeps both facts visible rather than calling the business simply strong or weak.",
-        "Say: The worksheet used the saved LSEG filing-time close of $121.77 and its declared low owner-cash-flow value of $264.15 per share. It produced Buy under that defined method. This is an evidence-bounded worksheet result, not a price target."
+        "Say exactly: Lululemon gives us a useful tension. In the saved second-quarter release, revenue declined 4% to $2.4 billion and comparable sales declined 9%. That is clear near-term demand pressure, and the report does not hide it.",
+        "Say exactly: At the same time, the annual filing showed a 19.9 percent operating margin and cash conversion of 1.01 times. The desk keeps both facts visible. It does not reduce the business to one positive or negative headline.",
+        "Say exactly: For the client action, the worksheet used the saved LSEG filing-time close of $121.77 and its disclosed low owner-cash-flow value of $264.15 per share. Under that stated method, it returned Buy. This is an evidence-bounded result from a declared steady-state valuation method. It is not a price target and it is not a guarantee of return."
     ], styles)
     stage(story, "5:45-6:55", "Alex", "Slide 10", "Lululemon monitors", [
-        "Say: The operating context is cautionary because the saved outlook contains a stated revenue decline. The formal guidance monitor remains neutral because it cannot match a reported metric, period, units, and prior guidance midpoint.",
-        "Say: The peer module selected athletic-apparel names. Lululemon traded below the validated peer set on the saved trailing P/E comparison. That is supportive context, not a replacement for the worksheet value range.",
-        "Say: The thesis matrix tells the client what must happen next. Revenue recovery, margin preservation, and cash conversion at or above 1.00 times support the case. Negative comparable growth, a greater than 2-point margin decline, cash conversion below 1.00 times, or negative free cash flow weaken it."
+        "Say exactly: The operating context is cautionary. The saved outlook called for third-quarter revenue to decline 10 to 11 percent and full-year revenue to decline 5 to 7 percent. But the formal guidance monitor remains neutral because the saved filings do not let it match a later reported result to a prior midpoint with the same metric, period, and units.",
+        "Say exactly: The peer module selected athletic-apparel names. Lululemon traded at 9.18 times trailing earnings, below the median 15.25 times for the two validated peers. That is supportive relative-value context. It is not a replacement for the owner-cash-flow worksheet because fiscal periods and business definitions differ.",
+        "Say exactly: The thesis matrix makes the next review specific. Revenue recovery, a margin at or above 19.9 percent, and cash conversion at or above 1.00 times support the case. Negative comparable growth, a margin decline of more than two points, cash conversion below 1.00 times, or negative free cash flow weaken it."
     ], styles)
     stage(story, "6:55-7:35", "Kole", "Slide 11", "Limits", [
-        "Say: The Lululemon case proves the evidence chain and report structure. It does not validate a return forecast or claim that one valuation range is universally correct.",
-        "Say: The final action remains with the worksheet. Guidance, peers, and the scenario matrix add investor context and make the next review testable."
+        "Say exactly: The Lululemon case demonstrates the evidence chain and the report structure. It does not validate a return forecast, and it does not claim that this valuation range works for every company.",
+        "Say exactly: The final action remains with the worksheet. Guidance, peers, and the scenario matrix add investor context and make the next review testable. If those modules disagree or evidence is missing, they do not force a different action."
     ], styles)
     stage(story, "7:35-9:30", "Kole and Douglas", "Return to browser UI", "Live ticker demonstration", [
-        "Open the saved live run from the UI. Start with the final client brief, then open the final Markdown report.",
-        "Point out the filing inventory, verification record, one business driver, the worksheet action, and one evidence limit or next-filing monitor.",
-        "If the run is still processing, show the run progress and saved artifacts. Do not claim a final action before the worksheet and final report complete.",
-        "If LSEG or the model provider fails, show the visible error, explain the saved-evidence rule, and use the permitted retry."
+        "Say exactly: We will now return to the live ticker. This company was not selected in advance, so the result is the test of whether the desk is general.",
+        "Action: Open the final client brief first, then the full report. Point to the filing inventory, verification record, one business driver, the worksheet action, and one evidence limit or next-filing monitor.",
+        "If the run is still processing, say exactly: The desk has saved the filing packet and is completing the role and worksheet stages. We will not claim a client action until the worksheet and final report are complete.",
+        "If LSEG or the model provider fails, say exactly: The visible failure is a data or provider limit. The desk retains the saved filing evidence and reports the limit instead of manufacturing a recommendation. We will use the permitted retry."
     ], styles)
     stage(story, "9:30-10:00", "All", "Closing", "Close", [
-        "Say: Team Ledger gives the client a repeatable filing-to-decision process, a visible verification record, and operating monitors for the next filing.",
-        "Say: We are ready for questions on the evidence, valuation inputs, peer controls, or the live run."
+        "Say exactly: Team Ledger gives the client a repeatable filing-to-decision process, a visible verification record, and operating monitors for the next filing. The goal is not certainty. The goal is a decision process that can be inspected, challenged, and repeated.",
+        "Say exactly: Thank you. We are ready for questions on the evidence, valuation inputs, peer controls, guidance monitor, scenario matrix, or the live run."
     ], styles)
     story += [p("Live demonstration checklist", styles["h1"])]
     for line in [
