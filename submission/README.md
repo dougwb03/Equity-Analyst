@@ -21,7 +21,7 @@ It must contain permanent GitHub links to the frozen project snapshot.
 ## What remains before the final submission
 
 - [ ] A teammate who did not write the README completes the ready check from a fresh clone. Record the exact command, date, runner, help status, and result at the top of `checkpoint_4/audits.md`.
-- [ ] Complete two human audits of own live reports. DELL and MRVL are already prepared in `checkpoint_4/audits.md`; replace every pending mark only after a human opens the cited saved filing.
+- [ ] Complete two human audits of own live reports. CRM and MRVL now have source-checked tables in `checkpoint_4/audits.md`; add initials and date only after a human opens each cited saved file.
 - [ ] Complete the hit-rate table and the historical base-rate exercise. Do not claim predictive accuracy from the current small sample.
 - [ ] Complete the Week 5 parts-alone versus joined-desk table in `checkpoint_4/product_manual.md` from one identical saved filing packet.
 - [ ] Review the live-record table against EDGAR Accepted times and Git commit times.

@@ -145,12 +145,14 @@ comparison with an uncalculated base-rate result.
 
 ## Audits
 
-[`audits.md`](audits.md) contains the Session 10 ready-check format and
-prepared claim-and-source tables for NVDA, DELL, and MRVL. The newer CRM run
-adds a fully saved verifier record and is available for review. The team will
-complete DELL and MRVL as its two final own-live-report audits; NVDA remains a
-documented price-reader transition case. This draft labels unfinished
-human-audit rows as pending.
+[`audits.md`](audits.md) contains the ready-check format and two selected
+own-live-report audit tables: CRM and MRVL. The audit records 0 errors and 1
+missing-evidence item for each report. CRM's depreciation input is not mapped
+to a saved financial-statement line; MRVL's 75% Data Center claim points to the
+wrong exhibit line even though the filing supports the figure elsewhere. The
+team must complete the listed fresh-clone ready check and add a human sign-off
+to each audit row before the final submission. DELL remains a documented
+earlier-run failure case, not a selected clean audit.
 
 ## Join evaluation — draft status
 
@@ -185,6 +187,7 @@ change. A changed value will be retained only if the saved filing supports it.
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
+| Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
 
 ## What the desk cannot show
 

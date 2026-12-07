@@ -1,75 +1,93 @@
-# Audits and Ready Check — Checkpoint 4 Draft
+# Audits and Ready Check
 
 ## Ready check
 
-**Status:** Pending Session 10. A teammate who did not write the README must
-clone the repository on their own computer, follow the README without help,
-and run the desk on a company they choose.
+**Status:** Pending. A teammate who did not write the README must clone the
+repository on their own computer, follow the README without help, and run the
+desk on a company they choose before final submission.
 
 | Command | Date | Runner | Needed help? | Result |
 |---|---|---|---|---|
-| Pending | Pending | Pending | Pending | Pending |
+| Pending fresh-clone run | Pending | Pending | Pending | Pending |
 
-## Own-live-report audit preparation
+## Audit method
 
-The finished project requires two full audits of the team’s own live reports.
-The selected claims and saved evidence are listed below so a team member can
-perform the required human check efficiently. The final column deliberately
-does not claim a human result until a member opens the cited saved filing and
-marks it. Do not change a mark to Correct until the saved filing supports it.
-The later CRM live run is indexed in `../runs/live/README.md`; it is not one
-of the two selected final audits because this draft already prepared DELL and
-MRVL for that purpose.
+The tables audit core numerical and decision claims in two own live reports
+against saved filings, `facts.json`, calculations, and market data. **Correct**
+means the saved evidence supports the number, period, and definition. **Missing**
+means a report lacks support or has the wrong source pointer. **Error** means
+the saved evidence contradicts the claim.
 
-### Audit 1 — NVDA live report
+These are AI-assisted source checks. Before final submission, Douglas, Alex,
+or Kole must open each cited saved file and enter initials and date in the last
+column. The course requires a human audit.
 
-**Errors:** Pending manual audit.
+## Audit 1 — Salesforce, Inc. (CRM)
 
-**Missing:** Pending manual audit.
-**Saved report:** `../runs/live/NVDA_2026-11-17_18-41-38_EST/desk_report.md`.
+**Why selected:** This later live run has a complete filing packet, saved LSEG
+data, and 17 deterministic verifier marks. It also tests a useful evidence
+limit: the desk correctly gave Hold when a share count was not established.
 
-| Claim category | Prepared claim and source | Human audit action | Human mark |
-|---|---|---|---|
-| Filing identity | `desk_report.md` names 10-K `0001045810-26-000021`, 10-Q `0001045810-26-000075`, and 8-K `0001045810-26-000088`. | Open the saved report first line and confirm each saved filing file belongs to that packet. | Not yet human-audited. |
-| Operating fact | Exhibit 99.1 line 14 reports Q3 revenue of $115.8 billion, up 103% year over year. | Open `8-K_exhibit_99_1.txt` line 14; confirm period, metric, and units. | Not yet human-audited. |
-| Financial fact | Worksheet revenue is 215,938,000,000 from FY 10-K `0001045810-26-000021`. | Open `facts.json` and the saved 10-K statement; confirm annual period rather than Q3. | Not yet human-audited. |
-| Worksheet arithmetic | 120,067,000,000 + 2,843,000,000 − 6,042,000,000 = 116,868,000,000. | Recompute from the dated worksheet and confirm each printed input against its cited saved source. | Not yet human-audited. |
-| Price | 155.4600067138672 on 2026-11-17; legacy Yahoo Finance reader. | Confirm `market_data.json`; record that this predated the current LSEG reader. | Not yet human-audited. |
-| View | `not computed` because a filing-sourced share count was unavailable. | Confirm the limitation and that the worksheet did not force a value or direction. | Not yet human-audited. |
+**Errors: 0. Missing: 1.**
 
-### Audit 2 — DELL live report
+**Saved report:** `../runs/live/CRM_2026-12-03_08-57-24_EST/final_desk_report.md`.
 
-**Errors:** Pending manual audit.  
-**Missing:** Pending manual audit.  
-**Saved report:** `../runs/live/DELL_2026-11-25_10-17-35_CST/desk_report.md`.
+| Core claim | Saved evidence checked | Mark | Audit result / correction | Human initials and date |
+|---|---|---|---|---|
+| Filing inventory | Report line 1 names 10-K `0001108524-26-000060`, 10-Q `0001108524-26-000260`, and 8-K `0001108524-26-000258`. | Correct | The saved packet agrees. | Pending team confirmation |
+| Q3 cRPO | `8-K_exhibit_99_1.txt:L16`: $33.6B, +14% Y/Y and +15% constant currency. | Correct | Amount, comparison, and Q3 period agree. | Pending team confirmation |
+| Annual revenue | `facts.json`, `us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax`, FY ended 2026-01-31: 41,525,000,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual operating income | `facts.json`, `us-gaap:OperatingIncomeLoss`, FY ended 2026-01-31: 8,331,000,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual cash from operations | `facts.json`, `us-gaap:NetCashProvidedByUsedInOperatingActivities`, FY ended 2026-01-31: 14,996,000,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual capital spending | `facts.json`, `us-gaap:PaymentsToAcquirePropertyPlantAndEquipment`, FY ended 2026-01-31: 594,000,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Revenue growth | `(41,525,000,000 − 37,895,000,000) / 37,895,000,000 = 9.58%`; `verified_report.md`. | Correct | Arithmetic and annual inputs agree. | Pending team confirmation |
+| Operating margin | `8,331,000,000 / 41,525,000,000 = 20.06%`; `verified_report.md`. | Correct | Arithmetic and annual inputs agree. | Pending team confirmation |
+| Filing-time price | `market_data.json`: LSEG CRM close 192.37 on 2026-12-02; worksheet states the pre-Accepted-time selection rule. | Correct | Saved LSEG close and worksheet agree. | Pending team confirmation |
+| Share-count limitation | Worksheet states filing-sourced shares outstanding, low value, and mid value are `not known` or `not computed`. | Correct | The desk did not invent a share count or value. | Pending team confirmation |
+| Depreciation in owner-cash-flow arithmetic | Worksheet reports 1,000,000 depreciation but labels the source only `10-K.txt, INDEX TO CONSOLIDATED FINANCIAL STATEMENTS`. | Missing | The cited saved line does not establish the amount or definition. Do not use this input for a future valuation conclusion until remapped. | Pending team confirmation |
+| Final client action | Worksheet recommendation: Hold because share count and low value per share were not established. | Correct | Final report reproduces the worksheet action. | Pending team confirmation |
 
-| Claim category | Prepared claim and source | Human audit action | Human mark |
-|---|---|---|---|
-| Filing identity | `desk_report.md` names 10-K `0001571996-26-000008`, 10-Q `0001571996-26-000046`, and 8-K `0001571996-26-000050`. | Open the saved report first line and confirm each saved filing file belongs to that packet. | Not yet human-audited. |
-| Operating fact | Exhibit 99.1 line 15 reports record Q3 revenue of $54.9 billion, up 103% year over year. | Open `8-K_exhibit_99_1.txt` line 15; confirm period, metric, and units. | Not yet human-audited. |
-| Financial fact | Worksheet revenue is 113,538,000,000 from FY 10-K `0001571996-26-000008`. | Open `facts.json` and the saved 10-K; confirm the fiscal-year period. | Not yet human-audited. |
-| Worksheet arithmetic | 5,936,000,000 + 3,029,000,000 − 2,633,000,000 = 6,332,000,000; low value 39.8356 per share. | Recompute arithmetic and low value from the dated worksheet and its printed share count. | Not yet human-audited. |
-| Price | 295.28 on 2026-11-24 from saved LSEG `TRDPRC_1` and `ACVOL_UNS` data. | Confirm `market_data.json` selected the last regular-session close before Accepted time. | Not yet human-audited. |
-| View | Less than the price: low value 39.8356 versus price 295.28. | Confirm deciding number and stated evidence limit; do not judge whether the investment call was correct. | Not yet human-audited. |
+## Audit 2 — Marvell Technology, Inc. (MRVL)
 
-### Audit 3 — MRVL live report (latest live record; selected for final audit)
+**Why selected:** This clean live run has a filing-sourced share count, saved
+LSEG price data, complete worksheet value arithmetic, and 14 deterministic
+numeric verifier marks.
 
-**Errors:** Pending manual audit.
+**Errors: 0. Missing: 1.**
 
-**Missing:** Pending manual audit.
 **Saved report:** `../runs/live/MRVL_2026-12-01_17-37-05_EST/desk_report.md`.
 
-| Claim category | Prepared claim and source | Human audit action | Human mark |
-|---|---|---|---|
-| Filing identity | `desk_report.md` names 10-K `0001835632-26-000011`, 10-Q `0001835632-26-000034`, 8-K `0001104659-26-133339`, and four historical earnings 8-K exhibits. | Confirm the first report line matches the saved filing packet. | Not yet human-audited. |
-| Earnings-release operating fact | Exhibit 99.1 line 11 states Q3 net revenue of $3.155 billion, up 52% year on year. | Open `8-K_exhibit_99_1.txt` line 11. Confirm the period, metric, units, and comparison. | Not yet human-audited. |
-| Annual financial facts | The worksheet reports FY revenue 8,194,600,000, operating income 1,322,900,000, operating cash flow 1,750,500,000, and capital spending 354,100,000 from 10-K `0001835632-26-000011`. | Check each `facts.json` tag and period against the saved 10-K. Confirm that annual facts are not described as Q3 results. | Not yet human-audited. |
-| Worksheet arithmetic | 2,670,100,000 + 348,000,000 − 354,100,000 = 2,664,000,000 owner cash flow. The declared 4x low case equals 12.1339 per share; the 6x mid case equals 18.2009. | Recompute from the dated worksheet inputs and cited share count. | Not yet human-audited. |
-| Market data | The worksheet selects a 153.67 regular-session close on 2026-12-01 from saved LSEG `TRDPRC_1` and `ACVOL_UNS` data before the EDGAR Accepted time. | Check `market_data.json`, the date, and the close-selection rule. | Not yet human-audited. |
-| Recommendation | The worksheet gives Sell: low value 12.1339 versus price 153.67. The peer and guidance modules do not replace that decision. | Confirm the final client-decision section reproduces the worksheet recommendation and that the add-ons are labeled context only. | Not yet human-audited. |
-| Verification result | The desk report summary states 14 correct, 0 wrong, and 0 unsupported numeric claims in the team report. | Compare this summary with `verified_report.md`; investigate any mismatch before recording a final mark. | Not yet human-audited. |
+| Core claim | Saved evidence checked | Mark | Audit result / correction | Human initials and date |
+|---|---|---|---|---|
+| Filing inventory | Report line 1 names 10-K `0001835632-26-000011`, 10-Q `0001835632-26-000034`, and 8-K `0001104659-26-133339`. | Correct | The saved packet agrees. | Pending team confirmation |
+| Q3 revenue | `8-K_exhibit_99_1.txt:L11`: Q3 revenue $3.155B, +52% Y/Y. | Correct | Amount, comparison, and Q3 period agree. | Pending team confirmation |
+| Q3 gross margins | `8-K_exhibit_99_1.txt:L13`: 52.8% GAAP and 58.4% non-GAAP. | Correct | Labels and measures agree. | Pending team confirmation |
+| Data Center growth citation | Report points to `8-K_exhibit_99_1.txt:L15`; the 75% support appears at lines 25–27. | Missing | The filing supports 75%, but the displayed source pointer is wrong. A future run should cite lines 25–27. | Pending team confirmation |
+| Annual revenue | `facts.json`, `us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax`, FY ended 2026-01-31: 8,194,600,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual operating income | `facts.json`, `us-gaap:OperatingIncomeLoss`, FY ended 2026-01-31: 1,322,900,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual cash from operations | `facts.json`, `us-gaap:NetCashProvidedByUsedInOperatingActivities`, FY ended 2026-01-31: 1,750,500,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Annual capital spending | `facts.json`, `us-gaap:PaymentsToAcquirePropertyPlantAndEquipment`, FY ended 2026-01-31: 354,100,000. | Correct | Annual value and period agree. | Pending team confirmation |
+| Revenue growth | `(8,194,600,000 − 5,767,300,000) / 5,767,300,000 = 42.09%`; `verified_report.md`. | Correct | Arithmetic and annual inputs agree. | Pending team confirmation |
+| Operating margin | `1,322,900,000 / 8,194,600,000 = 16.14%`; `verified_report.md`. | Correct | Arithmetic and annual inputs agree. | Pending team confirmation |
+| Share count | `10-Q.txt:L1481–L1483`: 878.2M shares outstanding on 2026-11-24. | Correct | Matches worksheet input 878,200,000. | Pending team confirmation |
+| Owner cash flow | `2,670,100,000 + 348,000,000 − 354,100,000 = 2,664,000,000`; worksheet. | Correct | Printed arithmetic recomputes. | Pending team confirmation |
+| Low value per share | `2,664,000,000 × 4 / 878,200,000 = 12.1339`; worksheet. | Correct | Matches declared low-case setting. | Pending team confirmation |
+| Filing-time price | `market_data.json`: LSEG `MRVL.O` close 153.67 on 2026-12-01. | Correct | Saved LSEG close and worksheet agree. | Pending team confirmation |
+| Final client action | Worksheet recommendation: Sell because low value 12.1339 is below price 153.67. | Correct | Final report reproduces worksheet action; add-ons do not replace it. | Pending team confirmation |
 
-## Existing practice audit
+## Audit conclusion and follow-up
 
-The repository also contains Costco practice-audit material in `../audits/`.
-It is not a substitute for the two required own-live-report audits above.
+The source checks found no numerical claim contradicted by saved evidence.
+They found two missing-evidence issues: CRM's depreciation input and MRVL's
+75% Data Center source pointer. The team should fix both mappings for future
+runs but preserve these original live reports and audit them as saved.
+
+DELL and NVDA are not the selected final audits. DELL remains a useful
+decision-log example because its saved verifier identified many incorrect or
+unsupported claims; it must not be represented as a clean verified report.
+
+This is a learning exercise, not financial advice.
+
+AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.
+
+Any remaining errors are our own.
