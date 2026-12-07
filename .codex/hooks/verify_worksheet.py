@@ -49,6 +49,16 @@ def filing_share_values(run_dir: Path) -> set[float]:
         ):
             scale = {"million": 1_000_000, "billion": 1_000_000_000}.get(unit.lower(), 1)
             values.add(float(amount.replace(",", "")) * scale)
+        # A common SEC cover-page layout places the required instruction,
+        # class heading, date, par-value row, and share count in a table.
+        # The count is an express filing fact and can support a printed per-
+        # share calculation. Keep the match near the cover-page instruction.
+        for amount in re.findall(
+            r"indicate\s+the\s+number\s+of\s+shares\s+outstanding\s+of\s+each\s+of\s+the\s+issuer.?s\s+classes\s+of\s+common\s+stock"
+            r".{0,700}?shares\s+outstanding\s+as\s+of[^\n]{0,120}?(?:\n[^\n]{0,180}){0,5}?\n\s*([0-9][0-9,]{2,})\s*(?:\n|$)",
+            text, re.I | re.S,
+        ):
+            values.add(float(amount.replace(",", "")))
         for amount, unit in re.findall(
             r"number\s+of\s+shares\s+of\s+the\s+registrant.?s\s+common\s+stock.{0,180}?"
             r"outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?\s+shares?",

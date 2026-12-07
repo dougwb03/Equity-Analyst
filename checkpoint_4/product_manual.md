@@ -103,6 +103,13 @@ less capital spending. It applies the low and mid inputs in
 with the filing-time regular-way close. A missing required input stays `not
 known` or `not computed`; the desk does not estimate it.
 
+The worksheet gives Buy or Sell only when both the filing-time LSEG close and
+the filing-sourced owner-cash-flow value per share are available. Otherwise it
+gives an explicit Hold and names the missing input. The cross-feature synthesis
+can describe supportive, cautionary, mixed, or neutral context from the peer,
+guidance, and scenario modules, but it cannot supply a missing valuation input
+or replace the worksheet action.
+
 The separate spinoff seeker uses filing-backed distribution facts, first
 regular-way prices, and a declared factor file. The team’s factor check is
 pre-registered in `../factor_check_plan.json`. It is not yet a return claim.

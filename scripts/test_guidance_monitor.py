@@ -37,6 +37,11 @@ class GuidanceMonitorTests(unittest.TestCase):
         self.assertIn("Credibility conclusion: not established", report)
         self.assertIn("history unavailable", report)
 
+    def test_classifies_guidance_when_the_outlook_precedes_the_action(self):
+        action, signal = guidance.guidance_signal("Fiscal 2027 outlook was raised following strong demand.")
+        self.assertEqual(action, "raised or increased")
+        self.assertIn("explicitly raised", signal)
+
 
 if __name__ == "__main__":
     unittest.main()

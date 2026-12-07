@@ -199,6 +199,14 @@ after the agent team has saved its normal report. They add sections to the
 final desk report and do not change the agent-team model prompts, output
 limits, worksheet judgment, verification, or final recommendation.
 
+The worksheet gives Buy or Sell only when the saved packet establishes both
+the filing-time LSEG regular-way close and the filing-sourced owner-cash-flow
+value per share. Otherwise it gives an explicit Hold and names the exact
+missing input. The cross-feature synthesis can describe supportive,
+cautionary, mixed, or neutral context from the add-ons, but it cannot turn a
+peer multiple or a guidance sentence into a missing valuation input or a
+second client action.
+
 ## What a completed run contains
 
 Each timestamped run folder is the audit contract between desk parts. It saves

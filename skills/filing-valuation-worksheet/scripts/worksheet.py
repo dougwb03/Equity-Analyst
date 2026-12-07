@@ -241,6 +241,21 @@ def extract_shares(texts: dict[str, str]) -> tuple[int | None, dict[str, str] | 
             amount = float(hit.group(1).replace(",", ""))
             scale = {"million": 1_000_000, "billion": 1_000_000_000}[hit.group(2).lower()]
             return int(round(amount * scale)), {"filing": name, "section": "Cover page"}
+    # Some cover pages render the required SEC disclosure as a table: the
+    # instruction is followed by a class label, a date header, a par-value
+    # row, and then the share count.  The count is still an explicit cover
+    # page fact.  Limit the window to keep a later statement-table amount
+    # from being mistaken for shares outstanding.
+    table_total = re.compile(
+        r"indicate\s+the\s+number\s+of\s+shares\s+outstanding\s+of\s+each\s+of\s+the\s+issuer.?s\s+classes\s+of\s+common\s+stock"
+        r".{0,700}?shares\s+outstanding\s+as\s+of[^\n]{0,120}?(?:\n[^\n]{0,180}){0,5}?\n\s*([0-9][0-9,]{2,})\s*(?:\n|$)",
+        re.I | re.S,
+    )
+    for name in ordered:
+        text = texts[name]
+        hit = table_total.search(text)
+        if hit:
+            return int(hit.group(1).replace(",", "")), {"filing": name, "section": "Cover page"}
     expression = re.compile(r"([0-9][0-9,]{2,})\s+shares?\s+of[^.]{0,120}?common stock[^.]{0,120}?(?:outstanding|issued and outstanding)", re.I | re.S)
     for name in ordered:
         text = texts[name]
@@ -417,9 +432,17 @@ def recommendation(price: float | None, low_value: float | None) -> tuple[str, s
     estimate.  The recommendation does not predict a return.
     """
     if price is None or low_value is None:
+        missing: list[str] = []
+        if price is None:
+            missing.append("a filing-time regular-way price")
+        if low_value is None:
+            missing.append("a filing-sourced low owner-cash-flow value per share")
+        required = " and ".join(missing)
         return (
             "Hold",
-            "The desk applies a neutral, evidence-preserving stance because the saved packet does not yet establish both inputs required for a valuation-based Buy or Sell decision: a filing-time regular-way price and a low owner-cash-flow value per share. Reassess when both inputs are available; this is a valuation evidence limit, not a negative operating judgment.",
+            "The desk makes an explicit Hold decision because the saved packet does not establish "
+            + required
+            + ". A Buy or Sell would require the missing input rather than an assumption. Reassess when the required input is saved; this is a valuation-data limit, not a negative operating judgment.",
         )
     if low_value > price:
         return ("Buy", "The filing-time regular-way price is below the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.")

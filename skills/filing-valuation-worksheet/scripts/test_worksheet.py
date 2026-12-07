@@ -75,7 +75,11 @@ class WorksheetTests(unittest.TestCase):
     def test_recommendation_follows_only_the_supported_low_value_and_price(self):
         self.assertEqual(worksheet.recommendation(0.25, 0.36)[0], "Buy")
         self.assertEqual(worksheet.recommendation(0.36, 0.25)[0], "Sell")
-        self.assertEqual(worksheet.recommendation(None, 0.36)[0], "Hold")
+        action, rationale = worksheet.recommendation(None, 0.36)
+        self.assertEqual(action, "Hold")
+        self.assertIn("explicit Hold decision", rationale)
+        self.assertIn("filing-time regular-way price", rationale)
+        self.assertNotIn("owner-cash-flow value", rationale)
 
     def test_extracts_standard_cover_page_shares_stated_in_millions(self):
         shares, source = worksheet.extract_shares({
@@ -96,6 +100,13 @@ class WorksheetTests(unittest.TestCase):
             "10-Q.txt": "As of November\n27, 2026, there were approximately\n796\nmillion shares of the Registrant’s Common Stock outstanding."
         })
         self.assertEqual(shares, 796_000_000)
+        self.assertEqual(source["section"], "Cover page")
+
+    def test_extracts_table_style_cover_page_shares(self):
+        shares, source = worksheet.extract_shares({
+            "10-Q.txt": "Indicate the number of shares outstanding of each of the issuer’s classes of common stock as of the latest practicable date.\nClass of Common Stock\nShares Outstanding as of October 26, 2026\n$0.25 Par Value\n4,301,902,335\nTHE SAMPLE COMPANY"
+        })
+        self.assertEqual(shares, 4_301_902_335)
         self.assertEqual(source["section"], "Cover page")
 
     def test_judgment_with_a_numeric_claim_is_replaced_by_the_evidence_bounded_version(self):

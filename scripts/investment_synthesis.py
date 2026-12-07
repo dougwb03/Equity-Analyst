@@ -28,6 +28,48 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
     return "a reasonable steady-state anchor because saved owner cash flow is positive and the desk applies stated capitalization rates; it is not a full forecast DCF"
 
 
+def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) -> str:
+    """Describe corroboration without converting optional signals into an action.
+
+    Peer-multiple tests are one valuation family, so this function counts their
+    conclusion once. Guidance is a separate filing-disclosure family. The
+    output deliberately states evidence quality rather than a probability.
+    """
+    supportive: list[str] = []
+    cautionary: list[str] = []
+    peer_classification = str(peer.get("classification", ""))
+    if "potentially undervalued" in peer_classification:
+        supportive.append("quality-adjusted peer comparison")
+    elif "potentially overvalued" in peer_classification:
+        cautionary.append("quality-adjusted peer comparison")
+    elif relative.get("status") == "computed":
+        difference = relative.get("difference_pct")
+        if isinstance(difference, (int, float)) and difference >= 20:
+            supportive.append("relative P/E comparison")
+        elif isinstance(difference, (int, float)) and difference <= -20:
+            cautionary.append("relative P/E comparison")
+    guidance_action = str(guidance.get("guidance_action", ""))
+    if guidance_action == "raised or increased":
+        supportive.append("management guidance action")
+    elif guidance_action == "lowered, reduced, or withdrawn":
+        cautionary.append("management guidance action")
+    if supportive and cautionary:
+        signal = "mixed add-on context: supportive " + " and ".join(supportive) + ", but cautionary " + " and ".join(cautionary)
+    elif len(supportive) >= 2:
+        signal = "corroborated supportive context from " + " and ".join(supportive)
+    elif len(cautionary) >= 2:
+        signal = "corroborated cautionary context from " + " and ".join(cautionary)
+    elif supportive:
+        signal = "limited supportive context from " + " and ".join(supportive)
+    elif cautionary:
+        signal = "limited cautionary context from " + " and ".join(cautionary)
+    else:
+        signal = "neutral add-on context because no independent filing-backed signal is established"
+    if "Recommendation: Hold" in action:
+        return "**Decision context: deliberate Hold pending core valuation inputs.** " + signal + ". The add-ons do not fill a missing price or owner-cash-flow value."
+    return "**Decision context: valuation action with add-on cross-check.** " + signal + ". The worksheet remains the only source of the Buy or Sell action."
+
+
 def render(run_dir: Path) -> str:
     peer = read(run_dir / "peer_relative_valuation.json")
     guidance = read(run_dir / "guidance_monitor.json")
@@ -43,6 +85,7 @@ def render(run_dir: Path) -> str:
         "- **Relative-value test:** " + str(relative_result) + ". Yahoo-discovered peers remain coverage only unless SEC and LSEG validation succeeds.",
         "- **Guidance monitor:** management guidance was " + str(guidance.get("guidance_action", "not established")) + "; " + str(guidance.get("guidance_signal", "no disclosure signal was established")) + ".",
         "- **Thesis matrix:** Bull and Bear conditions are next-filing monitors, not probabilities. The Base case retains the saved worksheet action: " + action,
+        "- " + conviction_context(action, peer, relative, guidance),
         "- **Investor takeaway:** use agreement among valuation, peer context, guidance, and the next-filing monitors to test conviction. A missing or neutral add-on is an evidence limit, not a positive or negative signal.",
         "- The worksheet remains the sole source of the final Buy, Hold, or Sell decision.",
         "",
