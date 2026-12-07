@@ -417,7 +417,10 @@ def recommendation(price: float | None, low_value: float | None) -> tuple[str, s
     estimate.  The recommendation does not predict a return.
     """
     if price is None or low_value is None:
-        return ("Hold", "The saved filing packet does not establish both a filing-time regular-way price and a low owner-cash-flow value, so the desk does not estimate an action.")
+        return (
+            "Hold",
+            "The desk applies a neutral, evidence-preserving stance because the saved packet does not yet establish both inputs required for a valuation-based Buy or Sell decision: a filing-time regular-way price and a low owner-cash-flow value per share. Reassess when both inputs are available; this is a valuation evidence limit, not a negative operating judgment.",
+        )
     if low_value > price:
         return ("Buy", "The filing-time regular-way price is below the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.")
     return ("Sell", "The filing-time regular-way price is above the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.")

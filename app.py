@@ -98,7 +98,62 @@ def run_spinoff_seeker(start_date: str) -> tuple[int, str, Path | None]:
     return process.returncode, log, reports[-1] if reports else None
 
 
-st.set_page_config(page_title="Equity Research Desk", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Team Ledger | Equity Research Desk", page_icon="📈", layout="wide")
+
+# Presentation styling only. The inputs, commands, saved artifacts, and desk
+# pipeline below remain unchanged.
+st.markdown("""
+<style>
+    :root {
+        --ledger-navy: #071f3d;
+        --ledger-blue: #0b3a6e;
+        --ledger-sky: #1d70b7;
+        --ledger-ice: #f3f7fb;
+        --ledger-line: #d7e2ef;
+        --ledger-ink: #11243a;
+    }
+    .stApp { background: var(--ledger-ice); color: var(--ledger-ink); }
+    [data-testid="stHeader"] { background: rgba(243, 247, 251, 0.95); }
+    [data-testid="stSidebar"] { background: var(--ledger-navy); }
+    .ledger-hero {
+        background: linear-gradient(115deg, #061a33 0%, #0b3a6e 62%, #1d70b7 100%);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(7, 31, 61, 0.18);
+        color: #ffffff;
+        margin: 0.25rem 0 1.25rem 0;
+        padding: 1.45rem 1.75rem;
+    }
+    .ledger-hero h1 { color: #ffffff; font-size: 2rem; line-height: 1.15; margin: 0; }
+    .ledger-hero p { color: #d8e9fb; font-size: 1rem; margin: 0.45rem 0 0; }
+    .stTabs [data-baseweb="tab-list"] { gap: 0.45rem; border-bottom: 1px solid var(--ledger-line); }
+    .stTabs [data-baseweb="tab"] {
+        background: #ffffff; border: 1px solid var(--ledger-line); border-bottom: 0;
+        border-radius: 8px 8px 0 0; color: var(--ledger-blue); font-weight: 650;
+        padding: 0.55rem 0.95rem;
+    }
+    .stTabs [aria-selected="true"] { background: var(--ledger-navy); color: #ffffff; }
+    .stButton > button, .stFormSubmitButton > button {
+        background: var(--ledger-navy); border: 1px solid var(--ledger-navy); border-radius: 7px;
+        color: #ffffff; font-weight: 700;
+    }
+    .stButton > button:hover, .stFormSubmitButton > button:hover {
+        background: var(--ledger-blue); border-color: var(--ledger-blue); color: #ffffff;
+    }
+    [data-testid="stTextInput"] input { background: #ffffff; border-color: #a9bfd7; border-radius: 7px; }
+    [data-testid="stExpander"] { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 8px; }
+    [data-testid="stMetric"] { background: #ffffff; border-left: 4px solid var(--ledger-sky); padding: 0.5rem 0.75rem; }
+    .stProgress > div > div > div > div { background: var(--ledger-sky); }
+    h2, h3 { color: var(--ledger-navy); }
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="ledger-hero">
+  <h1>Team Ledger Equity Research Desk</h1>
+  <p>Filing-backed equity research, deterministic verification, and evidence-bounded client decisions.</p>
+</div>
+""", unsafe_allow_html=True)
+
 desk_tab, seeker_tab, worksheet_tab = st.tabs(["Equity Research Desk", "SEC Spinoff Seeker", "Lab 07 Worksheet"])
 
 with seeker_tab:
