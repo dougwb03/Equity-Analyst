@@ -66,6 +66,32 @@ before the Verifier marks the remaining numerical claims.
 | Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 | Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
 
+## Run the desk
+
+The repository [README](../README.md) contains the full fresh-clone setup for
+macOS and Windows, including Python, the ignored local `.env` file, LSEG
+Workspace Desktop, credentials, and preflight tests. A runner must use their
+own credentials; the repository contains no keys.
+
+After that setup, start LSEG Workspace Desktop and sign in. Then run either
+the browser UI or the one-command pipeline below. The UI calls the same fixed
+pipeline; it is not a separate report generator.
+
+| Task | macOS Terminal | Windows PowerShell |
+|---|---|---|
+| Run the browser UI | `./.venv/bin/python -m streamlit run app.py` | `& .\.venv\Scripts\python.exe -m streamlit run app.py` |
+| Run one ticker from the terminal | `./.venv/bin/python desk.py TICKER` | `& .\.venv\Scripts\python.exe desk.py TICKER` |
+| Replay a saved run without a network fetch | `./.venv/bin/python desk.py --replay RUN_FOLDER` | `& .\.venv\Scripts\python.exe desk.py --replay RUN_FOLDER` |
+
+For the UI, open the local address printed by Streamlit, enter a U.S. ticker,
+and select **Run desk**. A successful run prints and saves one timestamped run
+folder. The reviewer should open `final_desk_report.md` for the client-facing
+combined report, `verified_report.md` for numerical marks, and the dated
+`worksheet_*.md` for the sole authoritative Buy, Hold, or Sell action. The
+folder must also contain saved filing text, `facts.json`, and `market_data.json`.
+If a required filing fact or LSEG price is unavailable, the desk reports `not
+known` or `not computed`; a user must not insert a replacement number manually.
+
 ## Client method and limits
 
 The worksheet calculates owner cash flow as after-tax earnings plus depreciation
