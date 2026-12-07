@@ -264,13 +264,19 @@ def select_total_revenue_row(rows: list[dict[str, Any]], fiscal_end: str) -> tup
     revenue, net_revenue_checked = _statement_choice(rows, fiscal_end, r"^net revenues?$", instant=False)
     if revenue is not None:
         return revenue, "Net revenue; the consolidated statement does not report a separate total-revenue line"
+    # Some issuers label the consolidated statement top line "Net Operating
+    # Revenues." It is still the revenue total when it is a consolidated
+    # duration fact for the selected fiscal year.
+    revenue, operating_revenue_checked = _statement_choice(rows, fiscal_end, r"^net operating revenues?$", instant=False)
+    if revenue is not None:
+        return revenue, "Net operating revenues; the consolidated statement does not report a separate total-revenue line"
     revenue, revenue_net_checked = _statement_choice(rows, fiscal_end, r"^revenue,? net$", instant=False)
     if revenue is not None:
         return revenue, "Revenue, net; the consolidated statement does not report a separate total-revenue line"
     revenue, plain_revenue_checked = _statement_choice(rows, fiscal_end, r"^revenue$", instant=False)
     if revenue is not None:
         return revenue, "Revenue; the consolidated statement does not report a separate total-revenue line"
-    raise ValueError(f"Could not map total revenue for fiscal year ended {fiscal_end}; checked {checked}; {fallback_checked}; {net_revenue_checked}; {revenue_net_checked}; {plain_revenue_checked}.")
+    raise ValueError(f"Could not map total revenue for fiscal year ended {fiscal_end}; checked {checked}; {fallback_checked}; {net_revenue_checked}; {operating_revenue_checked}; {revenue_net_checked}; {plain_revenue_checked}.")
 
 
 def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: list[str], units: list[str], form: str = "10-K") -> tuple[str, list[dict[str, Any]], dict[str, Any]]:

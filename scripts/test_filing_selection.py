@@ -56,6 +56,19 @@ class FilingSelectionTests(unittest.TestCase):
         self.assertEqual(selected, row)
         self.assertIn("Net revenue", definition)
 
+    def test_net_operating_revenues_is_a_consolidated_revenue_line(self):
+        row = {
+            "label": "Net Operating Revenues",
+            "tag": "us-gaap:Revenues",
+            "val": 100.0,
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "instant": False,
+        }
+        selected, definition = sec.select_total_revenue_row([row], "2025-12-31")
+        self.assertEqual(selected, row)
+        self.assertIn("Net operating revenues", definition)
+
     def test_revenue_net_label_is_a_consolidated_revenue_line(self):
         row = {
             "label": "Revenue, net",

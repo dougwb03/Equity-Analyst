@@ -143,7 +143,9 @@ with desk_tab:
     with st.form("run_desk"):
         desk_input = st.text_input("Ticker or screen", placeholder="TICKER or screen", max_chars=10).strip().upper()
         peers_text = st.text_input("Peer override (optional)", placeholder="TICKER1, TICKER2")
-        live = st.checkbox("Save as a live run", value=True)
+        # A live record is a course artifact with a 24-hour filing window.
+        # Make ordinary UI testing safe by requiring an explicit opt-in.
+        live = st.checkbox("Save as a live run", value=False)
         submitted = st.form_submit_button("Run desk", type="primary")
 
     if submitted:

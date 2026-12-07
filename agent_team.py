@@ -642,8 +642,12 @@ def source_fields(source: str) -> dict[str, str]:
     return fields
 
 
-def xbrl_record(entry: dict[str, Any], item: dict[str, Any]) -> str | None:
+def xbrl_record(entry: dict[str, Any] | None, item: dict[str, Any] | None) -> str | None:
     """Create the only XBRL source form accepted by the deterministic verifier."""
+    # A missing statement mapping can be reported as "not computed." It must
+    # not stop the full pipeline before the report can state that limit.
+    if not isinstance(entry, dict) or not isinstance(item, dict):
+        return None
     tag, value, end = entry.get("tag"), item.get("val"), item.get("end")
     if not tag or value is None or not end:
         return None
@@ -725,8 +729,10 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
         direction = "exceeded" if conversion >= 1 else "was below"
         lines.append(f"**Insight: Cash conversion was {conversion:.2%}; operating cash flow {direction} reported net income before capital spending.** <!-- [source: ratio|{fields}] -->")
     else:
-        cfo = xbrl_record(concepts.get("cash_from_operations", {}), concepts.get("cash_from_operations", {}).get("current", {}))
-        capex = xbrl_record(concepts.get("capex", {}), concepts.get("capex", {}).get("current", {}))
+        cfo_entry = concepts.get("cash_from_operations") or {}
+        capex_entry = concepts.get("capex") or {}
+        cfo = xbrl_record(cfo_entry, cfo_entry.get("current") or {})
+        capex = xbrl_record(capex_entry, capex_entry.get("current") or {})
         sources = " ".join(f"<!-- {record} -->" for record in (cfo, capex) if record)
         lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
     return "\n".join(lines)
