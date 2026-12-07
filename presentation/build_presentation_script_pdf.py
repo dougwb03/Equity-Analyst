@@ -78,21 +78,25 @@ def main():
     ], styles)
     stage(story, "0:30-1:10", "Douglas", "Slides 1-2", "Client question", [
         "Say exactly: Team Ledger is an equity-research desk for an absolute-return investor. It asks a narrow question: do saved SEC filings and the filing-time market price support a view that the company appears worth more or less than the price?",
-        "Say exactly: We separate explanation from action. The agent team explains the business drivers, the verifier checks support, and the deterministic worksheet alone produces Buy, Hold, or Sell. That division keeps an interesting narrative from silently changing the client action."
+        "Say exactly: We separate explanation from action. The agent team explains the business drivers, the verifier checks support, and the deterministic worksheet alone produces Buy, Hold, or Sell. That division keeps an interesting narrative from silently changing the client action.",
+        "Say exactly: The product is not trying to predict a stock-price path from a headline. It gives the client a documented decision process, shows the evidence used, and identifies the next filing facts that could strengthen or weaken the view."
     ], styles)
     stage(story, "1:10-2:05", "Douglas", "Slides 3-4", "Workflow and hand-off", [
         "Say exactly: In Checkpoint 1, we built the EDGAR reader and the four research roles. In Checkpoint 2, we made verification mandatory. In Checkpoint 3, we joined the roles, the worksheet, and the hook into one saved run folder. In Checkpoint 4, we added the browser UI, product manual, live record, and hand-off materials.",
-        "Say exactly: The orchestration is code, not a model choice. The desk saves the filing packet first. The team reads that packet. The worksheet reads the saved run. The hook checks each output. This prevents two stages from using different versions of a filing."
+        "Say exactly: The orchestration is code, not a model choice. The desk saves the filing packet first. The team reads that packet. The worksheet reads the saved run. The hook checks each output. This prevents two stages from using different versions of a filing.",
+        "Say exactly: The four roles are Research Analyst, Financial Analyst, Investment Advisor, and Strategy Manager. The Strategy Manager checks whether the business, financial, and recommendation sections agree before the mandatory verifier reviews the result."
     ], styles)
     stage(story, "2:05-2:55", "Kole", "Slide 5", "Verification", [
         "Say exactly: The verifier checks every supported number against a saved filing line, an SEC XBRL fact, or a deterministic calculation. The verification record stays in the final report, so a client can see the support and any correction rather than taking the report on trust.",
-        "Say exactly: Missing evidence is not filled with a model estimate. The desk says not established, and it explains what filing evidence would be needed. That is a limitation, but it is more reliable than false precision."
+        "Say exactly: Missing evidence is not filled with a model estimate. The desk says not established, and it explains what filing evidence would be needed. That is a limitation, but it is more reliable than false precision.",
+        "Say exactly: This is important because annual SEC facts, quarterly earnings-release figures, and adjusted metrics can describe different periods and definitions. The verifier does not make that accounting-comparability problem disappear, but it makes the source and calculation visible for review."
     ], styles)
     stage(story, "2:55-4:10", "Alex", "Slides 6-7", "Unique analysis features", [
         "Say exactly: Our first unique feature is relative value. It selects filing-named or catalog peers, then validates the comparison with SEC annual facts and LSEG prices. Yahoo Finance can only discover candidates; an unvalidated candidate cannot alter the worksheet action.",
         "Say exactly: Our second feature is the guidance credibility monitor. It distinguishes a specific reported result versus a prior guidance midpoint from ordinary management outlook. That keeps us from calling a vague statement a beat, miss, raise, or cut.",
         "Say exactly: Our third feature is a filing-bounded Bull, Base, and Bear matrix. It turns annual growth, margin, cash conversion, and debt data into conditions to test in the next filing. It is not a probability forecast and it does not replace the valuation worksheet.",
-        "Say exactly: Across all three features, our aim is business context. We explain whether demand, pricing, mix, cost, capacity, or management action is behind the financial result."
+        "Say exactly: Across all three features, our aim is business context. We explain whether demand, pricing, mix, cost, capacity, or management action is behind the financial result.",
+        "Say exactly: These modules are deliberately additive. A peer P/E cannot overwrite the owner-cash-flow worksheet, and general guidance language cannot become a fabricated beat or miss. They improve the investor discussion while preserving one authoritative action."
     ], styles)
     stage(story, "4:10-4:35", "Douglas", "Slide 8", "Prepared case transition", [
         "Say exactly: We will now show the same structure on Lululemon, a company we prepared in advance. This lets us explain the evidence in detail. Then we will return to the unfamiliar ticker to show that the process is general."
@@ -102,12 +106,14 @@ def main():
     stage(story, "4:35-5:45", "Douglas", "Slide 9", "Lululemon operating case", [
         "Say exactly: Lululemon gives us a useful tension. In the saved second-quarter release, revenue declined 4% to $2.4 billion and comparable sales declined 9%. That is clear near-term demand pressure, and the report does not hide it.",
         "Say exactly: At the same time, the annual filing showed a 19.9 percent operating margin and cash conversion of 1.01 times. The desk keeps both facts visible. It does not reduce the business to one positive or negative headline.",
-        "Say exactly: For the client action, the worksheet used the saved LSEG filing-time close of $121.77 and its disclosed low owner-cash-flow value of $264.15 per share. Under that stated method, it returned Buy. This is an evidence-bounded result from a declared steady-state valuation method. It is not a price target and it is not a guarantee of return."
+        "Say exactly: For the client action, the worksheet used the saved LSEG filing-time close of $121.77 and its disclosed low owner-cash-flow value of $264.15 per share. Under that stated method, it returned Buy. This is an evidence-bounded result from a declared steady-state valuation method. It is not a price target and it is not a guarantee of return.",
+        "Say exactly: The important investor lesson is the disagreement. Valuation and peers are supportive, but current demand and guidance are weak. The desk therefore gives the client both the action and the specific operating evidence that must improve for conviction to rise."
     ], styles)
     stage(story, "5:45-6:55", "Alex", "Slide 10", "Lululemon monitors", [
         "Say exactly: The operating context is cautionary. The saved outlook called for third-quarter revenue to decline 10 to 11 percent and full-year revenue to decline 5 to 7 percent. But the formal guidance monitor remains neutral because the saved filings do not let it match a later reported result to a prior midpoint with the same metric, period, and units.",
         "Say exactly: The peer module selected athletic-apparel names. Lululemon traded at 9.18 times trailing earnings, below the median 15.25 times for the two validated peers. That is supportive relative-value context. It is not a replacement for the owner-cash-flow worksheet because fiscal periods and business definitions differ.",
-        "Say exactly: The thesis matrix makes the next review specific. Revenue recovery, a margin at or above 19.9 percent, and cash conversion at or above 1.00 times support the case. Negative comparable growth, a margin decline of more than two points, cash conversion below 1.00 times, or negative free cash flow weaken it."
+        "Say exactly: The thesis matrix makes the next review specific. Revenue recovery, a margin at or above 19.9 percent, and cash conversion at or above 1.00 times support the case. Negative comparable growth, a margin decline of more than two points, cash conversion below 1.00 times, or negative free cash flow weaken it.",
+        "Say exactly: This is why we call the matrix filing-bounded. It does not tell the client which scenario will happen. It says exactly what must be observed in the next filing before we should say the original thesis is improving or deteriorating."
     ], styles)
     stage(story, "6:55-7:35", "Kole", "Slide 11", "Limits", [
         "Say exactly: The Lululemon case demonstrates the evidence chain and the report structure. It does not validate a return forecast, and it does not claim that this valuation range works for every company.",
@@ -116,6 +122,7 @@ def main():
     stage(story, "7:35-9:30", "Kole and Douglas", "Return to browser UI", "Live ticker demonstration", [
         "Say exactly: We will now return to the live ticker. This company was not selected in advance, so the result is the test of whether the desk is general.",
         "Action: Open the final client brief first, then the full report. Point to the filing inventory, verification record, one business driver, the worksheet action, and one evidence limit or next-filing monitor.",
+        "Say exactly after the report opens: The first line names the filings the desk actually read. The verification record shows which numeric claims were checked. The worksheet gives the authoritative action, and the add-on modules explain the evidence that we will monitor next.",
         "If the run is still processing, say exactly: The desk has saved the filing packet and is completing the role and worksheet stages. We will not claim a client action until the worksheet and final report are complete.",
         "If LSEG or the model provider fails, say exactly: The visible failure is a data or provider limit. The desk retains the saved filing evidence and reports the limit instead of manufacturing a recommendation. We will use the permitted retry."
     ], styles)
