@@ -194,7 +194,12 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         "Here is the revised output:",
     }).strip()
     team_text = re.sub(r"\(\s*((?:<!--\s*\[source:.*?\]\s*-->\s*)+)\)", r"\1", team_text)
-    if team_text not in report_text:
+    # The client report may add the worksheet decision within the investment
+    # section.  It must retain every substantive line from the saved,
+    # source-gated team report, but an exact-byte comparison would reject
+    # that safe additive formatting change.
+    retained_lines = [line.strip() for line in team_text.splitlines() if line.strip()]
+    if any(line not in report_text for line in retained_lines):
         return ["refused: final report does not contain the saved source-gated team report"]
     if "## Verification record" not in report_text:
         return ["refused: final report has no verification record summary"]

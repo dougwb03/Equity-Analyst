@@ -234,7 +234,12 @@ def add_current_decision(team_report: str, decision: str) -> str:
     decision_block = "\n\n### Current worksheet decision\n- This is the worksheet's sole authoritative client action.\n" + decision
     if "### Current worksheet decision" not in section:
         section += decision_block
-    return team_report[:match.end()] + section + team_report[end:]
+    # Keep the following report section separate even when the model emitted
+    # an empty recommendation body. This is presentation-only; it does not
+    # alter the saved source-gated report or worksheet decision.
+    suffix = team_report[end:]
+    separator = "\n\n" if suffix and not suffix.startswith("\n\n") else ""
+    return team_report[:match.end()] + section + separator + suffix
 
 def add_on_investment_discussion(run_dir: Path) -> list[str]:
     """State what the two optional add-ons add without changing the rating."""

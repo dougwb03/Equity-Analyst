@@ -131,6 +131,23 @@ class WorksheetHookTests(unittest.TestCase):
                 ["refused: final report does not contain the saved source-gated team report"],
             )
 
+    def test_final_report_allows_an_added_worksheet_decision_without_losing_team_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            sheet.write_text("Revenue: 100\n")
+            (run / "verified_report.md").write_text("Filings read: 8-K (0000000000-00-000000)\n")
+            (run / "investment_report.md").write_text("## Investment Recommendation\nSupport: Amount: 100\n")
+            report = run / "desk_report.md"
+            report.write_text(
+                "Filings read: 8-K (0000000000-00-000000)\n\n"
+                "## Verification record\nChecked.\n\n"
+                "## Investment Recommendation\nSupport: Amount: 100\n\n"
+                "### Current worksheet decision\nRecommendation: Hold.\n\nRevenue: 100\n"
+            )
+            self.assertEqual(
+                checker.verify_final_report(report, sheet, root / "settings.json", root / "market.json"), []
+            )
+
     def test_url_and_cik_identifiers_are_not_numeric_claims(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
