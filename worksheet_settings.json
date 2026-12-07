@@ -2,8 +2,16 @@
   "client_purchase_size": 100000,
   "valuation": {
     "method": "capitalization_rate",
-    "low_rate": 0.05,
-    "mid_rate": 0.04
+    "low_rate": 0.06,
+    "mid_rate": 0.05
+  },
+  "decision_policy": {
+    "buy_min_margin_of_safety": 0.15,
+    "sell_min_overvaluation": 0.20,
+    "buy_min_financial_strength_signals": 3,
+    "sell_requires_financial_weakness": true,
+    "cash_conversion_floor": 0.90,
+    "debt_to_free_cash_flow_warning": 4.00
   },
   "conviction": {
     "high_if_all_of": [

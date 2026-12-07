@@ -93,9 +93,16 @@ def filing_share_values(run_dir: Path) -> set[float]:
 def supported_values(run_dir: Path, settings: dict, market: dict) -> set[float]:
     facts = json.loads((run_dir / "facts.json").read_text())
     values = facts_values(facts)
-    for item in (settings.get("client_purchase_size"), settings.get("valuation", {}).get("low_rate"), settings.get("valuation", {}).get("mid_rate")):
+    decision = settings.get("decision_policy", {})
+    for item in (settings.get("client_purchase_size"), settings.get("valuation", {}).get("low_rate"), settings.get("valuation", {}).get("mid_rate"),
+                 decision.get("buy_min_margin_of_safety"), decision.get("sell_min_overvaluation"),
+                 decision.get("cash_conversion_floor"), decision.get("debt_to_free_cash_flow_warning")):
         if isinstance(item, (int, float)):
             values.add(float(item))
+    # A policy rate can appear in prose as either 0.15 or 15%.
+    for item in (decision.get("buy_min_margin_of_safety"), decision.get("sell_min_overvaluation")):
+        if isinstance(item, (int, float)):
+            values.add(float(item) * 100)
     closes, median = market_values(market)
     values |= closes
     if median is not None:
@@ -149,6 +156,28 @@ def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]
             left, add, subtract, result = (numeric(part) for part in arithmetic.groups())
             if left + add - subtract != result:
                 failures.append(f"refused: line {line_number}, owner cash flow does not recompute")
+            else:
+                values.add(result)
+                values.add(result / 1_000_000)
+                values.add(result / 1_000_000_000)
+                valuation = settings.get("valuation", {})
+                for rate in (valuation.get("low_rate"), valuation.get("mid_rate")):
+                    if isinstance(rate, (int, float)):
+                        for share_count in shares:
+                            if valuation.get("method") == "capitalization_rate":
+                                per_share_value = result / float(rate) / share_count
+                            else:
+                                per_share_value = result * float(rate) / share_count
+                            values.add(per_share_value)
+                            values |= {per_share_value - close for close in closes}
+            continue
+        # Cash-flow-proxy arithmetic is another printed, filing-derived
+        # calculation. Its result can be the conservative valuation anchor.
+        cash_proxy = re.search(r"(-?[0-9,]+) - ([0-9,]+) = (-?[0-9,]+)", line)
+        if cash_proxy:
+            left, subtract, result = (numeric(part) for part in cash_proxy.groups())
+            if left - subtract != result:
+                failures.append(f"refused: line {line_number}, cash-flow proxy does not recompute")
             else:
                 values.add(result)
                 values.add(result / 1_000_000)

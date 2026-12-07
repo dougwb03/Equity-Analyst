@@ -17,7 +17,8 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
     worksheet = next(iter(sorted(run_dir.glob("worksheet_*.md"), reverse=True)), None)
     owner_cash_flow = None
     if worksheet:
-        match = re.search(r"=\s*(-?[0-9,]+)\.", worksheet.read_text(encoding="utf-8", errors="replace"))
+        worksheet_text = worksheet.read_text(encoding="utf-8", errors="replace")
+        match = re.search(r"Valuation cash-flow anchor:\s*(-?[0-9,]+)", worksheet_text)
         if match:
             owner_cash_flow = float(match.group(1).replace(",", ""))
     growth = derived.get("revenue_growth")
@@ -25,7 +26,7 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
         return "not suitable for a positive capitalization value because saved owner cash flow is not positive; the worksheet correctly leaves that value not computed"
     if isinstance(growth, (int, float)) and growth > 0.15:
         return "a steady-state anchor only because reported revenue growth is above 15%; the desk does not substitute an unsourced forecast DCF"
-    return "a reasonable steady-state anchor because saved owner cash flow is positive and the desk applies stated capitalization rates; it is not a full forecast DCF"
+    return "a reasonable steady-state anchor because the lower positive filing-derived cash-flow anchor is positive and the desk applies stated capitalization rates; it is not a full forecast DCF"
 
 
 def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) -> str:
@@ -70,9 +71,19 @@ def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) 
     return "**Decision context: valuation action with add-on cross-check.** " + signal + ". The worksheet remains the only source of the Buy or Sell action."
 
 
+def analyst_context_line(context: dict) -> str:
+    """State external-consensus agreement without making it a decision input."""
+    if context.get("status") != "available":
+        return "**Analyst-consensus context:** not established; " + str(context.get("limitation", "external provider snapshot unavailable"))
+    return ("**Analyst-consensus context:** " + str(context.get("alignment", "not established")) + "; provider category "
+            + str(context.get("recommendation", "not established")) + ". "
+            + str(context.get("reasonableness_check", "The snapshot is context only.")))
+
+
 def render(run_dir: Path) -> str:
     peer = read(run_dir / "peer_relative_valuation.json")
     guidance = read(run_dir / "guidance_monitor.json")
+    analyst_context = read(run_dir / "analyst_consensus.json")
     relative = read(run_dir / "relative_value.json").get("result", {})
     thesis = read(run_dir / "bull_bear_thesis.json")
     action = re.sub(r"\*", "", str(thesis.get("worksheet_recommendation", "not known"))).strip()
@@ -84,6 +95,7 @@ def render(run_dir: Path) -> str:
         "- **Peer review:** " + str(peer.get("classification", "not established")) + "; " + str(peer.get("reason", "no filing-backed peer conclusion was available")) + ".",
         "- **Relative-value test:** " + str(relative_result) + ". Yahoo-discovered peers remain coverage only unless SEC and LSEG validation succeeds.",
         "- **Guidance monitor:** management guidance was " + str(guidance.get("guidance_action", "not established")) + "; " + str(guidance.get("guidance_signal", "no disclosure signal was established")) + ".",
+        "- " + analyst_context_line(analyst_context),
         "- **Thesis matrix:** Bull and Bear conditions are next-filing monitors, not probabilities. The Base case retains the saved worksheet action: " + action,
         "- " + conviction_context(action, peer, relative, guidance),
         "- **Investor takeaway:** use agreement among valuation, peer context, guidance, and the next-filing monitors to test conviction. A missing or neutral add-on is an evidence limit, not a positive or negative signal.",

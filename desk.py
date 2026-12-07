@@ -15,6 +15,7 @@ RELATIVE_VALUE = ROOT / "Relative Value Test" / "relative_value.py"
 GUIDANCE = ROOT / "scripts" / "guidance_monitor.py"
 BULL_BEAR = ROOT / "Thesis Matrix" / "thesis_matrix.py"
 SYNTHESIS = ROOT / "scripts" / "investment_synthesis.py"
+ANALYST_CONTEXT = ROOT / "scripts" / "analyst_consensus.py"
 PUBLIC_DISCLOSURE = [
     "This is a learning exercise, not financial advice.",
     "",
@@ -210,7 +211,7 @@ def verifier_evidence(verified_text: str) -> str:
     # These are sections inside the final report's Verification record.
     rendered = "\n".join(lines).strip()
     rendered = re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
-    if re.search(r"(?m)^### Verifier Semantic Check\s*\n\s*(?:#{1,6}\s*)?(?:System:|User:)", rendered):
+    if "### Verifier Semantic Check" in rendered:
         rendered = re.sub(
             r"(?s)(### Verifier Semantic Check\s*\n).*",
             r"\1\n**Deterministic semantic conclusion:** the verification table is the authoritative check for saved numeric support. A human reader must still assess qualitative business interpretation and accounting comparability.",
@@ -301,6 +302,7 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     thesis = read_packet(run_dir / "bull_bear_thesis.json")
     guidance = read_packet(run_dir / "guidance_monitor.json")
     relative_packet = read_packet(run_dir / "relative_value.json")
+    analyst_context = read_packet(run_dir / "analyst_consensus.json")
     relative = relative_packet.get("result", {}) if isinstance(relative_packet.get("result"), dict) else {}
     derived = thesis.get("derived", {}) if isinstance(thesis.get("derived"), dict) else {}
     metrics = thesis.get("metrics", {}) if isinstance(thesis.get("metrics"), dict) else {}
@@ -317,6 +319,9 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     guidance_action = str(guidance.get("guidance_action", "not established")).capitalize()
     guidance_signal = str(guidance.get("guidance_signal", "No filing-based guidance signal was established."))
     guidance_state = "Explicit result-versus-guidance comparison established" if guidance.get("result_vs_guidance") else "No comparable result-versus-guidance calculation established"
+    analyst_alignment = str(analyst_context.get("alignment", "not established")).capitalize()
+    analyst_recommendation = str(analyst_context.get("recommendation") or "Not established")
+    analyst_reason = str(analyst_context.get("reasonableness_check") or analyst_context.get("limitation") or "No external analyst context was available.")
     created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
 
     def text(value: object) -> str:
@@ -353,6 +358,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 <div class="signal"><span class="label">Relative value</span><strong>{text(relative_summary)}</strong><br><span class="note">A relative P/E comparison is context only. It does not replace the filing-sourced worksheet action.</span></div>
 <div class="signal"><span class="label">Guidance monitor</span><strong>{text(guidance_action)}</strong> — {text(guidance_signal)}<br><span class="note">{text(guidance_state)}. The desk does not treat a general outlook statement as a quantified beat or miss.</span></div>
 <div class="signal"><span class="label">Bull / Base / Bear matrix</span><strong>Next-filing monitor set</strong><br><span class="note">Bull: preserve or improve revenue growth and operating margin. Bear: growth below 0%, margin decline greater than 2.0 percentage points, cash conversion below 1.00x, or negative free-cash-flow proxy when the comparable inputs are available.</span></div>
+<div class="signal"><span class="label">Analyst consensus</span><strong>{text(analyst_alignment)}: {text(analyst_recommendation)}</strong><br><span class="note">{text(analyst_reason)} The external snapshot does not change the worksheet action.</span></div>
 </section>
 <section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article></div><p class="note">The deterministic verification table is the source of truth for numeric support. A human reader must still assess business interpretation and accounting comparability.</p></section>
 <footer>This is a learning exercise, not financial advice.<br><br>AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.<br><br>Any remaining errors are our own.</footer>
@@ -391,10 +397,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     )
     synthesis_path = run_dir / "investment_synthesis.md"
     synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
+    analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
-          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", "## Pipeline timing"]
+          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(), "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
@@ -423,12 +430,14 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     add_on_placeholder(run_dir,"relative_value.md","Relative value analysis",required_section=True)
     add_on_placeholder(run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
     add_on_placeholder(run_dir,"investment_synthesis.md","Cross-feature investment synthesis",required_section=True)
+    add_on_placeholder(run_dir,"analyst_consensus.md","External analyst-consensus context",required_section=True)
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
     _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
     _,timings["bull/base/bear thesis matrix"]=execute_add_on([sys.executable,str(BULL_BEAR),"--run-dir",str(run_dir)],"bull/base/bear thesis matrix",run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
+    _,timings["analyst-consensus context"]=execute_add_on([sys.executable,str(ANALYST_CONTEXT),"--run-dir",str(run_dir)],"analyst-consensus context",run_dir,"analyst_consensus.md","External analyst-consensus context",required_section=True)
     _,timings["cross-feature synthesis"]=execute_add_on([sys.executable,str(SYNTHESIS),"--run-dir",str(run_dir)],"cross-feature synthesis",run_dir,"investment_synthesis.md","Cross-feature investment synthesis",required_section=True)
     report=final_report(run_dir,ticker,timings)
     _,timings["final report hook"]=execute([sys.executable,str(HOOK),"--worksheet",str(sheet),"--final-report",str(report),"--settings",str(ROOT/"worksheet_settings.json"),"--market-data",str(market)],"final report hook")

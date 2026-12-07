@@ -10,6 +10,14 @@ The user writes `worksheet_settings.json`. The script supports these two value m
     "low_rate": 0,
     "mid_rate": 0
   },
+  "decision_policy": {
+    "buy_min_margin_of_safety": 0,
+    "sell_min_overvaluation": 0,
+    "buy_min_financial_strength_signals": 0,
+    "sell_requires_financial_weakness": true,
+    "cash_conversion_floor": 0,
+    "debt_to_free_cash_flow_warning": 0
+  },
   "conviction": {
     "high_if_all_of": ["owner_cash_flow", "low_value_per_share", "price", "liquidity"]
   }
@@ -17,6 +25,16 @@ The user writes `worksheet_settings.json`. The script supports these two value m
 ```
 
 `method` is either `owner_cash_flow_multiple`, which computes equity value as owner cash flow times the stated rate, or `capitalization_rate`, which computes equity value as owner cash flow divided by the stated rate. The script divides equity value by a filing-sourced share count. It leaves the value blank if owner cash flow or share count is unavailable.
+
+The worksheet uses the lower of two filing-derived cash-flow anchors when both
+exist: earnings-based owner cash flow (net income plus depreciation less capital
+spending) and cash-flow-based owner cash flow (cash from operations less capital
+spending). The fixed `decision_policy` keeps a price difference from becoming a
+Sell by itself. A Buy requires the stated margin of safety and enough positive
+financial-strength signals. A Sell requires the stated overvaluation gap and at
+least one filing-derived weakness. External analyst consensus may appear as a
+labeled context check, but it does not enter this calculation or select the
+action.
 
 `worksheet_persona.md` is the persona the user wrote. It is used only for one judgment call after code has established the filing facts, calculations, and price comparison.
 

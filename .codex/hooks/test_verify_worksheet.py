@@ -45,6 +45,25 @@ class WorksheetHookTests(unittest.TestCase):
             )
             self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
 
+    def test_cash_flow_proxy_can_support_conservative_capitalization_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            (root / "settings.json").write_text(json.dumps({
+                "client_purchase_size": 1000,
+                "valuation": {"method": "capitalization_rate", "low_rate": 0.10, "mid_rate": 0.08},
+                "decision_policy": {"buy_min_margin_of_safety": 0.15, "sell_min_overvaluation": 0.20,
+                                    "cash_conversion_floor": 0.90, "debt_to_free_cash_flow_warning": 4.00},
+            }))
+            (run / "10-Q.txt").write_text("As of 2026-01-01, there were 50 shares of the registrant common stock outstanding.")
+            sheet.write_text(
+                "Cash-flow proxy formula: cash from operations - capital spending.\n"
+                "100 - 40 = 60.\n"
+                "Low value per share: 12.0000; mid value per share: 15.0000.\n"
+                "Price: 10 on 2026-01-02; source: TRDPRC_1; low-value difference: 2.0000.\n"
+                "Decision standard requires 15% margin and 0.90x cash conversion.\n"
+            )
+            self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
+
     def test_issued_and_outstanding_common_share_count_supports_value_calculation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"

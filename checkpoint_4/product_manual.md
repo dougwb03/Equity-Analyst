@@ -42,7 +42,8 @@ recompute team results. The hook is the **guard**. It refuses a number that
 lacks saved filing, fact, calculation, settings, or market-data support.
 
 The peer-relative valuation, earnings-versus-filed-projection monitor,
-relative-value comparison, and Bull / Base / Bear thesis matrix are
+relative-value comparison, Bull / Base / Bear thesis matrix, and external
+analyst-consensus context are
 post-report additions. They cannot change the core report, worksheet
 arithmetic, verifier marks, or final client view. If evidence is unavailable,
 they say `not established` or `not computed`.
@@ -59,12 +60,14 @@ before the Verifier marks the remaining numerical claims.
 | Recent material SEC event | Checks for one later, non-earnings 8-K with a material event item and saves it when present. The research role may use it for a cited current governance, legal, financing, acquisition, or execution risk. | `recent_material_event_8-K.txt`; Step 2 and Step 3 node JSON. |
 | Deterministic facts | Selects SEC facts and executes stated arithmetic. | `facts.json`; calculation records. |
 | LSEG reader | Saves daily close and volume; selects the close before EDGAR Accepted time. | `market_data.json`. |
-| Worksheet | Calculates owner cash flow and the declared low/mid range. | Dated `worksheet_*.md`. |
+| Worksheet | Calculates two filing-derived cash-flow anchors, uses the lower positive anchor, and applies the declared low/mid range. | Dated `worksheet_*.md`. |
+| Recommendation policy | Buy requires declared margin of safety plus annual financial strength. Sell requires declared overvaluation plus a filing-derived financial weakness. | `worksheet_settings.json`; dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
 | Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
 | Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
+| Analyst-consensus context | Saves a labeled public-provider snapshot for a reader's reasonableness check. It does not enter the valuation calculation or alter the final action. | `analyst_consensus.md` and JSON. |
 | Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
 
 ## Run the desk
@@ -98,18 +101,23 @@ number manually.
 
 ## Client method and limits
 
-The worksheet calculates owner cash flow as after-tax earnings plus depreciation
-less capital spending. It applies the low and mid inputs in
-`worksheet_settings.json`, prints its arithmetic, and compares the low value
-with the filing-time regular-way close. A missing required input stays `not
-known` or `not computed`; the desk does not estimate it.
+The worksheet calculates earnings-based owner cash flow as after-tax earnings
+plus depreciation less capital spending and a cash-flow proxy as cash from
+operations less capital spending. When both are positive, it uses the lower
+amount as its conservative capitalization anchor. It applies the fixed low and
+mid inputs in `worksheet_settings.json`, prints its arithmetic, and compares
+the low value with the filing-time regular-way close. A missing required input
+stays `not known` or `not computed`; the desk does not estimate it.
 
-The worksheet gives Buy or Sell only when both the filing-time LSEG close and
-the filing-sourced owner-cash-flow value per share are available. Otherwise it
-gives an explicit Hold and names the missing input. The cross-feature synthesis
-can describe supportive, cautionary, mixed, or neutral context from the peer,
-guidance, and scenario modules, but it cannot supply a missing valuation input
-or replace the worksheet action.
+The worksheet gives Buy only when its declared margin of safety and financial-
+strength requirements are both met. It gives Sell only when its declared
+overvaluation gap and a filing-derived weakness are both present. A price gap
+alone cannot create Sell. Otherwise it gives Hold and names the condition that
+is missing. The external analyst-consensus snapshot is a labeled reader check,
+not a decision input. The cross-feature synthesis can describe supportive,
+cautionary, mixed, or neutral context from the peer, guidance, scenario, and
+consensus modules, but it cannot supply a missing valuation input or replace
+the worksheet action.
 
 The separate spinoff seeker uses filing-backed distribution facts, first
 regular-way prices, and a declared factor file. The team’s factor check is
@@ -192,6 +200,7 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
+| Sell calibration and financial strength | A single cash-flow capitalization anchor could label a financially strong issuer Sell solely because its price exceeded the low value. | The worksheet now uses the lower positive filing-derived cash-flow anchor. Buy requires margin of safety plus financial strength; Sell requires material overvaluation plus a filing-derived weakness. The public analyst snapshot is labeled context only and cannot override the action. Earlier saved runs remain historical records under their saved settings. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 | Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
 
@@ -199,6 +208,7 @@ The pipeline join made the run reproducible and combined the verified report, wo
 
 - A filing-backed screen does not prove a spinoff is undervalued.
 - A value range depends on the declared method and stated inputs.
+- The public analyst-consensus snapshot can differ in date, methodology, and coverage from the filing-time decision; it is context, not a valuation input.
 - No guidance disclosure is not proof that management gave no guidance.
 - No peer comparison is not proof that the company has no competitors.
 - A Bull, Base, or Bear monitor is not a probability, forecast, or second client recommendation.

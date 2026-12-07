@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import re
 import statistics
@@ -470,13 +471,89 @@ def conviction(config: dict[str, Any], available: dict[str, bool]) -> str:
     return "high" if all(available.get(key, False) for key in required) else "low"
 
 
-def recommendation(price: float | None, low_value: float | None) -> tuple[str, str]:
-    """Return one reproducible client action from the worksheet's stated low case.
+DEFAULT_DECISION_POLICY = {
+    "buy_min_margin_of_safety": 0.15,
+    "sell_min_overvaluation": 0.20,
+    "buy_min_financial_strength_signals": 3,
+    "sell_requires_financial_weakness": True,
+    "cash_conversion_floor": 0.90,
+    "debt_to_free_cash_flow_warning": 4.00,
+}
 
-    This is deliberately not a model decision: the price and low value are
-    already printed, and missing evidence must lead to Hold rather than an
-    estimate.  The recommendation does not predict a return.
+
+def finite_number(value: Any) -> float | None:
+    """Return a finite number or leave an unsupported input unknown."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def conservative_cash_flow(earnings_owner_cash_flow: float | None,
+                           cash_flow_proxy: float | None) -> tuple[float | None, str]:
+    """Use the lower positive filing-derived cash-flow anchor when possible."""
+    earnings = finite_number(earnings_owner_cash_flow)
+    cash_based = finite_number(cash_flow_proxy)
+    usable = [("earnings-based owner cash flow", earnings),
+              ("cash-flow-based owner cash flow", cash_based)]
+    positive = [(name, value) for name, value in usable if value is not None and value > 0]
+    if not positive:
+        return None, "neither filing-derived cash-flow anchor is positive"
+    if len(positive) == 2:
+        name, selected = min(positive, key=lambda item: item[1])
+        return selected, f"lower of earnings-based and cash-flow-based owner cash flow ({name})"
+    name, selected = positive[0]
+    return selected, f"only positive available filing-derived cash-flow anchor ({name})"
+
+
+def financial_strength(operating_income: float | None, net_income: float | None,
+                       cash_flow_proxy: float | None, cash_from_operations: float | None,
+                       debt: float | None, policy: dict[str, Any]) -> dict[str, Any]:
+    """Score only observable annual strength and weakness conditions.
+
+    Unknown inputs are omitted. They never become a positive or negative
+    signal. This keeps the action reproducible across issuers with different
+    filing tags.
     """
+    confirmed: list[str] = []
+    weaknesses: list[str] = []
+    op_income, earnings = finite_number(operating_income), finite_number(net_income)
+    fcf, cfo = finite_number(cash_flow_proxy), finite_number(cash_from_operations)
+    total_debt = finite_number(debt)
+    cash_floor = float(policy["cash_conversion_floor"])
+    leverage_warning = float(policy["debt_to_free_cash_flow_warning"])
+    if op_income is not None:
+        (confirmed if op_income > 0 else weaknesses).append("positive operating income" if op_income > 0 else "operating loss")
+    if earnings is not None:
+        (confirmed if earnings > 0 else weaknesses).append("positive net income" if earnings > 0 else "net loss")
+    if fcf is not None:
+        (confirmed if fcf > 0 else weaknesses).append("positive cash-flow proxy" if fcf > 0 else "negative cash-flow proxy")
+    conversion = None if cfo is None or earnings in (None, 0) else cfo / abs(earnings)
+    if conversion is not None:
+        (confirmed if conversion >= cash_floor else weaknesses).append(
+            f"cash conversion at or above {cash_floor:.2f}x" if conversion >= cash_floor else f"cash conversion below {cash_floor:.2f}x"
+        )
+    debt_to_fcf = None if total_debt is None or fcf in (None, 0) else total_debt / fcf
+    if debt_to_fcf is not None:
+        (confirmed if debt_to_fcf <= leverage_warning else weaknesses).append(
+            f"debt to cash-flow proxy at or below {leverage_warning:.2f}x" if debt_to_fcf <= leverage_warning else f"debt to cash-flow proxy above {leverage_warning:.2f}x"
+        )
+    return {"confirmed": confirmed, "weaknesses": weaknesses, "cash_conversion": conversion,
+            "debt_to_cash_flow_proxy": debt_to_fcf}
+
+
+def recommendation(price: float | None, low_value: float | None,
+                   strength: dict[str, Any] | None = None,
+                   config: dict[str, Any] | None = None) -> tuple[str, str]:
+    """Return one evidence-bounded action from value and financial strength.
+
+    Price alone cannot create a Sell. The desk requires both a material gap to
+    the conservative value anchor and a filing-derived weakness. Analyst
+    consensus remains a separately labeled context check and never overrides
+    this deterministic rule.
+    """
+    policy = {**DEFAULT_DECISION_POLICY, **((config or {}).get("decision_policy") or {})}
+    strength = strength or {"confirmed": [], "weaknesses": []}
     if price is None or low_value is None:
         missing: list[str] = []
         if price is None:
@@ -490,9 +567,24 @@ def recommendation(price: float | None, low_value: float | None) -> tuple[str, s
             + required
             + ". A Buy or Sell would require the missing input rather than an assumption. Reassess when the required input is saved; this is a valuation-data limit, not a negative operating judgment.",
         )
-    if low_value > price:
-        return ("Buy", "The filing-time regular-way price is below the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.")
-    return ("Sell", "The filing-time regular-way price is above the worksheet's stated low owner-cash-flow value; the decision uses the printed price and valuation inputs only.")
+    upside = (low_value - price) / price
+    downside = (price - low_value) / price
+    confirmed = len(strength.get("confirmed", []))
+    weaknesses = strength.get("weaknesses", [])
+    if upside >= float(policy["buy_min_margin_of_safety"]) and confirmed >= int(policy["buy_min_financial_strength_signals"]):
+        return ("Buy", "The filing-time regular-way price is at least "
+                f"{float(policy['buy_min_margin_of_safety']):.0%} below the conservative filing-derived value anchor, and "
+                "the required financial-strength signals are established. External analyst context is reported separately and does not override this rule.")
+    if (downside >= float(policy["sell_min_overvaluation"]) and weaknesses
+            and bool(policy["sell_requires_financial_weakness"])):
+        return ("Sell", "The filing-time regular-way price is at least "
+                f"{float(policy['sell_min_overvaluation']):.0%} above the conservative filing-derived value anchor and the saved annual facts show "
+                + "; ".join(weaknesses) + ".")
+    if downside >= float(policy["sell_min_overvaluation"]) and not weaknesses:
+        return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the saved annual facts do not establish a required financial weakness for Sell. The desk preserves a neutral action until valuation and fundamentals point in the same direction.")
+    if upside >= float(policy["buy_min_margin_of_safety"]):
+        return ("Hold", "The conservative value anchor is above the filing-time regular-way price, but the saved annual facts do not establish enough financial-strength signals for Buy.")
+    return ("Hold", "The filing-time regular-way price is within the policy margin around the conservative value anchor, so the saved evidence does not establish the asymmetry required for Buy or Sell.")
 
 
 def call_judgment(persona_path: Path, packet: dict[str, Any], env: dict[str, str], model_name: str) -> str:
@@ -539,9 +631,19 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     depreciation, depreciation_source = concept_fact(facts, texts, ("depreciation", "depreciation_and_amortization"))
     if depreciation is None:
         depreciation, depreciation_source = text_fact(texts, ("depreciation and amortization", "depreciation, amortization, and other"))
+    cash_from_operations, cash_source = concept_fact(facts, texts, ("cash_from_operations", "cash_flow_operations"))
     capex, capex_source = concept_fact(facts, texts, ("capex", "capital_expenditures"))
+    long_term_debt, _ = concept_fact(facts, texts, ("long_term_debt",))
+    current_debt, _ = concept_fact(facts, texts, ("current_debt",))
+    total_debt = sum(value for value in (long_term_debt, current_debt) if value is not None)
+    debt_known = any(value is not None for value in (long_term_debt, current_debt))
     shares, shares_source = extract_shares(texts)
     owner_cash_flow = None if None in (net_income, depreciation, capex) else float(net_income) + float(depreciation) - float(capex)
+    cash_flow_proxy = None if None in (cash_from_operations, capex) else float(cash_from_operations) - float(capex)
+    valuation_cash_flow, valuation_cash_flow_reason = conservative_cash_flow(owner_cash_flow, cash_flow_proxy)
+    policy = {**DEFAULT_DECISION_POLICY, **(settings.get("decision_policy") or {})}
+    strength = financial_strength(operating_income, net_income, cash_flow_proxy, cash_from_operations,
+                                  total_debt if debt_known else None, policy)
     if owner_cash_flow is None:
         unknown.append("owner cash flow inputs")
     purchase_count, purchase_source = form4_purchases(texts)
@@ -552,14 +654,16 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         unknown.append("close")
     if liquidity is None:
         unknown.append("median daily dollar volume")
-    value = valuation(owner_cash_flow, shares, settings)
+    value = valuation(valuation_cash_flow, shares, settings)
     if value["low"] is None:
         unknown.append("low and mid value")
     filing_basis = "reported after the spinoff" if row else "reported (spinoff parts not applicable)"
     packet = {"filing_facts": {"spinoff": spin_lines, "revenue": revenue, "operating_income": operating_income,
               "after_tax_earnings": net_income, "depreciation": depreciation,
-              "capital_spending": capex, "owner_cash_flow": owner_cash_flow, "value": value,
-              "price": price}, "instruction": "Write judgment only; no numeric calculation or new number."}
+              "capital_spending": capex, "owner_cash_flow": owner_cash_flow,
+              "cash_flow_proxy": cash_flow_proxy, "valuation_cash_flow": valuation_cash_flow,
+              "financial_strength": strength, "value": value, "price": price},
+              "instruction": "Write judgment only; no numeric calculation or new number."}
     raw_judgment = test_judgment if test_judgment is not None else call_judgment(persona, packet, env, model_name)
     judgment = evidence_bounded_judgment(raw_judgment)
     distribution_lines, parent_lines = spin_lines[:4], spin_lines[4:]
@@ -569,6 +673,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         filing_line("Operating income", operating_income, operating_income_source, filing_basis),
         filing_line("After-tax earnings", net_income, net_source, filing_basis),
         filing_line("Depreciation", depreciation, depreciation_source, filing_basis),
+        filing_line("Cash from operations", cash_from_operations, cash_source, filing_basis),
         filing_line("Capital spending", capex, capex_source, filing_basis),
         filing_line("Filing-sourced shares outstanding", shares, shares_source, filing_basis),
     ]
@@ -592,14 +697,21 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         lines.append("- not computed: after-tax earnings, depreciation, or capital spending is not known.")
     else:
         lines.append(f"- {amount_string(net_income)} + {amount_string(depreciation)} - {amount_string(capex)} = {amount_string(owner_cash_flow)}.")
+    lines.append("- Cash-flow proxy formula: cash from operations - capital spending.")
+    if cash_flow_proxy is None:
+        lines.append("- not computed: cash from operations or capital spending is not known.")
+    else:
+        lines.append(f"- {amount_string(cash_from_operations)} - {amount_string(capex)} = {amount_string(cash_flow_proxy)}.")
     lines += ["", "## Price, value, and liquidity",
-              f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}."]
+              f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
+              "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
+              "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and at least one filing-derived financial weakness. External analyst consensus is context only."]
     if value["low"] is None:
         lines.append(f"- not computed: {value['reason']}.")
     else:
-        formula = ("owner cash flow ÷ low or mid capitalization rate ÷ filing-sourced shares outstanding"
+        formula = ("conservative filing-derived cash-flow anchor ÷ low or mid capitalization rate ÷ filing-sourced shares outstanding"
                    if value["method"] == "capitalization_rate"
-                   else "owner cash flow × low or mid input ÷ filing-sourced shares outstanding")
+                   else "conservative filing-derived cash-flow anchor × low or mid input ÷ filing-sourced shares outstanding")
         lines += [f"- Low value per share: {value['low']:.4f}; mid value per share: {value['mid']:.4f}.",
                   f"- Recomputable arithmetic: {formula} ({value['shares']})."]
     if price is None:
@@ -623,11 +735,12 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     else:
         direction = "more" if value["low"] > price["value"] else "less"
         lines.append(f"- View: {direction} than the price. Deciding number: low value per share {value['low']:.4f} versus price {price['value']} on {price['date']}.")
-    available = {"owner_cash_flow": owner_cash_flow is not None, "low_value_per_share": value["low"] is not None,
+    available = {"owner_cash_flow": valuation_cash_flow is not None, "low_value_per_share": value["low"] is not None,
                  "price": price is not None, "liquidity": liquidity is not None}
     lines.append(f"- Conviction: {conviction(settings, available)}; rule: all of {', '.join(settings['conviction']['high_if_all_of'])} are available.")
+    lines.append(f"- Financial-strength review: Confirmed: {'; '.join(strength['confirmed']) or 'none established'}. Weaknesses: {'; '.join(strength['weaknesses']) or 'none established'}.")
     limits = sorted(set(unknown)) or ["No missing input was identified by the worksheet rules."]
-    action, action_reason = recommendation(None if price is None else price["value"], value["low"])
+    action, action_reason = recommendation(None if price is None else price["value"], value["low"], strength, settings)
     lines += ["", "## Recommendation",
               f"- **Recommendation: {action}.** {action_reason}",
               "- Key risks and monitors: use the cited operating, cash-flow, leverage, and guidance evidence in the team report. The next filing can change this conclusion only if it establishes a different supported valuation input or operating evidence.",

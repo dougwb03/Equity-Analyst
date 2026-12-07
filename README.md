@@ -210,13 +210,25 @@ after the agent team has saved its normal report. They add sections to the
 final desk report and do not change the agent-team model prompts, output
 limits, worksheet judgment, verification, or final recommendation.
 
-The worksheet gives Buy or Sell only when the saved packet establishes both
-the filing-time LSEG regular-way close and the filing-sourced owner-cash-flow
-value per share. Otherwise it gives an explicit Hold and names the exact
-missing input. The cross-feature synthesis can describe supportive,
-cautionary, mixed, or neutral context from the add-ons, but it cannot turn a
-peer multiple or a guidance sentence into a missing valuation input or a
-second client action.
+The worksheet uses a fixed two-anchor cash-flow method. It calculates
+earnings-based owner cash flow and cash-flow-based owner cash flow, then uses
+the lower positive filing-derived amount as its conservative capitalization
+anchor. It gives Buy only when the price is at least the configured margin
+below that anchor and the saved annual facts establish enough financial-
+strength signals. It gives Sell only when the price is at least the configured
+margin above the anchor **and** the saved annual facts establish a financial
+weakness. A price gap alone cannot produce Sell. Otherwise it gives Hold and
+states the exact reason.
+
+The external analyst-consensus module saves a clearly labeled Yahoo Finance
+provider snapshot when available. It is a reader-facing reasonableness check,
+not SEC/LSEG filing evidence. It does not enter valuation, the financial-
+strength gate, or the final client action. If the desk differs from the
+provider category, the report explains that the desk action follows its saved
+filing facts and fixed assumptions. The cross-feature synthesis can describe
+supportive, cautionary, mixed, or neutral context from the add-ons, but it
+cannot turn a peer multiple, consensus snapshot, or guidance sentence into a
+missing valuation input or a second client action.
 
 ## What a completed run contains
 

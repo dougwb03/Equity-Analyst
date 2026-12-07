@@ -14,6 +14,14 @@ SPEC.loader.exec_module(worksheet)
 SETTINGS = {
     "client_purchase_size": 1000,
     "valuation": {"method": "owner_cash_flow_multiple", "low_rate": 4, "mid_rate": 6},
+    "decision_policy": {
+        "buy_min_margin_of_safety": 0.15,
+        "sell_min_overvaluation": 0.20,
+        "buy_min_financial_strength_signals": 3,
+        "sell_requires_financial_weakness": True,
+        "cash_conversion_floor": 0.90,
+        "debt_to_free_cash_flow_warning": 4.00,
+    },
     "conviction": {"high_if_all_of": ["owner_cash_flow", "low_value_per_share", "price", "liquidity"]},
 }
 
@@ -24,7 +32,9 @@ class WorksheetTests(unittest.TestCase):
         run.mkdir()
         (run / "run_manifest.json").write_text(json.dumps({"ticker": "TEST", "company": "Sample issuer", "cik": "0000000001"}))
         concepts = {
+            "operating_income": {"label": "Operating income", "current": {"val": 100, "accn": "0000000000-00-000001"}},
             "net_income": {"label": "Net income", "current": {"val": 100, "accn": "0000000000-00-000001"}},
+            "cash_from_operations": {"label": "Cash from operations", "current": {"val": 120, "accn": "0000000000-00-000001"}},
             "depreciation": {"label": "Depreciation", "current": {"val": 20, "accn": "0000000000-00-000001"}},
             "capex": {"label": "Capital spending", "current": {"val": 30, "accn": "0000000000-00-000001"}},
         }
@@ -72,14 +82,25 @@ class WorksheetTests(unittest.TestCase):
             self.assertIn("**Recommendation: Hold.**", text)
             self.assertIn("Conviction: low", text)
 
-    def test_recommendation_follows_only_the_supported_low_value_and_price(self):
-        self.assertEqual(worksheet.recommendation(0.25, 0.36)[0], "Buy")
-        self.assertEqual(worksheet.recommendation(0.36, 0.25)[0], "Sell")
-        action, rationale = worksheet.recommendation(None, 0.36)
+    def test_recommendation_requires_strength_for_buy_and_weakness_for_sell(self):
+        strong = {"confirmed": ["positive operating income", "positive net income", "positive cash-flow proxy"], "weaknesses": []}
+        weak = {"confirmed": [], "weaknesses": ["operating loss"]}
+        self.assertEqual(worksheet.recommendation(0.25, 0.36, strong, SETTINGS)[0], "Buy")
+        self.assertEqual(worksheet.recommendation(0.36, 0.25, strong, SETTINGS)[0], "Hold")
+        self.assertEqual(worksheet.recommendation(0.36, 0.25, weak, SETTINGS)[0], "Sell")
+        action, rationale = worksheet.recommendation(None, 0.36, strong, SETTINGS)
         self.assertEqual(action, "Hold")
         self.assertIn("explicit Hold decision", rationale)
         self.assertIn("filing-time regular-way price", rationale)
         self.assertNotIn("owner-cash-flow value", rationale)
+
+    def test_conservative_cash_flow_selects_lower_positive_anchor(self):
+        value, reason = worksheet.conservative_cash_flow(150, 90)
+        self.assertEqual(value, 90)
+        self.assertIn("lower", reason)
+        value, reason = worksheet.conservative_cash_flow(-10, 90)
+        self.assertEqual(value, 90)
+        self.assertIn("only positive", reason)
 
     def test_extracts_standard_cover_page_shares_stated_in_millions(self):
         shares, source = worksheet.extract_shares({

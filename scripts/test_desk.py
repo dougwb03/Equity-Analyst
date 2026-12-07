@@ -104,6 +104,7 @@ class DeskTests(unittest.TestCase):
             self.assertLess(text.index("### Verification Marks"), text.index("## Overview"))
             self.assertIn("## Relative value analysis", text)
             self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix", text)
+            self.assertIn("## External analyst-consensus context", text)
             self.assertIn("required report section is missing", text)
             self.assertIn("Source-gated team context", text)
             self.assertNotIn("Team context", text)
