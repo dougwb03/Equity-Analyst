@@ -9,7 +9,7 @@ This folder contains the team presentation draft and three prepared company-cand
 | `AAPL_Candidate_Report_Summary.pptx` | Prepared Apple example. Useful for scale and valuation-limit discussion. |
 | `CRWD_Candidate_Report_Summary.pptx` | Prepared CrowdStrike example. Useful for evidence restraint and growth-versus-valuation discussion. |
 
-To prepare the final presentation, choose one candidate deck as a team and append its four slides after slide 9 of the main deck. Keep the live unfamiliar-ticker run open in the background while you present the prepared case.
+The main deck is an eight-slide desk overview. It intentionally does not include a prepared-company case. Keep the live unfamiliar-ticker run open in the background, explain the desk and its evidence controls, then return to that live run. The candidate decks remain optional preparation material for the team; do not append them unless the team decides to use one.
 
 All figures and conclusions in the candidate decks are summaries of the saved `final_desk_report.md` files in their corresponding run folders. The worksheet remains the sole authoritative source of each report's Buy, Hold, or Sell action.
 
