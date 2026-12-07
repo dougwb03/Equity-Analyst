@@ -7,6 +7,17 @@ worksheet actions are preserved as saved. The table below intentionally leaves
 the post-filing reaction blank until LSEG Workspace Desktop is open and the
 same LSEG daily-close reader can fetch the next regular-session close.
 
+With LSEG Workspace Desktop open and signed in, run the clean indexed folders
+only:
+
+```bash
+python3 scripts/hit_rate.py --runs-dir runs/live \
+  --run NVDA_2026-11-17_18-41-38_EST \
+  --run DELL_2026-11-25_10-17-35_CST \
+  --run MRVL_2026-12-01_17-37-05_EST \
+  --run CRM_2026-12-03_08-57-24_EST
+```
+
 | Ticker | Filing Accepted time (Eastern) | Saved worksheet view | Filing-time LSEG close | First post-filing LSEG close | Result |
 |---|---|---|---:|---:|---|
 | NVDA | 2026-11-17 16:20:51 | Not computed | 155.46 | Pending LSEG run | Not computed — no direction. |

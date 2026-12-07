@@ -61,8 +61,10 @@ def is_completed_run(run: Path) -> bool:
     return (run / "run_manifest.json").is_file() and (run / "verified_report.md").is_file()
 
 
-def rows(runs: Path):
+def rows(runs: Path, selected: set[str] | None = None):
     for run in sorted(path for path in runs.iterdir() if path.is_dir()):
+        if selected and run.name not in selected:
+            continue
         if not is_completed_run(run): continue
         manifest = run / "run_manifest.json"
         data = json.loads(manifest.read_text()); accepted = filing_time(run); direction, view_time = view_data(run)
@@ -74,10 +76,13 @@ def rows(runs: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument("--runs-dir", required=True, type=Path); args = parser.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runs-dir", required=True, type=Path)
+    parser.add_argument("--run", action="append", dest="run_names", help="Optional saved run-folder name; repeat to select only clean live runs.")
+    args = parser.parse_args()
     counted = agreed = 0
     print("ticker | filing time | view time | direction | reaction | result")
-    for ticker, accepted, view, direction, reaction, result in rows(args.runs_dir):
+    for ticker, accepted, view, direction, reaction, result in rows(args.runs_dir, set(args.run_names or [])):
         print(f"{ticker} | {accepted or 'not available'} | {view or 'not available'} | {direction} | {reaction} | {result}")
         if result in {"agree", "disagree"}: counted += 1; agreed += result == "agree"
     print(f"agreements: {agreed}/{counted}" if counted else "agreements: not computed")
