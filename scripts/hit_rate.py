@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
-"""Score saved worksheet views against the filing-time close reaction without changing saved views."""
+"""Score saved worksheet views against LSEG close reactions without changing saved views."""
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib.util
 import json
 import re
 from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+READER = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_data_reader.py"
+SPEC = importlib.util.spec_from_file_location("market_data_reader", READER)
+MARKET_READER = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MARKET_READER)
 
 
 def filing_time(run: Path) -> dt.datetime | None:
@@ -34,16 +43,17 @@ def view_data(run: Path) -> tuple[str, dt.datetime | None]:
 
 
 def closes(symbol: str, accepted: dt.datetime):
-    import yfinance as yf
     start, end = accepted.date() - dt.timedelta(days=10), accepted.date() + dt.timedelta(days=10)
-    history = yf.Ticker(symbol).history(start=start.isoformat(), end=(end + dt.timedelta(days=1)).isoformat(), auto_adjust=False, actions=False)
-    if history.empty or "Close" not in history: return None, None
+    _, history = MARKET_READER.lseg_history(symbol, start.isoformat(), end.isoformat())
+    rows = MARKET_READER.rows_from_history(history)
+    if not rows: return None, None
     cutoff = accepted.time() <= dt.time(16, 0)
     before, after = [], []
-    for stamp, row in history.iterrows():
-        day = stamp.date() if hasattr(stamp, "date") else stamp
-        if day < accepted.date() or (day == accepted.date() and not cutoff): before.append((day, float(row["Close"])))
-        if day > accepted.date() or (day == accepted.date() and cutoff): after.append((day, float(row["Close"])))
+    for row in rows:
+        day = dt.date.fromisoformat(str(row["date"]))
+        close = float(row["close"])
+        if day < accepted.date() or (day == accepted.date() and not cutoff): before.append((day, close))
+        if day > accepted.date() or (day == accepted.date() and cutoff): after.append((day, close))
     return (before[-1] if before else None), (after[0] if after else None)
 
 

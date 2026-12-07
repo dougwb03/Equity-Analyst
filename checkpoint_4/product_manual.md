@@ -130,18 +130,19 @@ worksheet as the sole source of the final client action.
 
 ## Client views, reactions, and base rate
 
-| Run | Original view | Reaction status | Honest conclusion |
+| Run | Original view | LSEG reaction status | Honest conclusion |
 |---|---|---|---|
-| NVDA live run | Not computed. | Not scored. | The desk did not force a view without a required input. |
-| DELL live run | Less than the price. | Pending. | One observation is not evidence of accuracy. |
-| MRVL live run | Less than the price. | Pending. | The report has a supported view; one observation is not evidence of accuracy. |
-| CRM live run | Hold; value not computed. | Pending. | The desk preserved the valuation limitation rather than forcing a directional view. |
+| NVDA live run | Not computed. | Pending first post-filing LSEG close. | The desk did not force a view without a required input. |
+| DELL live run | Less than the price. | Pending first post-filing LSEG close. | One observation is not evidence of accuracy. |
+| MRVL live run | Less than the price. | Pending first post-filing LSEG close. | The report has a supported view; one observation is not evidence of accuracy. |
+| CRM live run | Hold; value not computed. | Pending first post-filing LSEG close. | The desk preserved the valuation limitation rather than forcing a directional view. |
 
-The hit-rate command reads saved runs without changing their original view or
-time. A one-day reaction does not test a multi-year value range. A directional
-coin flip agrees with an observed reaction about half the time. The required
-historical base-rate exercise is not yet complete, so this manual makes no
-comparison with an uncalculated base-rate result.
+The [hit-rate and base-rate table](hit_rate.md) uses the same LSEG daily price
+source as the desk. It keeps the reaction and the Costco historical base-rate
+calculation pending until LSEG Workspace Desktop is open and the required
+eight Costco EDGAR Accepted times are entered. A one-day reaction does not test
+a multi-year value range, and the manual makes no base-rate comparison before
+the LSEG calculation is complete.
 
 ## Audits
 
@@ -154,24 +155,18 @@ team must complete the listed fresh-clone ready check and add a human sign-off
 to each audit row before the final submission. DELL remains a documented
 earlier-run failure case, not a selected clean audit.
 
-## Join evaluation — draft status
+## Join evaluation
 
-The Week 5 comparison must test one name through the parts-alone workflow and
-the joined desk, then check every changed core claim against the filing. The
-table below is the required structure. It remains pending until the team runs
-the two versions on the same saved filing packet; no comparison is inferred
-from different runs or from a later filing.
+The [Week 5 join evaluation](join_evaluation.md) compares the clean MRVL run's separate `verified_report.md` and worksheet with its joined `desk_report.md` from one saved filing packet. The full table checks filing inventory, operating claims, annual SEC facts, worksheet arithmetic, price, and the final action.
 
-| Claim | Parts alone | Joined desk | Filing evidence | Status |
-|---|---|---|---|---|
-| Filing inventory | Pending same-packet run. | Pending same-packet run. | Saved filing index and texts. | Pending. |
-| One operating claim | Pending same-packet run. | Pending same-packet run. | Exact filing line. | Pending. |
-| One financial claim | Pending same-packet run. | Pending same-packet run. | `facts.json` and filing line. | Pending. |
-| Worksheet arithmetic | Pending same-packet run. | Pending same-packet run. | Printed worksheet inputs. | Pending. |
-| Final view and deciding number | Pending same-packet run. | Pending same-packet run. | Saved worksheet and market data. | Pending. |
+| Claim group | Parts alone | Joined desk | Result |
+|---|---|---|---|
+| Earnings-release operating claims | Saved team report. | Same amounts and periods. | Same. |
+| Annual SEC facts and ratios | Saved team report and worksheet. | Same values and calculations. | Same. |
+| Price, value, and final action | Saved LSEG market data and worksheet. | Same LSEG price, low value, and Sell action. | Same. |
+| Data Center 75% source pointer | Team report points to the wrong line. | Same pointer appears in joined report. | Missing source pointer; not a join change. |
 
-The final table will explicitly state `same` where the pipeline made no
-change. A changed value will be retained only if the saved filing supports it.
+The pipeline join made the run reproducible and combined the verified report, worksheet action, hooks, and later context modules. It did not change an audited core value. A changed value would be retained only if the saved filing supported it.
 
 ## Decision log
 
