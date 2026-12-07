@@ -33,7 +33,7 @@ def render(run_dir: Path) -> str:
     guidance = read(run_dir / "guidance_monitor.json")
     relative = read(run_dir / "relative_value.json").get("result", {})
     thesis = read(run_dir / "bull_bear_thesis.json")
-    action = thesis.get("worksheet_recommendation", "not known")
+    action = re.sub(r"\*", "", str(thesis.get("worksheet_recommendation", "not known"))).strip()
     relative_result = relative.get("comparison") if relative.get("status") == "computed" else "not established"
     lines = [
         "## Cross-feature investment synthesis",
@@ -42,7 +42,7 @@ def render(run_dir: Path) -> str:
         "- **Peer review:** " + str(peer.get("classification", "not established")) + "; " + str(peer.get("reason", "no filing-backed peer conclusion was available")) + ".",
         "- **Relative-value test:** " + str(relative_result) + ". Yahoo-discovered peers remain coverage only unless SEC and LSEG validation succeeds.",
         "- **Guidance monitor:** management guidance was " + str(guidance.get("guidance_action", "not established")) + "; " + str(guidance.get("guidance_signal", "no disclosure signal was established")) + ".",
-        "- **Thesis matrix:** Bull and Bear conditions are next-filing monitors, not probabilities. The Base case retains the saved worksheet action: **" + str(action) + ".**",
+        "- **Thesis matrix:** Bull and Bear conditions are next-filing monitors, not probabilities. The Base case retains the saved worksheet action: " + action,
         "- **Investor takeaway:** use agreement among valuation, peer context, guidance, and the next-filing monitors to test conviction. A missing or neutral add-on is an evidence limit, not a positive or negative signal.",
         "- The worksheet remains the sole source of the final Buy, Hold, or Sell decision.",
         "",

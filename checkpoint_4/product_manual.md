@@ -85,12 +85,15 @@ pipeline; it is not a separate report generator.
 
 For the UI, open the local address printed by Streamlit, enter a U.S. ticker,
 and select **Run desk**. A successful run prints and saves one timestamped run
-folder. The reviewer should open `final_desk_report.md` for the client-facing
-combined report, `verified_report.md` for numerical marks, and the dated
-`worksheet_*.md` for the sole authoritative Buy, Hold, or Sell action. The
-folder must also contain saved filing text, `facts.json`, and `market_data.json`.
-If a required filing fact or LSEG price is unavailable, the desk reports `not
-known` or `not computed`; a user must not insert a replacement number manually.
+folder. The reviewer can open `client_brief.html` for a readable summary of the
+supported action, operating metrics, verification counts, and add-on signals.
+It is a presentation layer only: `final_desk_report.md` remains the complete
+client-facing combined report, `verified_report.md` contains numerical marks,
+and the dated `worksheet_*.md` is the sole authoritative Buy, Hold, or Sell
+action. The folder must also contain saved filing text, `facts.json`, and
+`market_data.json`. If a required filing fact or LSEG price is unavailable, the
+desk reports `not known` or `not computed`; a user must not insert a replacement
+number manually.
 
 ## Client method and limits
 

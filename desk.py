@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic pipeline desk: one ticker or one cited spinoff screen."""
 from __future__ import annotations
-import argparse, datetime as dt, json, re, shutil, subprocess, sys, time
+import argparse, datetime as dt, html, json, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -257,6 +257,105 @@ def add_on_investment_discussion(run_dir: Path) -> list[str]:
         "- The worksheet's final Buy, Hold, or Sell decision remains unchanged because these add-ons do not replace its filing-sourced owner-cash-flow valuation inputs.",
     ]
 
+
+def read_packet(path: Path) -> dict:
+    """Read one optional add-on packet without letting presentation fail a run."""
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def format_money(value: object) -> str:
+    if not isinstance(value, (int, float)):
+        return "Not established"
+    absolute = abs(float(value))
+    if absolute >= 1_000_000_000:
+        return f"${float(value) / 1_000_000_000:.2f}B"
+    if absolute >= 1_000_000:
+        return f"${float(value) / 1_000_000:.1f}M"
+    return f"${float(value):,.0f}"
+
+
+def format_percent(value: object) -> str:
+    return f"{float(value):.1%}" if isinstance(value, (int, float)) else "Not established"
+
+
+def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified_text: str) -> Path:
+    """Write a concise, read-only HTML companion to the audit-grade Markdown.
+
+    The HTML uses only saved worksheet, verifier, and add-on artifacts. It
+    never recalculates an input or changes the worksheet's client action.
+    """
+    decision_line = worksheet_decision(worksheet_text)
+    decision_match = re.search(r"Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)$", decision_line)
+    action = decision_match.group(1) if decision_match else "Hold"
+    rationale = decision_match.group(2) if decision_match else "See the saved worksheet for the supported decision."
+    decision_class = {"Buy": "buy", "Hold": "hold", "Sell": "sell"}.get(action, "hold")
+    thesis = read_packet(run_dir / "bull_bear_thesis.json")
+    guidance = read_packet(run_dir / "guidance_monitor.json")
+    relative_packet = read_packet(run_dir / "relative_value.json")
+    relative = relative_packet.get("result", {}) if isinstance(relative_packet.get("result"), dict) else {}
+    derived = thesis.get("derived", {}) if isinstance(thesis.get("derived"), dict) else {}
+    metrics = thesis.get("metrics", {}) if isinstance(thesis.get("metrics"), dict) else {}
+    revenue = metrics.get("total_revenue", {}) if isinstance(metrics.get("total_revenue"), dict) else {}
+    marks = re.findall(r"\|\s*\d+\s*\|[^|]*\|\s*(correct|wrong|unsupported)\s*\|", verified_text, re.I)
+    counts = {mark: sum(item.lower() == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
+    relative_summary = "Not established"
+    if relative.get("status") == "computed":
+        relative_summary = (
+            f"{relative.get('comparison', 'Relative comparison computed').capitalize()} "
+            f"({float(relative.get('difference_pct', 0)):+.1f}%) using "
+            f"{relative.get('eligible_peer_count', 0)} eligible peers"
+        )
+    guidance_action = str(guidance.get("guidance_action", "not established")).capitalize()
+    guidance_signal = str(guidance.get("guidance_signal", "No filing-based guidance signal was established."))
+    guidance_state = "Explicit result-versus-guidance comparison established" if guidance.get("result_vs_guidance") else "No comparable result-versus-guidance calculation established"
+    created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
+
+    def text(value: object) -> str:
+        return html.escape(str(value), quote=True)
+
+    metric_cards = [
+        ("Annual revenue", format_money(revenue.get("current"))),
+        ("Revenue growth", format_percent(derived.get("revenue_growth"))),
+        ("Operating margin", format_percent(derived.get("operating_margin"))),
+        ("Free-cash-flow proxy", format_money(derived.get("free_cash_flow_proxy"))),
+        ("Cash conversion", format_percent(derived.get("cash_conversion"))),
+    ]
+    cards = "".join(f"<article class='metric'><span>{text(label)}</span><strong>{text(value)}</strong></article>" for label, value in metric_cards)
+    report = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{text(ticker)} | Team Ledger client brief</title>
+<style>
+:root{{--navy:#071f3d;--blue:#0b4f8a;--ice:#f3f7fb;--line:#d5e1ed;--ink:#14283d;--muted:#5c6c7e;--green:#147a58;--amber:#9a6400;--red:#a73c42}}
+*{{box-sizing:border-box}} body{{margin:0;background:var(--ice);color:var(--ink);font:16px/1.55 Arial,sans-serif}}
+main{{max-width:1120px;margin:auto;padding:28px 22px 44px}} header{{background:linear-gradient(115deg,var(--navy),var(--blue));color:#fff;padding:30px;border-radius:16px;box-shadow:0 9px 25px #071f3d28}}
+header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-size:1.05rem;margin:0 0 13px;color:var(--navy)}}
+.decision,.section{{background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:18px;padding:20px 22px}}
+.decision{{border-left:7px solid var(--amber)}} .decision.buy{{border-color:var(--green)}} .decision.sell{{border-color:var(--red)}}
+.eyebrow{{color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}} .action{{font-size:2rem;font-weight:800;margin:2px 0 6px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}} .metric{{background:#f8fbff;border:1px solid var(--line);border-radius:9px;padding:13px}}
+.metric span{{display:block;color:var(--muted);font-size:.84rem}} .metric strong{{font-size:1.2rem}} .signal{{padding:13px 0;border-top:1px solid var(--line)}} .signal:first-of-type{{border-top:0;padding-top:0}}
+.label{{display:inline-block;background:#e9f2fb;color:var(--blue);border-radius:999px;font-size:.78rem;font-weight:700;padding:2px 8px;margin-right:7px}}
+.note{{color:var(--muted);font-size:.92rem}} footer{{color:var(--muted);font-size:.82rem;margin-top:20px}} code{{background:#edf3f9;padding:2px 5px;border-radius:4px}} @media(max-width:600px){{main{{padding:14px}}header{{padding:22px}}}}
+</style></head><body><main>
+<header><div class="eyebrow">Team Ledger · client brief</div><h1>{text(ticker)} investment brief</h1><p>Readable companion to the saved, verified Markdown report · {text(created)}</p></header>
+<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p class="note">This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
+<section class="section"><h2>Operating snapshot</h2><div class="grid">{cards}</div></section>
+<section class="section"><h2>Special-feature investor signals</h2>
+<div class="signal"><span class="label">Relative value</span><strong>{text(relative_summary)}</strong><br><span class="note">A relative P/E comparison is context only. It does not replace the filing-sourced worksheet action.</span></div>
+<div class="signal"><span class="label">Guidance monitor</span><strong>{text(guidance_action)}</strong> — {text(guidance_signal)}<br><span class="note">{text(guidance_state)}. The desk does not treat a general outlook statement as a quantified beat or miss.</span></div>
+<div class="signal"><span class="label">Bull / Base / Bear matrix</span><strong>Next-filing monitor set</strong><br><span class="note">Bull: preserve or improve revenue growth and operating margin. Bear: growth below 0%, margin decline greater than 2.0 percentage points, cash conversion below 1.00x, or negative free-cash-flow proxy when the comparable inputs are available.</span></div>
+</section>
+<section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article></div><p class="note">The deterministic verification table is the source of truth for numeric support. A human reader must still assess business interpretation and accounting comparability.</p></section>
+<footer>This is a learning exercise, not financial advice.<br><br>AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.<br><br>Any remaining errors are our own.</footer>
+</main></body></html>"""
+    output = run_dir / "client_brief.html"
+    output.write_text(report, encoding="utf-8")
+    return output
+
 def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     verified=run_dir/"verified_report.md"; worksheet=sorted(run_dir.glob("worksheet_*.md"))[-1]
     investment=run_dir/"investment_report.md"
@@ -294,7 +393,9 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
-    path=run_dir/"final_desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8"); return path
+    path=run_dir/"final_desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8")
+    write_client_brief(run_dir, ticker, body, verified.read_text(encoding="utf-8"))
+    return path
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:
     agent_command=[sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)]
     if peers: agent_command += ["--peers", *peers]

@@ -222,6 +222,14 @@ with desk_tab:
         st.divider()
         st.subheader("Final desk report")
         st.caption(str(report))
+        brief = report.parent / "client_brief.html"
+        if brief.exists():
+            st.download_button(
+                "Download client brief (HTML)",
+                data=brief.read_bytes(),
+                file_name=f"{report.parent.name}_client_brief.html",
+                mime="text/html",
+            )
         st.markdown(report_for_page(report.read_text(encoding="utf-8")), unsafe_allow_html=False)
 
 with worksheet_tab:

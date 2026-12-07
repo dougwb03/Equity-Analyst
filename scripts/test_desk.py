@@ -107,6 +107,9 @@ class DeskTests(unittest.TestCase):
             self.assertIn("required report section is missing", text)
             self.assertIn("Source-gated team context", text)
             self.assertNotIn("Team context", text)
+            brief = run / "client_brief.html"
+            self.assertTrue(brief.exists())
+            self.assertIn("TEST investment brief", brief.read_text())
             recommendation_section = text.split("## Investment Recommendation", 1)[1].split("## Peer-relative valuation", 1)[0]
             self.assertIn("### Current worksheet decision", recommendation_section)
             self.assertIn("**Recommendation: Sell.**", recommendation_section)

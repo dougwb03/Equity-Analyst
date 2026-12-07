@@ -45,6 +45,12 @@ class RelativeValuationTests(unittest.TestCase):
         self.assertTrue(set(tickers) & {"ORCL", "MSFT", "NOW", "ADBE"})
         self.assertFalse(set(tickers) & {"AMD", "AVGO", "INTC", "NVDA"})
 
+    def test_catalog_prefers_beverage_group_over_one_broad_retail_match(self):
+        selected = relative.catalog_peer_selection(
+            "Our beverage concentrate business works with bottling partners and sells soft drinks globally.", "KO"
+        )
+        self.assertEqual({item["ticker"] for item in selected}, {"PEP", "KDP", "MNST"})
+
 
 if __name__ == "__main__":
     unittest.main()

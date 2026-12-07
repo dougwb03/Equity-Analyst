@@ -204,10 +204,14 @@ limits, worksheet judgment, verification, or final recommendation.
 Each timestamped run folder is the audit contract between desk parts. It saves
 the selected filing texts, `facts.json`, every role's input and output JSON,
 `investment_report.md`, `verified_report.md`, market data, the dated worksheet,
-and `final_desk_report.md`. The final desk report starts with every filing it read. The
-worksheet supplies the only final Buy, Hold, or Sell action. The verified report
-keeps the full numerical verification table; the client-facing desk report
-shows its verification summary and preserves the source-gated team report.
+and `final_desk_report.md`. It also writes `client_brief.html`: a short,
+read-only companion that surfaces the supported action, key operating metrics,
+verification counts, and add-on signals. The HTML brief never changes the
+worksheet action or replaces the complete Markdown evidence. The final desk
+report starts with every filing it read. The worksheet supplies the only final
+Buy, Hold, or Sell action. The verified report keeps the full numerical
+verification table; the client-facing desk report shows its verification
+summary and preserves the source-gated team report.
 
 The peer module compares a filing-time trailing P/E, revenue growth, and
 operating margin against a documented peer set. It never treats a lower P/E by
@@ -239,12 +243,13 @@ saved run folder at completion.
 ```
 
 Open the printed run folder and confirm that it contains `final_desk_report.md`,
-`verified_report.md`, `market_data.json`, a dated `worksheet_*.md`, saved
-filings, and `facts.json`. `final_desk_report.md` is the client-facing combined
-report. `verified_report.md` is the numerical verification record. The
-worksheet holds the final Buy, Hold, or Sell decision. A missing price or
-filing fact must remain `not computed` or `not known`; it is not a reason to
-insert a number manually.
+`client_brief.html`, `verified_report.md`, `market_data.json`, a dated
+`worksheet_*.md`, saved filings, and `facts.json`. Open `client_brief.html` in
+a browser for the readable client summary. `final_desk_report.md` is the
+complete client-facing combined report. `verified_report.md` is the numerical
+verification record. The worksheet holds the final Buy, Hold, or Sell decision.
+A missing price or filing fact must remain `not computed` or `not known`; it is
+not a reason to insert a number manually.
 
 If this ordinary run succeeds, a runner can use the browser UI:
 
