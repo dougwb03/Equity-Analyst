@@ -11,6 +11,35 @@ SPEC.loader.exec_module(agent_team)
 
 
 class AgentTeamTests(unittest.TestCase):
+    def test_later_material_8_k_is_saved_as_a_recent_event(self):
+        earnings = agent_team.sec.Filing("8-K", "0000000000-00-000010", "2026-11-17", "earnings.htm", "2026-11-17")
+        event = agent_team.sec.Filing("8-K", "0000000000-00-000011", "2026-12-04", "event.htm", "2026-12-04")
+
+        class EventClient:
+            def get(self, _url):
+                class Response:
+                    content = b"<html><body>Item 5.02 Departure of Directors or Certain Officers</body></html>"
+                return Response()
+
+        with patch.object(agent_team.sec, "accepted_time", return_value="2026-12-04 16:00:00"):
+            selected = agent_team.latest_material_event(EventClient(), "0000000001", [event, earnings], earnings)
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected.accession, event.accession)
+
+    def test_earnings_release_is_not_duplicated_as_a_recent_event(self):
+        earnings = agent_team.sec.Filing("8-K", "0000000000-00-000010", "2026-11-17", "earnings.htm", "2026-11-17")
+        self.assertIsNone(agent_team.latest_material_event(object(), "0000000001", [earnings], earnings))
+
+    def test_recent_material_event_source_is_eligible_for_numeric_verification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "recent_material_event_8-K.txt").write_text("The board approved $150 million.\n")
+            mark, _ = agent_team.machine_mark(
+                "The board approved $150 million.", "$150",
+                {"kind": "line", "file": "recent_material_event_8-K.txt", "line": "1"}, run, {"concepts": {}},
+            )
+            self.assertEqual(mark, "correct")
+
     def test_model_client_has_a_bounded_timeout(self):
         captured = {}
 
@@ -59,6 +88,7 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("falsifiable monitor", research)
         self.assertIn("business model, strategy, or guidance", advisor)
         self.assertIn("Team Ledger evidence chain", manager)
+        self.assertIn("recent_material_sec_event", research)
 
     def test_n_a_score_placeholder_requires_rework(self):
         outputs = {

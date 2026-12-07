@@ -56,6 +56,7 @@ class DeskState(TypedDict, total=False):
     company: str
     cik: str
     filings: dict[str, sec.Filing]
+    recent_event: sec.Filing | None
     facts: dict[str, Any]
     quarter: list[str]
     peer_data: list[dict[str, Any]]
@@ -260,17 +261,56 @@ def step_1(state: DeskState) -> dict[str, Any]:
     return record(state, "01_step_1", {"ticker": state["ticker"]}, {"cik": cik, "company": company}) | {"cik": cik, "company": company}
 
 
+MATERIAL_EVENT_ITEM = re.compile(r"item\s*(?:1\.0[13567]|2\.0[13]|5\.02|8\.01)\b", re.I)
+
+
+def latest_material_event(client: sec.EdgarClient, cik: str, records: list[sec.Filing], earnings: sec.Filing) -> sec.Filing | None:
+    """Return a later non-earnings 8-K with a material-event item, if saved.
+
+    The earnings release remains the primary operating document. This small,
+    deterministic supplement lets research see a later SEC-filed governance,
+    control, financing, acquisition, or other Item 8.01 event. It is not a
+    news scraper and does not treat media reporting as fact.
+    """
+    for filing in (item for item in records if item.form == "8-K"):
+        if filing.accession == earnings.accession or filing.filing_date < earnings.filing_date:
+            continue
+        try:
+            filing.document_url = sec.filing_url(cik, filing)
+            filing.content = client.get(filing.document_url).content
+            if not MATERIAL_EVENT_ITEM.search(sec.plain_text(filing.content)):
+                continue
+            filing.accepted = sec.accepted_time(client, cik, filing)
+            return filing
+        except Exception:
+            # This supplement is optional. A malformed or unavailable later
+            # filing must not block the required EDGAR earnings workflow.
+            continue
+    return None
+
+
 def step_2(state: DeskState) -> dict[str, Any]:
     print("Step 2 starting...")
-    client = sec.EdgarClient(); filings = sec.choose_filings(client, state["cik"], sec.submissions(client, state["cik"]))
+    client = sec.EdgarClient(); records = sec.submissions(client, state["cik"])
+    filings = sec.choose_filings(client, state["cik"], records)
+    event = latest_material_event(client, state["cik"], records, filings["8-K"])
     output = {form: sec.filing_source(filing) for form, filing in filings.items()}
-    return record(state, "02_step_2", {"cik": state["cik"]}, output) | {"filings": filings}
+    if event is not None:
+        output["Recent material 8-K"] = sec.filing_source(event)
+    return record(state, "02_step_2", {"cik": state["cik"]}, output) | {"filings": filings, "recent_event": event}
 
 
 def step_3(state: DeskState) -> dict[str, Any]:
     print("Step 3 starting...")
-    path = sec.save_documents(sec.EdgarClient(), state["cik"], state["filings"], Path(state["run_dir"]))
-    return record(state, "03_step_3", {"filings": state["filings"]}, {"earnings_release_html": str(path)})
+    run_dir = Path(state["run_dir"])
+    path = sec.save_documents(sec.EdgarClient(), state["cik"], state["filings"], run_dir)
+    event = state.get("recent_event")
+    event_path = None
+    if event is not None and event.content is not None:
+        event_path = run_dir / "recent_material_event_8-K.txt"
+        event_path.write_text(sec.plain_text(event.content), encoding="utf-8")
+    return record(state, "03_step_3", {"filings": state["filings"], "recent_event": event},
+                  {"earnings_release_html": str(path), "recent_material_event": str(event_path) if event_path else "not applicable"})
 
 
 def step_4(state: DeskState) -> dict[str, Any]:
@@ -312,10 +352,17 @@ def research_node(state: DeskState) -> dict[str, Any]:
     periodic = run_dir / ("10-K.txt" if (run_dir / "10-K.txt").exists() else "10-Q.txt")
     call = run_dir / "conference_call.txt"
     call_source = run_dir / "conference_call_source.json"
+    event = state.get("recent_event")
+    event_path = run_dir / "recent_material_event_8-K.txt"
     packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
         "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
         "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
         "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
+        "recent_material_sec_event": (
+            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 6_000)}
+            if event is not None and event_path.exists()
+            else "not applicable: no later material SEC 8-K was saved after the earnings release"
+        ),
         "company_call": evidence_excerpt(call, 8_000) if call.exists() else "not supplied; do not claim conference-call evidence",
         "company_call_source": json.loads(call_source.read_text()) if call_source.exists() else "not supplied",
         "comparable_sales_table": comparable_sales_table(run_dir / "8-K_exhibit_99_1.txt")}, "expected_output": "Markdown material for the assigned report parts."}
@@ -1050,7 +1097,7 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         return ("correct", "exact XBRL fact match") if display_match(quoted, expected, number) else ("wrong", f"facts value is {expected}")
     if fields.get("kind") == "line":
         file = fields.get("file", ""); line_number = fields.get("line", "")
-        if file not in {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "conference_call.txt"}:
+        if file not in {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "recent_material_event_8-K.txt", "conference_call.txt"}:
             return "unsupported", "source is not a saved filing text"
         target = run_dir / file
         if not target.exists() or not line_number.isdigit(): return "unsupported", "missing filing file or line"
@@ -1295,7 +1342,7 @@ def cited_filing_texts(report: str, run_dir: Path) -> dict[str, str]:
         if fields.get("kind") == "line" and fields.get("file") and fields.get("line", "").isdigit():
             requested.setdefault(fields["file"], set()).add(int(fields["line"]))
     texts: dict[str, str] = {}
-    allowed = {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "conference_call.txt"}
+    allowed = {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "recent_material_event_8-K.txt", "conference_call.txt"}
     for name, numbers in requested.items():
         if name not in allowed or not (run_dir / name).exists():
             continue

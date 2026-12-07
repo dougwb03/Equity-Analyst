@@ -49,6 +49,17 @@ The repository never contains credentials. Each runner creates a local `.env`
 file with their own values. Do not email, commit, paste into source code, or
 share an API key or LSEG App Key.
 
+### Current-event evidence
+
+In addition to the selected earnings 8-K, the desk checks for one later SEC
+8-K with a material event item. It saves that filing as
+`recent_material_event_8-K.txt` when available. The Research Analyst can use
+it for a current governance, legal, financing, acquisition, or execution risk
+only with an exact saved SEC line citation. The module does not treat media
+reporting, social-media posts, or an unverified allegation as fact. It adds
+context to the Overview and Main Risk; it cannot change the worksheet's
+filing-sourced Buy, Hold, or Sell decision by itself.
+
 ### 1. Clone the repository
 
 Use Terminal on macOS or PowerShell on Windows. Run the commands in a folder

@@ -56,6 +56,7 @@ before the Verifier marks the remaining numerical claims.
 | Control | Function | Saved evidence |
 |---|---|---|
 | SEC reader | Saves selected 10-K, 10-Q, 8-K, and earnings-exhibit text. | Filing text and node JSON. |
+| Recent material SEC event | Checks for one later, non-earnings 8-K with a material event item and saves it when present. The research role may use it for a cited current governance, legal, financing, acquisition, or execution risk. | `recent_material_event_8-K.txt`; Step 2 and Step 3 node JSON. |
 | Deterministic facts | Selects SEC facts and executes stated arithmetic. | `facts.json`; calculation records. |
 | LSEG reader | Saves daily close and volume; selects the close before EDGAR Accepted time. | `market_data.json`. |
 | Worksheet | Calculates owner cash flow and the declared low/mid range. | Dated `worksheet_*.md`. |
