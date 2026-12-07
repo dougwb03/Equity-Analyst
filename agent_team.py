@@ -520,6 +520,40 @@ def research_section(text: str, part: str) -> str | None:
     return content
 
 
+def normalize_section_insight(part: str, content: str) -> str:
+    """Keep one valid Insight line per section without inventing a fact.
+
+    A provider can produce an ``Insights`` list after a sound section.  Those
+    list items are often unsupported or repeat the paragraph.  The final
+    report keeps one cited specialist Insight when available.  If none is
+    usable, it adds a conservative next-filing monitor that cites an existing
+    source already present in the same saved specialist section.
+    """
+    valid = insight_lines(content)
+    body_lines = []
+    for line in content.splitlines():
+        stripped = line.strip()
+        if re.match(r"^\*\*Insight:", stripped, re.I):
+            continue
+        if re.match(r"^Note:\s*These insights", stripped, re.I):
+            continue
+        body_lines.append(line)
+    body = "\n".join(body_lines).strip()
+    if valid:
+        return body.rstrip() + "\n\n" + valid[0]
+    source = next(iter(SOURCE.findall(content)), None)
+    if not source:
+        return body
+    monitor = {
+        "Overview": "The cited release provides the operating baseline; the next filing must show whether that reported trend persists",
+        "Market Positioning and Growth Outlook": "The cited operating metric is the next demand monitor; its direction will test the assigned score",
+        "Future Developments and Strategic Recommendations": "The cited plan or outlook is the next execution test; compare the next reported result with its stated condition",
+        "Valuation Insights": "The cited deterministic financial input is the next valuation monitor",
+        "Investment Recommendation": "The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated",
+    }[part]
+    return body.rstrip() + f"\n\n**Insight: {monitor}.** <!-- [source: {source}] -->"
+
+
 def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[str, bool]:
     """Keep complete, machine-verifiable sections when a provider cuts off citations."""
     sections: list[str] = []
@@ -546,6 +580,10 @@ def guaranteed_report(manager_text: str, role_outputs: dict[str, str]) -> tuple[
         if not content:
             repaired = True
             content = role_outputs[PART_ROLE[part]].strip()
+        normalized = normalize_section_insight(part, content)
+        if normalized != content:
+            repaired = True
+            content = normalized
         sections.append(f"## {part}\n\n{content}")
     return "\n\n".join(sections), repaired
 

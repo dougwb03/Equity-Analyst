@@ -102,6 +102,19 @@ class AgentTeamTests(unittest.TestCase):
         failure = agent_team.insight_failure(outputs, "Revenue grew 10%.")
         self.assertEqual(failure["part"], "Market Positioning and Growth Outlook")
 
+    def test_compiler_normalizes_an_unsupported_insight_list_to_one_cited_monitor(self):
+        section = (
+            "Management updated its outlook. <!-- [source: line|file=8-K.txt|line=12] -->\n\n"
+            "**Insight:** First unsupported list item.\n\n"
+            "**Insight:** Second unsupported list item.\n\n"
+            "Note: These insights are based on the filing."
+        )
+        normalized = agent_team.normalize_section_insight("Future Developments and Strategic Recommendations", section)
+        self.assertEqual(normalized.count("**Insight:"), 1)
+        self.assertIn("next execution test", normalized)
+        self.assertIn("file=8-K.txt|line=12", normalized)
+        self.assertNotIn("unsupported list item", normalized)
+
     def test_replace_section_replaces_instead_of_appending_a_failed_section(self):
         prior = "## Valuation Insights\nValuation: N/A\n\n**Insight: Old.** <!-- [source: line|file=8-K.txt|line=5] -->"
         revised = "## Valuation Insights\nValuation evidence is limited.\n\n**Insight: New.** <!-- [source: line|file=8-K.txt|line=6] -->"
