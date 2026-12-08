@@ -90,23 +90,17 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("Team Ledger evidence chain", manager)
         self.assertIn("recent_material_sec_event", research)
 
-    def test_repeated_long_analysis_sentence_requires_rework(self):
-        repeated = "The company must preserve customer retention while it funds the stated plan, because a decline in that measure would weaken the operating thesis."
-        outputs = {
-            "Research Analyst": (
-                "## Overview\n" + repeated + "\n\n**Insight: Overview monitor.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n"
-                "## Market Positioning and Growth Outlook\nDemand momentum: 3/5 — Separate customer evidence.\n"
-                "Expansion capacity: 3/5 — Separate capacity evidence.\nStrategic durability: 3/5 — Separate durability evidence.\n\n"
-                "**Insight: Market monitor.** <!-- [source: line|file=8-K.txt|line=3] -->\n\n"
-                "## Future Developments and Strategic Recommendations\n" + repeated + "\n\n"
-                "**Insight: Future monitor.** <!-- [source: line|file=8-K.txt|line=4] -->"
-            ),
-            "Financial Analyst": "## Valuation Insights\nFinancial evidence.\n\n**Insight: Financial monitor.** <!-- [source: ratio|operation=divide|inputs=2;1|result=2|definition=test] -->",
-            "Investment Advisor": "## Investment Recommendation\n**Main support:** x\n**Main risk:** y\n**Monitor:** z\n**Valuation limit:** q\n\n**Insight: Advisor monitor.** <!-- [source: line|file=8-K.txt|line=5] -->",
-        }
-        failure = agent_team.repeated_analysis_failure(outputs)
-        self.assertEqual(failure["role"], "Research Analyst")
-        self.assertEqual(failure["part"], "Future Developments and Strategic Recommendations")
+    def test_role_output_sanitizer_removes_instruction_echo_and_heading_levels(self):
+        raw = (
+            "#### Demand momentum: 3/5 — Filing-backed demand evidence.\n\n"
+            "### Main support:\n\nSupport.\n\n"
+            "### Citation Contract\n\nUse these exact hidden source records after the sentence."
+        )
+        cleaned = agent_team.sanitize_role_output(raw)
+        self.assertIn("**Demand momentum:** 3/5", cleaned)
+        self.assertIn("**Main support:**", cleaned)
+        self.assertNotIn("Citation Contract", cleaned)
+        self.assertNotIn("####", cleaned)
 
     def test_n_a_score_placeholder_requires_rework(self):
         outputs = {

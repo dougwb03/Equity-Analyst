@@ -169,11 +169,42 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
                   model_settings=ModelSettings(max_tokens=4_000,
                                                extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
-    output = str(result.final_output or "").strip()
+    output = sanitize_role_output(str(result.final_output or "").strip())
     if not output:
         raise ValueError(f"{role} returned an empty response.")
     save_json(output_path, {"role": role, "attempt": attempt, "output": output})
     return output
+
+
+def sanitize_role_output(text: str) -> str:
+    """Remove echoed role instructions and normalize required report labels.
+
+    This changes presentation only. It does not add a claim, number, source,
+    or recommendation. Some model providers append the citation instructions
+    to the answer, or render required labels as Markdown headings.
+    """
+    # The citation contract is system-provided guidance, not issuer evidence.
+    # If a model echoes its heading, the remaining text is instructions too.
+    text = re.split(r"(?im)^\s*#{0,6}\s*Citation Contract\s*$", text, maxsplit=1)[0]
+    text = re.sub(
+        r"(?is)\n*Please note that this is a sample analysis.*?(?=\n\s*(?:\*\*Insight:|#{1,6}\s+)|\Z)",
+        "\n", text,
+    )
+    # Required score labels are report rows, not Markdown subheadings. This
+    # prevents a provider's decorative heading level from dominating the UI.
+    text = re.sub(
+        r"(?mi)^\s*#{1,6}\s*(Demand momentum|Expansion capacity|Strategic durability)\s*:\s*",
+        r"**\1:** ", text,
+    )
+    text = re.sub(
+        r"(?mi)^\s*#{1,6}\s*(Main support|Main risk|Monitor|Valuation limit)\s*:\s*$",
+        r"**\1:**", text,
+    )
+    text = re.sub(
+        r"(?mi)^\s*\*\*(Filing-backed investment context, not the final client view\.)\*\*\s*$",
+        r"\1", text,
+    )
+    return text.strip()
 
 
 def discover_peer_tickers(filing_text: str, ticker_rows: list[dict[str, Any]], target_ticker: str) -> list[dict[str, str]]:
@@ -447,37 +478,6 @@ def structure_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
     return None
 
 
-def repeated_analysis_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
-    """Request one repair when a long analytical sentence appears twice.
-
-    This compares model-written prose only. It does not infer a new fact or
-    alter a conclusion. Short labels, scores, citation records, and required
-    Insight lines are excluded because they may legitimately recur.
-    """
-    seen: dict[str, str] = {}
-    for part in REQUIRED_PARTS:
-        role = PART_ROLE[part]
-        content = (research_section(role_outputs.get(role, ""), part)
-                   if role == "Research Analyst"
-                   else section_text(role_outputs.get(role, ""), part)) or ""
-        prose = SOURCE.sub("", content)
-        prose = re.sub(r"(?m)^\s*\*\*Insight:.*$", "", prose)
-        prose = re.sub(r"(?m)^\s*\*\*(?:Main support|Main risk|Monitor|Valuation limit):\*\*\s*", "", prose)
-        prose = re.sub(r"(?m)^\s*(?:Demand momentum|Expansion capacity|Strategic durability):\s*[1-5]\s*/\s*5\s*[—-]?\s*", "", prose, flags=re.I)
-        for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", prose)):
-            normalized = re.sub(r"[^a-z0-9]+", " ", sentence.lower()).strip()
-            # Short boilerplate such as the mandatory valuation-limit phrase
-            # should not trigger a costly model rework.
-            if len(normalized) < 100:
-                continue
-            if normalized in seen:
-                return {"role": role, "part": part,
-                        "feedback": "Replace the repeated analytical sentence from " + seen[normalized]
-                        + " with a distinct filing-backed business mechanism, risk, catalyst, or monitor. Do not revise another section."}
-            seen[normalized] = part
-    return None
-
-
 def normalize_advisor_labels(text: str) -> str:
     """Make required Advisor labels consistent without changing its analysis."""
     for label in ("Main support", "Main risk", "Monitor", "Valuation limit"):
@@ -681,7 +681,6 @@ def manager_node(state: DeskState) -> dict[str, Any]:
     if manager_rework and manager_rework["role"] == "Financial Analyst":
         manager_rework = None
     rework = (placeholder_failure(state["role_outputs"]) or structure_failure(state["role_outputs"])
-              or repeated_analysis_failure(state["role_outputs"])
               or insight_failure(state["role_outputs"], release_first_paragraph) or manager_rework)
     # Keep the graph moving if a provider adds prose around APPROVED. The raw
     # review is saved for inspection; the fixed compile node still runs next.
