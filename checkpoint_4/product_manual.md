@@ -148,9 +148,17 @@ whether a report is inside the window. The authoritative index is
 | MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
 | CRM | 8-K `0001108524-26-000258` | 2026-12-02 16:06:37 | `392c6c3`, 2026-12-03 09:08:23 Eastern | Inside 24 hours. | Hold: the filing packet did not establish both a share count and a low value per share. |
 
+
+| MRVL, earlier run at 17:26 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
+| MRVL, earlier run at 17:34 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
+
+The same commit adds four later CRWV worksheets and incomplete or intermediate
+run artifacts. Their filenames are not proof of an earlier commit. See the live
+record index for the distinction between these files and client reports.
+
 ## Current client recommendation
 
-The latest supported client action is the CRM worksheet's **Hold** result. The
+The latest qualifying live-record client action is the CRM worksheet's **Hold** result. The
 saved filing packet did not establish both a filing-sourced share count and a
 low owner-cash-flow value per share, so the desk did not estimate an action
 from incomplete valuation inputs. This is an evidence limit, not a positive or
@@ -189,12 +197,12 @@ earlier-run failure case, not a selected clean audit.
 
 The [Week 5 join evaluation](join_evaluation.md) compares the clean MRVL run's separate `verified_report.md` and worksheet with its joined `desk_report.md` from one saved filing packet. The full table checks filing inventory, operating claims, annual SEC facts, worksheet arithmetic, price, and the final action.
 
-| Claim group | Parts alone | Joined desk | Result |
-|---|---|---|---|
-| Earnings-release operating claims | Saved team report. | Same amounts and periods. | Same. |
-| Annual SEC facts and ratios | Saved team report and worksheet. | Same values and calculations. | Same. |
-| Price, value, and final action | Saved LSEG market data and worksheet. | Same LSEG price, low value, and Sell action. | Same. |
-| Data Center 75% source pointer | Team report points to the wrong line. | Same pointer appears in joined report. | Missing source pointer; not a join change. |
+| Claim group | Parts alone | Joined desk and change |
+|---|---|---|
+| Earnings-release operating claims | Saved team report. | Same amounts and periods; no change. |
+| Annual SEC facts and ratios | Saved team report and worksheet. | Same values and calculations; no change. |
+| Price, value, and final action | Saved LSEG market data and worksheet. | Same LSEG price, low value, and Sell action; no change. |
+| Data Center 75% source pointer | Team report points to the wrong line. | Same pointer appears in joined report; missing source pointer, not a join change. |
 
 The pipeline join made the run reproducible and combined the verified report, worksheet action, hooks, and later context modules. It did not change an audited core value. A changed value would be retained only if the saved filing supported it.
 
