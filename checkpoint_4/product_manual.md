@@ -153,17 +153,17 @@ worksheet as the sole source of the final client action.
 
 | Run | Original view | LSEG reaction status | Honest conclusion |
 |---|---|---|---|
-| NVDA live run | Not computed. | Pending first post-filing LSEG close. | The desk did not force a view without a required input. |
-| DELL live run | Less than the price. | Pending first post-filing LSEG close. | One observation is not evidence of accuracy. |
-| MRVL live run | Less than the price. | Pending first post-filing LSEG close. | The report has a supported view; one observation is not evidence of accuracy. |
-| CRM live run | Hold; value not computed. | Pending first post-filing LSEG close. | The desk preserved the valuation limitation rather than forcing a directional view. |
+| NVDA live run | Not computed. | -2.89% next-session LSEG reaction. | The desk did not force a directional view without a required input. |
+| DELL live run | Less than the price. | +0.60% next-session LSEG reaction. | The view disagreed with this one-day reaction; one observation is not evidence of accuracy. |
+| MRVL live run | Less than the price. | +0.16% next-session LSEG reaction. | The view disagreed with this one-day reaction; one observation is not evidence of accuracy. |
+| CRM live run | Hold; value not computed. | -4.93% next-session LSEG reaction. | The desk preserved the valuation limitation rather than forcing a directional view. |
 
 The [hit-rate and base-rate table](hit_rate.md) uses the same LSEG daily price
-source as the desk. It keeps the reaction and the Costco historical base-rate
-calculation pending until LSEG Workspace Desktop is open and the required
-eight Costco EDGAR Accepted times are entered. A one-day reaction does not test
-a multi-year value range, and the manual makes no base-rate comparison before
-the LSEG calculation is complete.
+source as the desk. On 2026-12-08, its four live-run first reactions and eight
+Costco historical reactions were calculated from saved or listed EDGAR Accepted
+times. The Costco median absolute next-session reaction was 2.33%. The two
+directional desk views had 0 agreements out of 2 reactions. Neither result
+tests a multi-year value range or validates an investment method.
 
 ## Audits
 

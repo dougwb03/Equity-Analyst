@@ -25,7 +25,7 @@ It must contain permanent GitHub links to the frozen project snapshot.
 - [x] The Week 5 parts-alone versus joined-desk table is in `checkpoint_4/join_evaluation.md` and summarized in the product manual.
 - [x] The live-record table lists EDGAR Accepted times, commit times, report paths, and inside-window status.
 - [x] The manual documents the desk’s evidence limits and does not claim predictive validation.
-- [ ] The hit-rate and historical base-rate tables remain intentionally incomplete because the required LSEG event-close calculation has not been run. Do not claim predictive accuracy.
+- [x] The hit-rate and historical base-rate tables use current LSEG event-close calculations. The manual states their small-sample and one-day-reaction limits; it does not claim predictive accuracy.
 - [ ] Create the final project snapshot commit, freeze its links in `Project_Ledger.md`, and upload that single Markdown file to Brightspace.
 
 ## Friday submission steps
