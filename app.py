@@ -69,9 +69,12 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
             terminal.code("\n".join(log[-80:]), language="text")
         exit_code = process.wait()
 
-    if exit_code == 0 and report_path and report_path.exists():
+    if report_path and report_path.exists():
         completed.progress(100, text="Final desk report complete")
-        status.success("The fixed pipeline completed.")
+        if exit_code == 0:
+            status.success("The fixed pipeline completed.")
+        else:
+            status.warning("The core verified report completed; a later enrichment recorded a limitation. Review the terminal log.")
     else:
         completed.empty()
         status.error("The run did not complete. Copy the terminal output below for debugging.")

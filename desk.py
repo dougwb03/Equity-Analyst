@@ -433,6 +433,10 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     add_on_placeholder(run_dir,"analyst_consensus.md","External analyst-consensus context",required_section=True)
     started=time.monotonic(); report=final_report(run_dir,ticker,timings); timings["final report"]=time.monotonic()-started
     print(f"final report: {timings['final report']:.1f} seconds")
+    # The checked core report is available before optional enrichments finish.
+    # Print its path now so the UI can show it even if a later add-on records
+    # an honest limitation or the external provider becomes unavailable.
+    print(f"Final desk report: {report}")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
     _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
     _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
