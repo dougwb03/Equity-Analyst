@@ -133,6 +133,10 @@ st.markdown("""
         min-height: 150px; padding: 1rem 1.15rem; box-shadow: 0 4px 12px rgba(7, 31, 61, 0.06); }
     .ledger-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
     .ledger-card p { color: #53687e; font-size: 0.94rem; margin: 0; }
+    .ledger-card { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 12px;
+        min-height: 150px; padding: 1rem 1.15rem; box-shadow: 0 4px 12px rgba(7, 31, 61, 0.06); }
+    .ledger-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+    .ledger-card p { color: #53687e; font-size: 0.94rem; margin: 0; }
     .stTabs [data-baseweb="tab-list"] { gap: 0.45rem; border-bottom: 1px solid var(--ledger-line); }
     .stTabs [data-baseweb="tab"] {
         background: #ffffff; border: 1px solid var(--ledger-line); border-bottom: 0;
@@ -162,8 +166,8 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-home_tab, desk_tab, report_tab, brief_tab, seeker_tab, worksheet_tab = st.tabs([
-    "Welcome", "Run Desk", "Final Desk Report", "Client Brief", "SEC Spinoff Seeker", "Lab 07 Worksheet"
+home_tab, desk_tab, report_tab, brief_tab, features_tab = st.tabs([
+    "Welcome", "Run Desk", "Final Desk Report", "Client Brief", "What Makes It Different"
 ])
 
 with home_tab:
@@ -177,31 +181,6 @@ with home_tab:
     with right:
         st.markdown("""<div class="ledger-card"><h3>3. Support the decision</h3><p>Valuation, peer context, guidance, bull/base/bear monitors, and analyst context inform—without replacing—the worksheet decision.</p></div>""", unsafe_allow_html=True)
     st.info("Start in **Run Desk**. Then open **Final Desk Report** for the audit-grade report or **Client Brief** for the presentation-ready view.")
-
-with seeker_tab:
-    st.title("SEC Spinoff Seeker")
-    st.caption("Enter an inclusive distribution-date start date. The report uses cited EDGAR facts and guarded prices.")
-    with st.form("run_spinoff_seeker"):
-        start_date = st.date_input("Distribution date on or after", value=datetime(2025, 11, 15)).isoformat()
-        run_screen = st.form_submit_button("Run screen", type="primary")
-    if run_screen:
-        with st.spinner("Reading EDGAR indexes and filing folders. This can take several minutes."):
-            exit_code, log, report_path = run_spinoff_seeker(start_date)
-        st.session_state["spinoff_log"] = log
-        if exit_code == 0 and report_path:
-            st.session_state["spinoff_report"] = str(report_path)
-            st.success("Screen complete.")
-        else:
-            st.error("The screen did not complete. Copy the exact output below for debugging.")
-    if st.session_state.get("spinoff_report"):
-        path = Path(st.session_state["spinoff_report"])
-        if path.exists():
-            st.subheader("Spinoff report")
-            st.caption(str(path))
-            st.markdown(path.read_text(encoding="utf-8"))
-    if st.session_state.get("spinoff_log"):
-        with st.expander("Terminal output"):
-            st.code(st.session_state["spinoff_log"], language="text")
 
 with desk_tab:
     st.title("Run the Equity Research Desk")
@@ -268,22 +247,13 @@ with brief_tab:
     else:
         st.info("Choose a saved run in **Run Desk** first.")
 
-with worksheet_tab:
-    st.title("Lab 07 Worksheet")
-    st.caption("Open a saved team run. The verified report and its dated worksheet remain separate, filing-backed artifacts.")
-    saved_runs = [path.parent for path in sorted((ROOT / "runs").glob("**/verified_report.md"), reverse=True)
-                  if list(path.parent.glob("worksheet_*.md"))]
-    options = {path.name: path for path in saved_runs}
-    choice = st.selectbox("Saved team run", options=[""] + list(options), format_func=lambda value: "Select a saved run" if not value else value)
-    if choice:
-        run = options[choice]
-        worksheet = sorted(run.glob("worksheet_*.md"))[-1]
-        report_column, worksheet_column = st.columns(2)
-        with report_column:
-            st.subheader("Verified team report")
-            st.caption(str(run / "verified_report.md"))
-            st.markdown(report_for_page((run / "verified_report.md").read_text(encoding="utf-8")), unsafe_allow_html=False)
-        with worksheet_column:
-            st.subheader("Worksheet")
-            st.caption(str(worksheet))
-            st.markdown(worksheet.read_text(encoding="utf-8"), unsafe_allow_html=False)
+with features_tab:
+    st.title("What Makes Team Ledger Different")
+    st.caption("The desk connects business evidence with an investor decision, while keeping every output bounded by saved sources.")
+    feature_left, feature_right = st.columns(2)
+    with feature_left:
+        st.markdown("""<div class="ledger-card"><h3>Source-gated research team</h3><p>Four research roles develop the analysis. The Verifier checks each displayed figure against a saved SEC line, XBRL fact, or deterministic calculation before the report is saved.</p></div>""", unsafe_allow_html=True)
+        st.markdown("""<div class="ledger-card"><h3>Guidance credibility monitor</h3><p>The desk saves the current release and prior earnings releases. It reports a guidance result only when it can match the metric, period, units, and range without estimation.</p></div>""", unsafe_allow_html=True)
+    with feature_right:
+        st.markdown("""<div class="ledger-card"><h3>Relative-value coverage</h3><p>The desk selects public peers. SEC and LSEG-validated facts drive the formal comparison; clearly labeled Yahoo rows preserve peer coverage when validation is unavailable.</p></div>""", unsafe_allow_html=True)
+        st.markdown("""<div class="ledger-card"><h3>Filing-bounded thesis matrix</h3><p>Bull, Base, and Bear conditions turn current revenue, margin, cash conversion, and leverage evidence into concrete next-filing tests. The matrix does not invent a forecast.</p></div>""", unsafe_allow_html=True)
