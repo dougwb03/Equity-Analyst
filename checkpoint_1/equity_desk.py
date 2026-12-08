@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import time
 import warnings
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -81,9 +82,21 @@ class EdgarClient:
         self.session.headers.update({"User-Agent": agent, "Accept-Encoding": "gzip, deflate"})
 
     def get(self, url: str) -> requests.Response:
-        response = self.session.get(url, timeout=45)
-        response.raise_for_status()
-        return response
+        # EDGAR can occasionally close an otherwise valid connection under
+        # load. Retry a transient transport failure before treating the run as
+        # failed; preserve the original error if every bounded attempt fails.
+        error: requests.RequestException | None = None
+        for attempt in range(3):
+            try:
+                response = self.session.get(url, timeout=45)
+                response.raise_for_status()
+                return response
+            except requests.RequestException as exc:
+                error = exc
+                if attempt < 2:
+                    time.sleep(1 + attempt)
+        assert error is not None
+        raise error
 
     def get_json(self, url: str) -> dict[str, Any]:
         return self.get(url).json()
