@@ -94,11 +94,14 @@ class AgentTeamTests(unittest.TestCase):
         raw = (
             "#### Demand momentum: 3/5 — Filing-backed demand evidence.\n\n"
             "### Main support:\n\nSupport.\n\n"
+            "**Insight:** A filing-backed investor implication. <!-- [source: line|file=8-K.txt|line=8] -->\n\n"
             "### Citation Contract\n\nUse these exact hidden source records after the sentence."
         )
         cleaned = agent_team.sanitize_role_output(raw)
         self.assertIn("**Demand momentum:** 3/5", cleaned)
         self.assertIn("**Main support:**", cleaned)
+        self.assertIn("**Insight: A filing-backed investor implication.**", cleaned)
+        self.assertIn("file=8-K.txt|line=8", cleaned)
         self.assertNotIn("Citation Contract", cleaned)
         self.assertNotIn("####", cleaned)
 

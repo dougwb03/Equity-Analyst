@@ -197,6 +197,10 @@ def sanitize_role_output(text: str) -> str:
         r"**\1:** ", text,
     )
     text = re.sub(
+        r"(?mi)^\s*(?:[-*]\s*)?\*\*(Demand momentum|Expansion capacity|Strategic durability)\s*:\*\*\s*([1-5]\s*/\s*5)\s*$",
+        r"**\1:** \2", text,
+    )
+    text = re.sub(
         r"(?mi)^\s*#{1,6}\s*(Main support|Main risk|Monitor|Valuation limit)\s*:\s*$",
         r"**\1:**", text,
     )
@@ -204,6 +208,20 @@ def sanitize_role_output(text: str) -> str:
         r"(?mi)^\s*\*\*(Filing-backed investment context, not the final client view\.)\*\*\s*$",
         r"\1", text,
     )
+    # A provider often places the bold marker immediately after ``Insight:``.
+    # Preserve the supplied claim and citation rather than discarding it and
+    # falling back to a generic monitor in the compiler.
+    def normalize_insight(match: re.Match[str]) -> str:
+        body = match.group(1).strip()
+        source = ""
+        source_match = re.search(r"\s*(<!--\s*\[source:.*?\]\s*-->)\s*$", body, re.I)
+        if source_match:
+            source = " " + source_match.group(1)
+            body = body[:source_match.start()].rstrip()
+        if not body:
+            return match.group(0)
+        return "**Insight: " + body.rstrip() + "**" + source
+    text = re.sub(r"(?mi)^\s*\*\*Insight:\*\*\s*(.+)$", normalize_insight, text)
     return text.strip()
 
 
