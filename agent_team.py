@@ -200,6 +200,13 @@ def sanitize_role_output(text: str) -> str:
         r"(?mi)^\s*(?:[-*]\s*)?\*\*(Demand momentum|Expansion capacity|Strategic durability)\s*:\*\*\s*([1-5]\s*/\s*5)\s*$",
         r"**\1:** \2", text,
     )
+    # Another common rendering bolds the label *and* score, then puts the
+    # explanation outside the bold span. Convert it to the report-row form so
+    # the compiler cannot lose the middle scorecard.
+    text = re.sub(
+        r"(?mi)^\s*(?:[-*]\s*)?\*\*(Demand momentum|Expansion capacity|Strategic durability)\s*:\s*([1-5]\s*/\s*5)\s*(?:—|-)\*\*\s*(.+)$",
+        r"**\1:** \2 — \3", text,
+    )
     text = re.sub(
         r"(?mi)^\s*#{1,6}\s*(Main support|Main risk|Monitor|Valuation limit)\s*:\s*$",
         r"**\1:**", text,
@@ -209,6 +216,10 @@ def sanitize_role_output(text: str) -> str:
         r"\1", text,
     )
     text = re.sub(r"(?mi)^\s*#{1,6}\s+\*\*Insight:\*\*\s*", "**Insight:** ", text)
+    # A trailing citation list is formatting noise. The report contract places
+    # a source directly beside the supported sentence, not in a detached list.
+    text = re.sub(r"(?mi)^\s*\*\*Citations:\*\*\s*$\n?", "", text)
+    text = re.sub(r"(?mi)^\s*[-*]\s*<!--\s*\[source:.*?\]\s*-->\s*$\n?", "", text)
     # A provider often places the bold marker immediately after ``Insight:``.
     # Preserve the supplied claim and citation rather than discarding it and
     # falling back to a generic monitor in the compiler.
@@ -1106,7 +1117,21 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
             line, re.I,
         )
         if score:
-            gated.append(score.group(1) + " The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted. " + citations)
+            # Retain the qualitative explanation of a score when only one
+            # unsupported count or percentage prevents verification. This is
+            # more useful than removing the entire expansion or durability
+            # assessment, while still omitting the unverified number.
+            qualitative = NUMBER.sub("", SOURCE.sub("", line[score.end():])).strip(" —-;,. ")
+            qualitative = re.sub(
+                r"\b(?:the company )?(?:operates?|has operations?)\s+in\s+countries\b.*?\band\s+(?=(?:has )?plans?\b)",
+                "",
+                qualitative,
+                flags=re.I,
+            ).strip()
+            if qualitative:
+                gated.append(score.group(1) + " " + qualitative + (" " + citations if citations else ""))
+            else:
+                gated.append(score.group(1) + " The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted. " + citations)
         elif line.lstrip().startswith("**Insight:"):
             gated.append("**Insight: The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.** " + citations)
         else:
@@ -1199,11 +1224,17 @@ def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
     # An Advisor Insight without a source is not sufficiently auditable. The
     # deterministic cash-flow insight is distinct from the Main support and
     # remains valid for any issuer with these three annual SEC facts.
-    report = re.sub(
-        r"(?m)^\*\*Insight:.*?\*\*(?!\s*<!--\s*\[source:)",
-        insight,
-        report,
-    )
+    investment_start = re.search(r"(?m)^## Investment Recommendation\s*$", report)
+    if investment_start:
+        prefix, advisor = report[:investment_start.end()], report[investment_start.end():]
+        # The deterministic fallback belongs only to the Advisor section. It
+        # must never replace a Research Analyst's operating Insight.
+        advisor = re.sub(
+            r"(?m)^\*\*Insight:.*?\*\*(?!\s*<!--\s*\[source:)",
+            insight,
+            advisor,
+        )
+        report = prefix + advisor
     # An operating trend is not itself a valuation constraint. Keep the
     # Advisor honest about the boundary between fundamentals and the later
     # price-based worksheet decision.

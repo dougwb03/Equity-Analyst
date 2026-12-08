@@ -111,6 +111,11 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("**Demand momentum:** 2/5 — Demand declined.", cleaned)
         self.assertIn("file=8-K.txt|line=17", cleaned)
 
+    def test_role_output_sanitizer_normalizes_bulleted_bold_market_score(self):
+        raw = "* **Expansion capacity: 4/5 —** Stores and digital channels are expanding."
+        cleaned = agent_team.sanitize_role_output(raw)
+        self.assertEqual(cleaned, "**Expansion capacity:** 4/5 — Stores and digital channels are expanding.")
+
     def test_role_output_sanitizer_formats_heading_insight_with_separate_source(self):
         raw = "#### **Insight:** A specific operational monitor.\n<!-- [source: line|file=8-K.txt|line=8] -->"
         cleaned = agent_team.sanitize_role_output(raw)
@@ -365,7 +370,8 @@ class AgentTeamTests(unittest.TestCase):
             report = "- **Demand momentum:** 2/5 - Comparable sales declined 9%. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->"
             gated = agent_team.source_gate(report, run, {"concepts": {}})
             self.assertIn("Demand momentum:** 2/5", gated)
-            self.assertIn("unsupported numerical detail is omitted", gated)
+            self.assertIn("Comparable sales declined", gated)
+            self.assertNotIn("9%", gated)
             self.assertNotIn("saved evidence does not establish", gated)
 
     def test_source_gate_keeps_supported_qualitative_sentence_in_mixed_paragraph(self):
