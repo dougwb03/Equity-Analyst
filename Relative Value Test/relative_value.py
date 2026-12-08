@@ -171,7 +171,7 @@ def calculate(target: dict[str, Any], peers: list[dict[str, Any]]) -> dict[str, 
     if price is None or eps is None:
         return {
             "status": "not computed",
-            "reason": "target filing-time price or annual diluted EPS is unavailable",
+            "reason": "target filing-time price is unavailable or annual diluted EPS is missing or non-positive; trailing P/E is not meaningful for a loss",
             "eligible_peer_count": len(usable),
         }
     if len(usable) < 2:
@@ -233,9 +233,9 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
         difference = float(result["difference_pct"])
         interpretation = (
             "supportive relative-value context only; the worksheet decision remains unchanged"
-            if difference >= 0.20 else
+            if difference >= 20.0 else
             "cautionary relative-value context only; the worksheet decision remains unchanged"
-            if difference <= -0.20 else
+            if difference <= -20.0 else
             "neutral relative-value context; the worksheet decision remains unchanged"
         )
         lines += [
@@ -250,6 +250,21 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
             f"- Eligible peers: {result['eligible_peer_count']}.",
             "- **Investor interpretation: neutral.** The evidence does not establish a SEC/LSEG relative-P/E result, so this add-on does not change the worksheet decision.",
         ]
+    if any("parent includes other businesses" in str(peer.get("selection", "")) for peer in peers):
+        lines.append("- Comparability limit: some named competitors are business units of diversified parents. Their consolidated growth and margins cover other businesses, so the figures below are not a like-for-like ranking of the competing products.")
+    # Compare operating measures independently of P/E, including loss-making targets.
+    validated = [peer for peer in peers if peer.get("validation_status", "SEC/LSEG validated") == "SEC/LSEG validated"]
+    for key, label in (("revenue_growth", "revenue growth"), ("operating_margin", "operating margin")):
+        target_metric = target.get(key)
+        peer_metrics = [p[key] for p in validated if isinstance(p.get(key), (int, float)) and not isinstance(p.get(key), bool) and math.isfinite(p[key])]
+        if isinstance(target_metric, (int, float)) and not isinstance(target_metric, bool) and math.isfinite(target_metric) and len(peer_metrics) >= 2:
+            median = statistics.median(peer_metrics)
+            gap = (target_metric - median) * 100
+            direction = "above" if gap > 0 else "below" if gap < 0 else "equal to"
+            lines.append(f"- **Operating comparison — {label}:** {target_metric:.1%} versus peer median {median:.1%} ({abs(gap):.1f} percentage points {direction}; {len(peer_metrics)} peers). Check whether the gap is durable and whether the price already reflects it before investing.")
+        else:
+            lines.append(f"- **Operating comparison — {label}:** not established; the target and at least two validated peers need comparable data.")
+    lines.append("- Investor action: investigate the drivers of any growth and margin gaps in the cited filings; a cheaper multiple alone is not a margin of safety. Fiscal periods and business mixes may differ.")
     source = discovery.get("source", "saved filing and catalog selection")
     lines.append(f"- Discovery record: {source}.")
     if discovery.get("limit"):

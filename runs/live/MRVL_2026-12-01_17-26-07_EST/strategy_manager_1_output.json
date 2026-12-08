@@ -1,0 +1,5 @@
+{
+  "role": "Strategy Manager",
+  "attempt": 1,
+  "output": "REWORK ROLE: Research Analyst|Financial Analyst|Investment Advisor; PART: Investment Recommendation; FEEDBACK: The investment context is not the final client view and should be replaced with a filing-backed assessment."
+}

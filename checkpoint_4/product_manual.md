@@ -22,10 +22,12 @@ flowchart TD
     B -->|screen only| C[SEC Spinoff Seeker\nregistry and ranked screen]
     C --> D[Agent team: saved filings and facts]
     B -->|ticker| D
-    D --> E[Research, Financial, and Investment roles]
+    D --> E[Research Analyst, Financial Analyst, Investment Advisor]
     E --> F[Strategy Manager review]
     F --> G[Verifier: verified_report.md]
-    G --> H[Worksheet: market data and value range]
+    G --> H[Client valuation skill: worksheet and value range]
+    P[LSEG closes reader] --> H
+    Q[SEC filing reader and saved tools] --> D
     H --> I[Evidence hook: worksheet]
     I --> J[Worksheet final client decision]
     J --> K[Peer comparison and guidance monitor]
@@ -111,6 +113,13 @@ mid inputs in `worksheet_settings.json`, prints its arithmetic, and compares
 the low value with the filing-time regular-way close. A missing required input
 stays `not known` or `not computed`; the desk does not estimate it.
 
+The cash-flow capitalization is a static anchor, not a forecast. It does not
+explicitly forecast growth, reinvestment, or dilution, or separately value net
+cash and debt. Its fixed rates can produce values far from the market price,
+especially for a growing company. The forecast calculator in
+`scripts/forecast_valuation.py` is tested but is not connected to the desk's
+worksheet or client action. It is not a validated production valuation method.
+
 The worksheet gives Buy only when its declared margin of safety and financial-
 strength requirements are both met. It gives Sell only when its declared
 overvaluation gap and a filing-derived weakness are both present. A price gap
@@ -133,9 +142,9 @@ whether a report is inside the window. The authoritative index is
 
 | Ticker | Trigger filing | Accepted time, Eastern | Commit time | Status | Client view |
 |---|---|---:|---|---|---|
-| CRWV | 8-K `0001769628-26-000461` | 2026-11-10 16:05:53 | `7aa2fa0` | Late catch-up; not a clean client report. | Not used as a scored client view. |
+| CRWV | 8-K `0001769628-26-000461` | 2026-11-10 16:05:53 | `7aa2fa0`, 2026-11-15 20:27:27 Eastern | Late catch-up; not a clean client report. | Not used as a scored client view. |
 | NVDA | 8-K `0001045810-26-000088` | 2026-11-17 16:20:51 | `c62cdc4`, 2026-11-17 18:47:35 Eastern | Inside 24 hours. | Not computed: filing-sourced share count was unavailable. |
-| DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 12:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
+| DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 11:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
 | MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
 | CRM | 8-K `0001108524-26-000258` | 2026-12-02 16:06:37 | `392c6c3`, 2026-12-03 09:08:23 Eastern | Inside 24 hours. | Hold: the filing packet did not establish both a share count and a low value per share. |
 
@@ -206,6 +215,26 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 | Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
 
+## Later diagnostic run: Snowflake
+
+A non-live diagnostic run on 2026-12-08 used Snowflake's saved earnings release
+and filings. It was not a Week 4–7 live report and was not part of the two
+human-audited tables or the hit-rate sample. The saved close was $298.75; the
+current static worksheet returned low and mid anchors of $52.42 and $62.90
+and a Sell. A separately sourced analyst-consensus snapshot said strong buy;
+its coverage and timing may differ. This gap is a warning to inspect the
+method and assumptions, not proof that either view is correct. The model's
+narrative was rejected because it contained an unsupported number. The full
+run, including provider waits, took about 10 minutes. Both the valuation and
+runtime require further work before relying on this desk in a live case.
+
+The guidance monitor now retains the outlook table and its GAAP or non-GAAP
+labels. For Snowflake, it records increased product-revenue and non-GAAP margin
+guidance. The peer comparison now recognizes named cloud competitors, but
+Amazon, Microsoft, and Alphabet are diversified parents; their consolidated
+results are not direct product-level comparisons. These features provide
+context and do not change the worksheet action.
+
 ## What the desk cannot show
 
 - A filing-backed screen does not prove a spinoff is undervalued.
@@ -218,6 +247,8 @@ The pipeline join made the run reproducible and combined the verified report, wo
 - Human review is necessary for filing context and accounting definitions.
 
 ## Team contributions
+
+Each member must confirm that their own paragraph states their contribution in their own words.
 
 **Douglas Buckeridge — desk and project management.** Douglas built and
 maintains the desk workflow, agent-team integration, verification controls, and
@@ -246,8 +277,7 @@ finalized.
 
 From a fresh clone, install `requirements.txt`, create a local `.env` with the
 user’s own approved credentials, open LSEG Workspace Desktop, and follow the
-repository README. Credentials are never committed. The Session 10 ready check
-will record the exact command, date, runner, and whether help was needed.
+repository README. Credentials are never committed. The ready check in `audits.md` records the earlier run; a fresh-clone check of the current snapshot remains to be done.
 
 This is a learning exercise, not financial advice.
 

@@ -1,0 +1,6613 @@
+[
+  {
+    "new_company_cik": "0001070789",
+    "new_company_name": "HyOrc Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1070789/0001493152-26-012036.txt",
+      "accession": "0001493152-26-012036",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-K",
+      "10-K",
+      "10-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "HYOR",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070789/0001493152-26-012036.txt",
+        "accession": "0001493152-26-012036",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 737089956,
+      "date": "2025-12-27",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070789/0001493152-26-012036.txt",
+        "accession": "0001493152-26-012036",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1070789/0001493152-26-012036.txt",
+        "accession": "0001493152-26-012036",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001106861",
+    "new_company_name": "CS DIAGNOSTICS CORP.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1106861/0001214659-26-003205.txt",
+      "accession": "0001214659-26-003205",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "support) is in Europe",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1106861/0001214659-26-003205.txt",
+        "accession": "0001214659-26-003205",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "for",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1106861/0001214659-26-003205.txt",
+        "accession": "0001214659-26-003205",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "67.25",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1106861/0001214659-26-003205.txt",
+        "accession": "0001214659-26-003205",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 67.25,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "67.25",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/1106861/0001214659-26-003205.txt",
+              "accession": "0001214659-26-003205",
+              "form": "10-12G/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0001160420",
+    "new_company_name": "Adia Nutrition, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1160420/0001683168-25-008925.txt",
+      "accession": "0001683168-25-008925",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4"
+    ],
+    "symbol": {
+      "value": "ADIA",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1160420/0001683168-25-008925.txt",
+        "accession": "0001683168-25-008925",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 10000000,
+      "date": "2025-09-30",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1160420/0001683168-25-008925.txt",
+        "accession": "0001683168-25-008925",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1160420/0001683168-25-008925.txt",
+        "accession": "0001683168-25-008925",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001170839",
+    "new_company_name": "HUMITECH INTERNATIONAL GROUP INC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1170839/0001829126-25-009558.txt",
+      "accession": "0001829126-25-009558",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "symbol": {
+      "value": "Flag",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1170839/0001829126-25-009558.txt",
+        "accession": "0001829126-25-009558",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 3871465,
+      "date": "2025-09-30",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1170839/0001829126-25-009558.txt",
+        "accession": "0001829126-25-009558",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001192323",
+    "new_company_name": "Superstar Platforms Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1192323/0001493152-25-027728.txt",
+      "accession": "0001493152-25-027728",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "DWIS",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1192323/0001493152-25-027728.txt",
+        "accession": "0001493152-25-027728",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 180147046,
+      "date": "2025-08-21",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1192323/0001493152-25-027728.txt",
+        "accession": "0001493152-25-027728",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1192323/0001493152-25-027728.txt",
+        "accession": "0001493152-25-027728",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001465311",
+    "new_company_name": "Zicix Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1465311/0001683168-25-009184.txt",
+      "accession": "0001683168-25-009184",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "10-Q"
+    ],
+    "parent_company": {
+      "value": "and our subsidiary) may be subject to the risks of uncertainty of any future actions of the",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1465311/0001683168-25-009184.txt",
+        "accession": "0001683168-25-009184",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 2715081,
+      "date": "2025-10-09",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1465311/0001683168-25-009184.txt",
+        "accession": "0001683168-25-009184",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1465311/0001683168-25-009184.txt",
+        "accession": "0001683168-25-009184",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001807689",
+    "new_company_name": "FAST CASUAL CONCEPTS, INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1807689/0001171520-25-000364.txt",
+      "accession": "0001171520-25-000364",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "FCCI",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1807689/0001171520-25-000364.txt",
+        "accession": "0001171520-25-000364",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1807689/0001171520-25-000364.txt",
+        "accession": "0001171520-25-000364",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001938649",
+    "new_company_name": "Partners Group Lending Fund, LLC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1938649/0001398344-25-022745.txt",
+      "accession": "0001398344-25-022745",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the Adviser and Partners Group, Partners Group Holding AG, is listed on the SIX Swiss Ex",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1938649/0001398344-25-022745.txt",
+        "accession": "0001398344-25-022745",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1938649/0001398344-25-022745.txt",
+        "accession": "0001398344-25-022745",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001977837",
+    "new_company_name": "MADE IN USA INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1977837/0001683168-25-009285.txt",
+      "accession": "0001683168-25-009285",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "USDW",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1977837/0001683168-25-009285.txt",
+        "accession": "0001683168-25-009285",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1977837/0001683168-25-009285.txt",
+        "accession": "0001683168-25-009285",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002025369",
+    "new_company_name": "Third Point Private Capital Partners",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2025369/0001104659-26-000253.txt",
+      "accession": "0001104659-26-000253",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2025369/0001104659-26-000253.txt",
+        "accession": "0001104659-26-000253",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002027033",
+    "new_company_name": "Eagle Point Trinity Senior Secured Lending Co",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2027033/0001104659-25-118913.txt",
+      "accession": "0001104659-25-118913",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2027033/0001104659-25-118913.txt",
+        "accession": "0001104659-25-118913",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002029297",
+    "new_company_name": "Grayscale Bittensor Trust (TAO)",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2029297/0001193125-25-312006.txt",
+      "accession": "0001193125-25-312006",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the Sponsor, is reported to be one of the largest holders of TAO, and has investments in",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2029297/0001193125-25-312006.txt",
+        "accession": "0001193125-25-312006",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "GTAO",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2029297/0001193125-25-312006.txt",
+        "accession": "0001193125-25-312006",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002046946",
+    "new_company_name": "Ares Sports, Media & Entertainment Opportunities LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2046946/0001104659-25-121226.txt",
+      "accession": "0001104659-25-121226",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002049860",
+    "new_company_name": "Electrified Materials Corp / IN",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2049860/0001477932-25-009149.txt",
+      "accession": "0001477932-25-009149",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "American Resources Corporation (Nasdaq",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2049860/0001477932-25-009149.txt",
+        "accession": "0001477932-25-009149",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "ized",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2049860/0001477932-25-009149.txt",
+        "accession": "0001477932-25-009149",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2049860/0001477932-25-009149.txt",
+        "accession": "0001477932-25-009149",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002056516",
+    "new_company_name": "CIFC Direct Lending Evergreen Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2056516/0001193125-26-307369.txt",
+      "accession": "0001193125-26-307369",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q"
+    ],
+    "parent_company": {
+      "value": "that has, (i) become the subject of a proceeding under the Bankruptcy Code or any other liq",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2056516/0001193125-26-307369.txt",
+        "accession": "0001193125-26-307369",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "or",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2056516/0001193125-26-307369.txt",
+        "accession": "0001193125-26-307369",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2056516/0001193125-26-307369.txt",
+        "accession": "0001193125-26-307369",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002061174",
+    "new_company_name": "Sound Point Direct Lending BDC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2061174/0001829126-26-001261.txt",
+      "accession": "0001829126-26-001261",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "10-K"
+    ],
+    "parent_company": {
+      "value": "or specified group companies, although the holders of such debt securities may be limited i",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2061174/0001829126-26-001261.txt",
+        "accession": "0001829126-26-001261",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2061174/0001829126-26-001261.txt",
+        "accession": "0001829126-26-001261",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002067876",
+    "new_company_name": "Versant Media Group, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+      "accession": "0001193125-25-306792",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "net (2,126 ) (2,344 ) (2,469 ) Net income 1,363 1,539 1,764 Balance, end of year",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2025-12-16",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "distribution_date": {
+      "value": "2026-01-02",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 3603750474,
+      "date": "2025-11-21",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+        "accession": "0001193125-25-306792",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "past its window",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2067876/0001193125-25-306792.txt",
+              "accession": "0001193125-25-306792",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002074450",
+    "new_company_name": "Apollo IG Core Replacement, L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2074450/0001193125-25-326963.txt",
+      "accession": "0001193125-25-326963",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2074450/0001193125-25-326963.txt",
+        "accession": "0001193125-25-326963",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002081628",
+    "new_company_name": "Rithm Perpetual Life Residential Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2081628/0001104659-25-115977.txt",
+      "accession": "0001104659-25-115977",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2081628/0001104659-25-115977.txt",
+        "accession": "0001104659-25-115977",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002082015",
+    "new_company_name": "Augusta SpinCo Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2082015/0001193125-25-316594.txt",
+      "accession": "0001193125-25-316594",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "shareholders is intended to qualify as a tax-free transaction under Section 355 and related",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082015/0001193125-25-316594.txt",
+        "accession": "0001193125-25-316594",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082015/0001193125-25-316594.txt",
+        "accession": "0001193125-25-316594",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082015/0001193125-25-316594.txt",
+        "accession": "0001193125-25-316594",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002082557",
+    "new_company_name": "Golub Capital Private Income Fund S",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2082557/0001104659-26-033965.txt",
+      "accession": "0001104659-26-033965",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082557/0001104659-26-033965.txt",
+        "accession": "0001104659-26-033965",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002082559",
+    "new_company_name": "Golub Capital Private Income Fund I",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2082559/0001104659-26-033964.txt",
+      "accession": "0001104659-26-033964",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082559/0001104659-26-033964.txt",
+        "accession": "0001104659-26-033964",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002089126",
+    "new_company_name": "PennantPark Private Income Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2089126/0001193125-25-309940.txt",
+      "accession": "0001193125-25-309940",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089126/0001193125-25-309940.txt",
+        "accession": "0001193125-25-309940",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002093101",
+    "new_company_name": "Atrium Therapeutics, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+      "accession": "0001193125-26-055010",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "Araxes Pharma LLC, since May 2012. Previously, Dr. Wilson served as a director of Zosano Ph",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+        "accession": "0001193125-26-055010",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "for",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+        "accession": "0001193125-26-055010",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 15514966,
+      "date": "2026-02-12",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+        "accession": "0001193125-26-055010",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+        "accession": "0001193125-26-055010",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+        "accession": "0001193125-26-055010",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2093101/0001193125-26-055010.txt",
+              "accession": "0001193125-26-055010",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002095486",
+    "new_company_name": "Blackstone Multi-Strategy Hedge Fund L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2095486/0001193125-26-014271.txt",
+      "accession": "0001193125-26-014271",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002096330",
+    "new_company_name": "CVC-PE Global Private Equity Fund, LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2096330/0001193125-26-057161.txt",
+      "accession": "0001193125-26-057161",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "or specified group companies, although the holders of such debt securities may be limited i",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2096330/0001193125-26-057161.txt",
+        "accession": "0001193125-26-057161",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2096330/0001193125-26-057161.txt",
+        "accession": "0001193125-26-057161",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002098382",
+    "new_company_name": "Primus Acquisition Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2098382/0001213900-25-115421.txt",
+      "accession": "0001213900-25-115421",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "10-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2098382/0001213900-25-115421.txt",
+        "accession": "0001213900-25-115421",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0000803097",
+    "new_company_name": "SportsQuest, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/803097/0001683168-26-003868.txt",
+      "accession": "0001683168-26-003868",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "as of December 31, 2025, and 2024. Use of Estimates and Assumptions and Critical Accounting",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/803097/0001683168-26-003868.txt",
+        "accession": "0001683168-26-003868",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 4024163151,
+      "date": "2026-04-16",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/803097/0001683168-26-003868.txt",
+        "accession": "0001683168-26-003868",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/803097/0001683168-26-003868.txt",
+        "accession": "0001683168-26-003868",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0000095572",
+    "new_company_name": "KiNRG, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/95572/0001213900-26-007267.txt",
+      "accession": "0001213900-26-007267",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "10-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "4",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q"
+    ],
+    "shares_outstanding": {
+      "value": 56900743,
+      "date": "2026-01-20",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/95572/0001213900-26-007267.txt",
+        "accession": "0001213900-26-007267",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001091326",
+    "new_company_name": "BIOMOLECULAR LIFE HOLDINGS, INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1091326/0001493152-26-047964.txt",
+      "accession": "0001493152-26-047964",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "BIOM",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1091326/0001493152-26-047964.txt",
+        "accession": "0001493152-26-047964",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1091326/0001493152-26-047964.txt",
+        "accession": "0001493152-26-047964",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001096296",
+    "new_company_name": "MINERALRITE Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1096296/0001539497-26-000849.txt",
+      "accession": "0001539497-26-000849",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1096296/0001539497-26-000849.txt",
+        "accession": "0001539497-26-000849",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1096296/0001539497-26-000849.txt",
+        "accession": "0001539497-26-000849",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001109262",
+    "new_company_name": "Allied Energy, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1109262/0001683168-26-000980.txt",
+      "accession": "0001683168-26-000980",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "AGGI",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1109262/0001683168-26-000980.txt",
+        "accession": "0001683168-26-000980",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 20194429021,
+      "date": "2026-02-11",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1109262/0001683168-26-000980.txt",
+        "accession": "0001683168-26-000980",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001115864",
+    "new_company_name": "ECOMINAS CORP.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+      "accession": "0001477932-26-002091",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-K",
+      "10-K",
+      "10-K",
+      "10-K"
+    ],
+    "symbol": {
+      "value": "in",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+        "accession": "0001477932-26-002091",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 107670830,
+      "date": "2026-03-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+        "accession": "0001477932-26-002091",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "76.22",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+        "accession": "0001477932-26-002091",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+        "accession": "0001477932-26-002091",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 76.22,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "76.22",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/1115864/0001477932-26-002091.txt",
+              "accession": "0001477932-26-002091",
+              "form": "10-12G/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0001289047",
+    "new_company_name": "AI Technology Group Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1289047/0001477932-26-001197.txt",
+      "accession": "0001477932-26-001197",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "10-Q",
+      "10-Q",
+      "DEF 14A",
+      "10-Q",
+      "4",
+      "DEF 14A",
+      "4",
+      "4",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "10-K",
+      "8-K",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "was",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1289047/0001477932-26-001197.txt",
+        "accession": "0001477932-26-001197",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 1603413,
+      "date": "2024-12-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1289047/0001477932-26-001197.txt",
+        "accession": "0001477932-26-001197",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1289047/0001477932-26-001197.txt",
+        "accession": "0001477932-26-001197",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001631463",
+    "new_company_name": "Barrel Energy Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1631463/0001477932-26-002858.txt",
+      "accession": "0001477932-26-002858",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1631463/0001477932-26-002858.txt",
+        "accession": "0001477932-26-002858",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001711141",
+    "new_company_name": "Leef Brands Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1711141/0001493152-26-006477.txt",
+      "accession": "0001493152-26-006477",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001745931",
+    "new_company_name": "JS BEAUTY LAND NETWORK TECHNOLOGY INC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1745931/0001493152-26-048210.txt",
+      "accession": "0001493152-26-048210",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "Name",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1745931/0001493152-26-048210.txt",
+        "accession": "0001493152-26-048210",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 4038658,
+      "date": "2025-12-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1745931/0001493152-26-048210.txt",
+        "accession": "0001493152-26-048210",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1745931/0001493152-26-048210.txt",
+        "accession": "0001493152-26-048210",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001984739",
+    "new_company_name": "Investcorp US Private Credit BDC II",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1984739/0001193125-26-001604.txt",
+      "accession": "0001193125-26-001604",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q"
+    ],
+    "parent_company": {
+      "value": "which is a leading global credit investment platform with assets under management of",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1984739/0001193125-26-001604.txt",
+        "accession": "0001193125-26-001604",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1984739/0001193125-26-001604.txt",
+        "accession": "0001193125-26-001604",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002033382",
+    "new_company_name": "Silver Point Private Credit Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2033382/0001193125-26-033707.txt",
+      "accession": "0001193125-26-033707",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2033382/0001193125-26-033707.txt",
+        "accession": "0001193125-26-033707",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002053365",
+    "new_company_name": "Biointra, Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+      "accession": "0002053365-26-000007",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "Filed herewith 10.7 Assignment of Share Grant, dated as of June 19, 2024, by Adamson Brothe",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+        "accession": "0002053365-26-000007",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 123650883,
+      "date": "2026-11-04",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+        "accession": "0002053365-26-000007",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "84.9",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+        "accession": "0002053365-26-000007",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+        "accession": "0002053365-26-000007",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 84.9,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "84.9",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2053365/0002053365-26-000007.txt",
+              "accession": "0002053365-26-000007",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002066811",
+    "new_company_name": "TCW SPECIALTY LENDING LLC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2066811/0001193125-26-030525.txt",
+      "accession": "0001193125-26-030525",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4"
+    ],
+    "parent_company": {
+      "value": "of TCW) along with all entities controlled directly or indirectly by TCW Group, Inc. Tempor",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2066811/0001193125-26-030525.txt",
+        "accession": "0001193125-26-030525",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2066811/0001193125-26-030525.txt",
+        "accession": "0001193125-26-030525",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002078008",
+    "new_company_name": "Versigent Ltd",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2078008/0001193125-26-096776.txt",
+      "accession": "0001193125-26-096776",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "which is resident for tax purposes in Switzerland. 2. SIGNIFICANT ACCOUNTING POLICIES Princ",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2078008/0001193125-26-096776.txt",
+        "accession": "0001193125-26-096776",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2026-03-17",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2078008/0001193125-26-096776.txt",
+        "accession": "0001193125-26-096776",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2078008/0001193125-26-096776.txt",
+        "accession": "0001193125-26-096776",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002082247",
+    "new_company_name": "FedEx Freight Holding Company, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+      "accession": "0001104659-26-041977",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "10-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "thereof in substantially the same proportion as their ownership of the voting securities of",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2026-05-15",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 238547667,
+      "date": "2026-02-28",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+        "accession": "0001104659-26-041977",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2082247/0001104659-26-041977.txt",
+              "accession": "0001104659-26-041977",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002083477",
+    "new_company_name": "APS BDC, LLC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2083477/0001193125-26-001054.txt",
+      "accession": "0001193125-26-001054",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the OHA Adviser. We are an",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083477/0001193125-26-001054.txt",
+        "accession": "0001193125-26-001054",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "100",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083477/0001193125-26-001054.txt",
+        "accession": "0001193125-26-001054",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083477/0001193125-26-001054.txt",
+        "accession": "0001193125-26-001054",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 100.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "100",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2083477/0001193125-26-001054.txt",
+              "accession": "0001193125-26-001054",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002083632",
+    "new_company_name": "Octave Intelligence plc",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2083632/0001628280-26-027570.txt",
+      "accession": "0001628280-26-027570",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "Credit Support Hexagon provides Octave with parent credit support in certain jurisdictions.",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083632/0001628280-26-027570.txt",
+        "accession": "0001628280-26-027570",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2026-05-22",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083632/0001628280-26-027570.txt",
+        "accession": "0001628280-26-027570",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083632/0001628280-26-027570.txt",
+        "accession": "0001628280-26-027570",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083632/0001628280-26-027570.txt",
+        "accession": "0001628280-26-027570",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002083785",
+    "new_company_name": "Sunbelt Rentals Holdings, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2083785/0001193125-26-024240.txt",
+      "accession": "0001193125-26-024240",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "DEF 14A",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "can force minority stockholders to sell their shares to the parent company in certain circu",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083785/0001193125-26-024240.txt",
+        "accession": "0001193125-26-024240",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083785/0001193125-26-024240.txt",
+        "accession": "0001193125-26-024240",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2083785/0001193125-26-024240.txt",
+        "accession": "0001193125-26-024240",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002089271",
+    "new_company_name": "Honeywell Aerospace Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2089271/0001628280-26-041399.txt",
+      "accession": "0001628280-26-041399",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "guarantees or letters of credit. Honeywell also provides similar credit support for some of",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089271/0001628280-26-041399.txt",
+        "accession": "0001628280-26-041399",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089271/0001628280-26-041399.txt",
+        "accession": "0001628280-26-041399",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 633765347,
+      "date": "2026-05-23",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089271/0001628280-26-041399.txt",
+        "accession": "0001628280-26-041399",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089271/0001628280-26-041399.txt",
+        "accession": "0001628280-26-041399",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002089975",
+    "new_company_name": "HPS Real Assets Lending Co LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2089975/0001193125-26-177671.txt",
+      "accession": "0001193125-26-177671",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2089975/0001193125-26-177671.txt",
+        "accession": "0001193125-26-177671",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002091349",
+    "new_company_name": "First Tracks Biotherapeutics, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+      "accession": "0001193125-26-088399",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "that is not a",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+        "accession": "0001193125-26-088399",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "ized",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+        "accession": "0001193125-26-088399",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+        "accession": "0001193125-26-088399",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+        "accession": "0001193125-26-088399",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2091349/0001193125-26-088399.txt",
+              "accession": "0001193125-26-088399",
+              "form": "10-12B",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002102386",
+    "new_company_name": "Shefford Small Business, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2102386/0001477932-26-001917.txt",
+      "accession": "0001477932-26-001917",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "10-Q"
+    ],
+    "parent_company": {
+      "value": "Debt and Leverage",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2102386/0001477932-26-001917.txt",
+        "accession": "0001477932-26-001917",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 1000000,
+      "date": "2025-12-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2102386/0001477932-26-001917.txt",
+        "accession": "0001477932-26-001917",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2102386/0001477932-26-001917.txt",
+        "accession": "0001477932-26-001917",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002104052",
+    "new_company_name": "Enviri II Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+      "accession": "0002104052-26-000013",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "Net Investment F-86 Notes to Combined Financial Statements F-87 1. Organization and Nature",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+        "accession": "0002104052-26-000013",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "for",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+        "accession": "0002104052-26-000013",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 28790367,
+      "date": "2026-03-01",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+        "accession": "0002104052-26-000013",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "1.4",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+        "accession": "0002104052-26-000013",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+        "accession": "0002104052-26-000013",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.4,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1.4",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2104052/0002104052-26-000013.txt",
+              "accession": "0002104052-26-000013",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002107057",
+    "new_company_name": "TCW Specialty Lending IX LLC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2107057/0001193125-26-033735.txt",
+      "accession": "0001193125-26-033735",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2107057/0001193125-26-033735.txt",
+        "accession": "0001193125-26-033735",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002107762",
+    "new_company_name": "HPS Net Lease Income REIT",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2107762/0001193125-26-149886.txt",
+      "accession": "0001193125-26-149886",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2107762/0001193125-26-149886.txt",
+        "accession": "0001193125-26-149886",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002108121",
+    "new_company_name": "JDEV Acquisition Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2108121/0001213900-26-012371.txt",
+      "accession": "0001213900-26-012371",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2108121/0001213900-26-012371.txt",
+        "accession": "0001213900-26-012371",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002121708",
+    "new_company_name": "Imricor Medical Systems, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+      "accession": "0001437749-26-017396",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "10-Q",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+        "accession": "0001437749-26-017396",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 320947028,
+      "date": "2026-04-21",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+        "accession": "0001437749-26-017396",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5.53",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+        "accession": "0001437749-26-017396",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+        "accession": "0001437749-26-017396",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.53,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5.53",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2121708/0001437749-26-017396.txt",
+              "accession": "0001437749-26-017396",
+              "form": "10-12G/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002122354",
+    "new_company_name": "Third Point Private Capital Income Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2122354/0001104659-26-099655.txt",
+      "accession": "0001104659-26-099655",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "4"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2122354/0001104659-26-099655.txt",
+        "accession": "0001104659-26-099655",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0000096664",
+    "new_company_name": "Renewal Fuels, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+      "accession": "0001079973-26-000309",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the combined enterprise (the",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+        "accession": "0001079973-26-000309",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "RNWF",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+        "accession": "0001079973-26-000309",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 2954801029,
+      "date": "2026-03-16",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+        "accession": "0001079973-26-000309",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "4.06",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+        "accession": "0001079973-26-000309",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+        "accession": "0001079973-26-000309",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 4.06,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "4.06",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/96664/0001079973-26-000309.txt",
+              "accession": "0001079973-26-000309",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0001114859",
+    "new_company_name": "Glow Holdings, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+      "accession": "0001683168-26-004901",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "symbol": {
+      "value": "are",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+        "accession": "0001683168-26-004901",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 4123783,
+      "date": "2026-06-12",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+        "accession": "0001683168-26-004901",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "37.8",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+        "accession": "0001683168-26-004901",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+        "accession": "0001683168-26-004901",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 37.8,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "37.8",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/1114859/0001683168-26-004901.txt",
+              "accession": "0001683168-26-004901",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0001133798",
+    "new_company_name": "TX Rail Products, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1133798/0001437749-26-018183.txt",
+      "accession": "0001437749-26-018183",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "4",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "4",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1133798/0001437749-26-018183.txt",
+        "accession": "0001437749-26-018183",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 45000000,
+      "date": "2026-05-22",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1133798/0001437749-26-018183.txt",
+        "accession": "0001437749-26-018183",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001341878",
+    "new_company_name": "B-Scada, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1341878/0001493152-26-038756.txt",
+      "accession": "0001493152-26-038756",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "SCDA",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1341878/0001493152-26-038756.txt",
+        "accession": "0001493152-26-038756",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 4064371,
+      "date": "2025-12-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1341878/0001493152-26-038756.txt",
+        "accession": "0001493152-26-038756",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1341878/0001493152-26-038756.txt",
+        "accession": "0001493152-26-038756",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001365359",
+    "new_company_name": "HYDRO POWER TECHNOLOGIES, INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1365359/0001376474-26-000449.txt",
+      "accession": "0001376474-26-000449",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "PYBX",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1365359/0001376474-26-000449.txt",
+        "accession": "0001376474-26-000449",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1365359/0001376474-26-000449.txt",
+        "accession": "0001376474-26-000449",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001690455",
+    "new_company_name": "Feel The World, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1690455/0001079973-26-000972.txt",
+      "accession": "0001079973-26-000972",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "shares_outstanding": {
+      "value": 3681234,
+      "date": "2026-03-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1690455/0001079973-26-000972.txt",
+        "accession": "0001079973-26-000972",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1690455/0001079973-26-000972.txt",
+        "accession": "0001079973-26-000972",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001772918",
+    "new_company_name": "ADAMS STREET CREDIT SOLUTIONS FUND",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1772918/0001193125-26-136761.txt",
+      "accession": "0001193125-26-136761",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "that is a solvent person, the appointment of an administrator, provisional liquidator, cons",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1772918/0001193125-26-136761.txt",
+        "accession": "0001193125-26-136761",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "or",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1772918/0001193125-26-136761.txt",
+        "accession": "0001193125-26-136761",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1772918/0001193125-26-136761.txt",
+        "accession": "0001193125-26-136761",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001881928",
+    "new_company_name": "American CryptoFed",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1881928/0001881928-26-000006.txt",
+      "accession": "0001881928-26-000006",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1881928/0001881928-26-000006.txt",
+        "accession": "0001881928-26-000006",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001953520",
+    "new_company_name": "Fidelity Core Real Estate Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1953520/0001193125-26-187734.txt",
+      "accession": "0001193125-26-187734",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the Trustee and the Investment Manager. The Company intends to be taxed as a REIT under",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1953520/0001193125-26-187734.txt",
+        "accession": "0001193125-26-187734",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1953520/0001193125-26-187734.txt",
+        "accession": "0001193125-26-187734",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002011134",
+    "new_company_name": "Kioni Holdings Ltd",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2011134/0002011134-26-000009.txt",
+      "accession": "0002011134-26-000009",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002050229",
+    "new_company_name": "Blackstone Infrastructure Strategies (TE) L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2050229/0001193125-26-187434.txt",
+      "accession": "0001193125-26-187434",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "symbol": {
+      "value": "or",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2050229/0001193125-26-187434.txt",
+        "accession": "0001193125-26-187434",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002062936",
+    "new_company_name": "Macquarie Energy Transition Infrastructure Fund, L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2062936/0001213900-26-107833.txt",
+      "accession": "0001213900-26-107833",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002088281",
+    "new_company_name": "Midera Food Processing, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2088281/0001193125-26-241891.txt",
+      "accession": "0001193125-26-241891",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "company, Middleby, and our historical and pro forma financial information is not necessaril",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2088281/0001193125-26-241891.txt",
+        "accession": "0001193125-26-241891",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2088281/0001193125-26-241891.txt",
+        "accession": "0001193125-26-241891",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 45214588,
+      "date": "2026-05-21",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2088281/0001193125-26-241891.txt",
+        "accession": "0001193125-26-241891",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2088281/0001193125-26-241891.txt",
+        "accession": "0001193125-26-241891",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002090312",
+    "new_company_name": "Mobility Global Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2090312/0001104659-26-057155.txt",
+      "accession": "0001104659-26-057155",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "investment",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2090312/0001104659-26-057155.txt",
+        "accession": "0001104659-26-057155",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2090312/0001104659-26-057155.txt",
+        "accession": "0001104659-26-057155",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002097887",
+    "new_company_name": "HarbourVest Private Equity Secondaries Fund L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2097887/0001193125-26-197137.txt",
+      "accession": "0001193125-26-197137",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002105139",
+    "new_company_name": "ADI GLOBAL DISTRIBUTION INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+      "accession": "0001213900-26-074253",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "of the Parent Guarantor (excluding Disqualified Stock), other than",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+        "accession": "0001213900-26-074253",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2026-07-20",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+        "accession": "0001213900-26-074253",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "when",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+        "accession": "0001213900-26-074253",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 151502362,
+      "date": "2026-06-15",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+        "accession": "0001213900-26-074253",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+        "accession": "0001213900-26-074253",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2105139/0001213900-26-074253.txt",
+              "accession": "0001213900-26-074253",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002108359",
+    "new_company_name": "BioKey (Cayman), Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+      "accession": "0001213900-26-061646",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "or Subsidiary Company in their respective capacities as such, (a) the provisions of this Ag",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+        "accession": "0001213900-26-061646",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "will",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+        "accession": "0001213900-26-061646",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+        "accession": "0001213900-26-061646",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+        "accession": "0001213900-26-061646",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2108359/0001213900-26-061646.txt",
+              "accession": "0001213900-26-061646",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002112554",
+    "new_company_name": "Fidelity Private Credit Co II LLC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2112554/0001193125-26-315714.txt",
+      "accession": "0001193125-26-315714",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "of the Adviser. At present, the primary business activities of FMR and its subsidiaries are",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2112554/0001193125-26-315714.txt",
+        "accession": "0001193125-26-315714",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2112554/0001193125-26-315714.txt",
+        "accession": "0001193125-26-315714",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002117580",
+    "new_company_name": "HarbourVest Private Equity Secondaries Fund (TE) L.P.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2117580/0001193125-26-197159.txt",
+      "accession": "0001193125-26-197159",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q"
+    ],
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002119505",
+    "new_company_name": "Core University Living Real Estate Income Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2119505/0001193125-26-304935.txt",
+      "accession": "0001193125-26-304935",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4"
+    ],
+    "parent_company": {
+      "value": "of the Adviser, or in any of its affiliates (each, an",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2119505/0001193125-26-304935.txt",
+        "accession": "0001193125-26-304935",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2119505/0001193125-26-304935.txt",
+        "accession": "0001193125-26-304935",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2119505/0001193125-26-304935.txt",
+        "accession": "0001193125-26-304935",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002125316",
+    "new_company_name": "Monroe Capital Asset-Backed Finance Company, LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2125316/0001104659-26-110028.txt",
+      "accession": "0001104659-26-110028",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q"
+    ],
+    "symbol": {
+      "value": "MRCC",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2125316/0001104659-26-110028.txt",
+        "accession": "0001104659-26-110028",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002127486",
+    "new_company_name": "JLM-WNCO Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2127486/0001437749-26-011469.txt",
+      "accession": "0001437749-26-011469",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2127486/0001437749-26-011469.txt",
+        "accession": "0001437749-26-011469",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002128626",
+    "new_company_name": "Vylor Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2128626/0001193125-26-396054.txt",
+      "accession": "0001193125-26-396054",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "employees. For 2025, the RSP provided a Company match of 100",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2128626/0001193125-26-396054.txt",
+        "accession": "0001193125-26-396054",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2128626/0001193125-26-396054.txt",
+        "accession": "0001193125-26-396054",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 667196000,
+      "date": "2026-08-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2128626/0001193125-26-396054.txt",
+        "accession": "0001193125-26-396054",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2128626/0001193125-26-396054.txt",
+        "accession": "0001193125-26-396054",
+        "form": "10-12B/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002129664",
+    "new_company_name": "Margaree Acquisition Corp.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2129664/0001213900-26-058540.txt",
+      "accession": "0001213900-26-058540",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2129664/0001213900-26-058540.txt",
+        "accession": "0001213900-26-058540",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002133917",
+    "new_company_name": "JBAAM Acquisition Corp II",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2133917/0001731122-26-000719.txt",
+      "accession": "0001731122-26-000719",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2133917/0001731122-26-000719.txt",
+        "accession": "0001731122-26-000719",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0000787496",
+    "new_company_name": "UBUYHOLDINGS INC",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/787496/0001829126-26-003888.txt",
+      "accession": "0001829126-26-003888",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "4",
+      "10-Q",
+      "DEF 14A",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K"
+    ],
+    "shares_outstanding": {
+      "value": 5687356400,
+      "date": "2026-04-21",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/787496/0001829126-26-003888.txt",
+        "accession": "0001829126-26-003888",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/787496/0001829126-26-003888.txt",
+        "accession": "0001829126-26-003888",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001347491",
+    "new_company_name": "ALEXANDER TECH CORP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1347491/0001347491-26-000004.txt",
+      "accession": "0001347491-26-000004",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1347491/0001347491-26-000004.txt",
+        "accession": "0001347491-26-000004",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001658678",
+    "new_company_name": "BioStem Technologies, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1658678/0001213900-26-076888.txt",
+      "accession": "0001213900-26-076888",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "or subsidiaries. For purposes of Incentive Stock Options, no such leave may exceed 3 months",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1658678/0001213900-26-076888.txt",
+        "accession": "0001213900-26-076888",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1658678/0001213900-26-076888.txt",
+        "accession": "0001213900-26-076888",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 17831861,
+      "date": "2026-06-30",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1658678/0001213900-26-076888.txt",
+        "accession": "0001213900-26-076888",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1658678/0001213900-26-076888.txt",
+        "accession": "0001213900-26-076888",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001705284",
+    "new_company_name": "Private Bancorp of America, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1705284/0001193125-26-302001.txt",
+      "accession": "0001193125-26-302001",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "bank holding company. F-45 Table of Contents PRIVATE BANCORP OF AMERICA, INC., AND SUBSIDIA",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1705284/0001193125-26-302001.txt",
+        "accession": "0001193125-26-302001",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 5725696,
+      "date": "2026-06-08",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1705284/0001193125-26-302001.txt",
+        "accession": "0001193125-26-302001",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1705284/0001193125-26-302001.txt",
+        "accession": "0001193125-26-302001",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0001865120",
+    "new_company_name": "Broad Capital Acquisition Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/1865120/0001493152-26-047304.txt",
+      "accession": "0001493152-26-047304",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "DEF 14A",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "DEF 14A",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1865120/0001493152-26-047304.txt",
+        "accession": "0001493152-26-047304",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 100000000,
+      "date": "2026-08-12",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1865120/0001493152-26-047304.txt",
+        "accession": "0001493152-26-047304",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/1865120/0001493152-26-047304.txt",
+        "accession": "0001493152-26-047304",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002050809",
+    "new_company_name": "Macquarie Infrastructure Income Opportunities Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2050809/0001104659-26-089138.txt",
+      "accession": "0001104659-26-089138",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "excluded": {
+      "reason": "fund",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2050809/0001104659-26-089138.txt",
+        "accession": "0001104659-26-089138",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002060192",
+    "new_company_name": "G-INFRA LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2060192/0001628280-26-051347.txt",
+      "accession": "0001628280-26-051347",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "8-K"
+    ],
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2060192/0001628280-26-051347.txt",
+        "accession": "0001628280-26-051347",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2060192/0001628280-26-051347.txt",
+              "accession": "0001628280-26-051347",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002060316",
+    "new_company_name": "G-Private Equity LP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2060316/0001628280-26-051349.txt",
+      "accession": "0001628280-26-051349",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K"
+    ],
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2060316/0001628280-26-051349.txt",
+        "accession": "0001628280-26-051349",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2060316/0001628280-26-051349.txt",
+              "accession": "0001628280-26-051349",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002088960",
+    "new_company_name": "Leach John Peter",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2088960/0002088960-26-000008.txt",
+      "accession": "0002088960-26-000008",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2088960/0002088960-26-000008.txt",
+        "accession": "0002088960-26-000008",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002101664",
+    "new_company_name": "Trinzic, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2101664/0001140361-26-042809.txt",
+      "accession": "0001140361-26-042809",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "of Employer (",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2101664/0001140361-26-042809.txt",
+        "accession": "0001140361-26-042809",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 78719717,
+      "date": "2026-11-01",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2101664/0001140361-26-042809.txt",
+        "accession": "0001140361-26-042809",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2101664/0001140361-26-042809.txt",
+        "accession": "0001140361-26-042809",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2101664/0001140361-26-042809.txt",
+              "accession": "0001140361-26-042809",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002105965",
+    "new_company_name": "West Coast Community Bancorp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+      "accession": "0001628280-26-059592",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "for 1 st Capital Bank, for an aggregate transaction value of",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+        "accession": "0001628280-26-059592",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 10000000,
+      "date": "2026-06-30",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+        "accession": "0001628280-26-059592",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "5",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+        "accession": "0001628280-26-059592",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+        "accession": "0001628280-26-059592",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 5.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "5",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2105965/0001628280-26-059592.txt",
+              "accession": "0001628280-26-059592",
+              "form": "10-12B",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002125703",
+    "new_company_name": "Dance Emotion Studios Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2125703/0001640334-26-001627.txt",
+      "accession": "0001640334-26-001627",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "that is not a smaller reporting company and have a public float of less than",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2125703/0001640334-26-001627.txt",
+        "accession": "0001640334-26-001627",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2125703/0001640334-26-001627.txt",
+        "accession": "0001640334-26-001627",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 8800000,
+      "date": "2026-03-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2125703/0001640334-26-001627.txt",
+        "accession": "0001640334-26-001627",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002130999",
+    "new_company_name": "Archer SpinCo, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+      "accession": "0001193125-26-391224",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "company, Flex, and our historical and pro forma financial information is not necessarily re",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+        "accession": "0001193125-26-391224",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "will",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+        "accession": "0001193125-26-391224",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "1",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+        "accession": "0001193125-26-391224",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+        "accession": "0001193125-26-391224",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 1.0,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "1",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2130999/0001193125-26-391224.txt",
+              "accession": "0001193125-26-391224",
+              "form": "10-12B",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002132873",
+    "new_company_name": "MSGS Spinco, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-352589.txt",
+      "accession": "0001193125-26-352589",
+      "form": "10-12B",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "of the Rangers and the Knicks.",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-352589.txt",
+        "accession": "0001193125-26-352589",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "or",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-352589.txt",
+        "accession": "0001193125-26-352589",
+        "form": "10-12B",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-352589.txt",
+        "accession": "0001193125-26-352589",
+        "form": "10-12B",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002134183",
+    "new_company_name": "Platinum SpinCo, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2134183/0001193125-26-293551.txt",
+      "accession": "0001193125-26-293551",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K"
+    ],
+    "parent_company": {
+      "value": "stockholders in a transaction that is generally tax-free under Section 355 of the Code. The",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2134183/0001193125-26-293551.txt",
+        "accession": "0001193125-26-293551",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "s",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2134183/0001193125-26-293551.txt",
+        "accession": "0001193125-26-293551",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "shares_outstanding": {
+      "value": 30666983,
+      "date": "2026-06-18",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2134183/0001193125-26-293551.txt",
+        "accession": "0001193125-26-293551",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2134183/0001193125-26-293551.txt",
+        "accession": "0001193125-26-293551",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002136418",
+    "new_company_name": "SLR Secured Specialty Lending Fund",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2136418/0001193125-26-417638.txt",
+      "accession": "0001193125-26-417638",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q"
+    ],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2136418/0001193125-26-417638.txt",
+        "accession": "0001193125-26-417638",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002147245",
+    "new_company_name": "Angel Oak Residential Evergreen Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2147245/0001104659-26-122722.txt",
+      "accession": "0001104659-26-122722",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "conducting its business through its majority owned subsidiaries relying upon the Section 3(",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2147245/0001104659-26-122722.txt",
+        "accession": "0001104659-26-122722",
+        "form": "10-12G/A",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2147245/0001104659-26-122722.txt",
+        "accession": "0001104659-26-122722",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002150214",
+    "new_company_name": "JLL Property Finance Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2150214/0001628280-26-073915.txt",
+      "accession": "0001628280-26-073915",
+      "form": "10-12G/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2150214/0001628280-26-073915.txt",
+        "accession": "0001628280-26-073915",
+        "form": "10-12G/A",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002037250",
+    "new_company_name": "TARGATEK, INC.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2037250/0001096906-26-001725.txt",
+      "accession": "0001096906-26-001725",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "shares_outstanding": {
+      "value": 14757899,
+      "date": "2026-07-31",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2037250/0001096906-26-001725.txt",
+        "accession": "0001096906-26-001725",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "43.76",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2037250/0001096906-26-001725.txt",
+        "accession": "0001096906-26-001725",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2037250/0001096906-26-001725.txt",
+        "accession": "0001096906-26-001725",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 43.76,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "43.76",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2037250/0001096906-26-001725.txt",
+              "accession": "0001096906-26-001725",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "new_company_cik": "0002069925",
+    "new_company_name": "American Antimony Corp.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2069925/0001683168-26-008363.txt",
+      "accession": "0001683168-26-008363",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "shares_outstanding": {
+      "value": 221362045,
+      "date": "2026-11-03",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2069925/0001683168-26-008363.txt",
+        "accession": "0001683168-26-008363",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "registers shares it already has",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2069925/0001683168-26-008363.txt",
+        "accession": "0001683168-26-008363",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002113098",
+    "new_company_name": "NEXROC Group, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2113098/0002113098-26-000025.txt",
+      "accession": "0002113098-26-000025",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2113098/0002113098-26-000025.txt",
+        "accession": "0002113098-26-000025",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002133018",
+    "new_company_name": "Sagard Private Income Fund Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2133018/0001193125-26-436342.txt",
+      "accession": "0001193125-26-436342",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "parent_company": {
+      "value": "that has, at any time after the Closing Date (i) become the subject of a proceeding under a",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2133018/0001193125-26-436342.txt",
+        "accession": "0001193125-26-436342",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002142568",
+    "new_company_name": "Navesink Acquisition Corp",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2142568/0001213900-26-118729.txt",
+      "accession": "0001213900-26-118729",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2142568/0001213900-26-118729.txt",
+        "accession": "0001213900-26-118729",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0002145729",
+    "new_company_name": "American Residential Housing Trust",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2145729/0001140361-26-043474.txt",
+      "accession": "0001140361-26-043474",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [],
+    "symbol": {
+      "value": "ized",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2145729/0001140361-26-043474.txt",
+        "accession": "0001140361-26-043474",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2145729/0001140361-26-043474.txt",
+        "accession": "0001140361-26-043474",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "registered",
+    "factor_values": {}
+  },
+  {
+    "new_company_cik": "0000758938",
+    "new_company_name": "QUALSTAR CORP",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/758938/0001096906-26-001670.txt",
+      "accession": "0001096906-26-001670",
+      "form": "10-12G",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "8-K",
+      "8-K",
+      "10-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "DEF 14A",
+      "8-K",
+      "10-Q",
+      "10-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "DEF 14A",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "DEF 14A",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "DEF 14A",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "10-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "8-K",
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "10-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "DEF 14A",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "DEF 14A",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "DEF 14A",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "DEF 14A",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "4",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "4",
+      "10-Q",
+      "8-K",
+      "10-K",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "10-K",
+      "4",
+      "8-K",
+      "4",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "4",
+      "4",
+      "DEF 14A",
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "10-Q",
+      "4",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "4",
+      "8-K",
+      "8-K",
+      "4",
+      "DEF 14A",
+      "4",
+      "10-Q",
+      "8-K",
+      "8-K",
+      "10-K",
+      "8-K",
+      "10-Q",
+      "8-K",
+      "10-Q",
+      "DEF 14A",
+      "10-Q",
+      "10-K",
+      "10-Q",
+      "10-Q",
+      "DEF 14A",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "10-Q",
+      "DEF 14A"
+    ],
+    "shares_outstanding": {
+      "value": 4130159,
+      "date": "2026-09-30",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/758938/0001096906-26-001670.txt",
+        "accession": "0001096906-26-001670",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "insider_ownership_pct": {
+      "value": "80.8",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/758938/0001096906-26-001670.txt",
+        "accession": "0001096906-26-001670",
+        "form": "10-12G",
+        "section": "Document text"
+      }
+    },
+    "excluded": {
+      "reason": "no information statement",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/758938/0001096906-26-001670.txt",
+        "accession": "0001096906-26-001670",
+        "form": "10-12G",
+        "section": "Registration statement"
+      }
+    },
+    "stage": "trading",
+    "factor_values": {
+      "insider_ownership_pct": {
+        "value": 80.8,
+        "inputs": {
+          "insider_ownership_pct": {
+            "value": "80.8",
+            "source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/758938/0001096906-26-001670.txt",
+              "accession": "0001096906-26-001670",
+              "form": "10-12G",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    }
+  }
+]

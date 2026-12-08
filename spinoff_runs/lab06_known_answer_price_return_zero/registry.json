@@ -1,0 +1,163 @@
+[
+  {
+    "new_company_cik": "0002132873",
+    "new_company_name": "MSGS Spinco, Inc.",
+    "registration": {
+      "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+      "accession": "0001193125-26-409182",
+      "form": "10-12B/A",
+      "section": "Registration statement"
+    },
+    "new_company_forms": [
+      "10-Q",
+      "8-K",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "4",
+      "8-K",
+      "8-K",
+      "8-K",
+      "CERT"
+    ],
+    "parent_company": {
+      "value": "Madison Square Garden Sports Corp",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "distribution_ratio": {
+      "value": "one share of Spinco Class A Common Stock for every two shares",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "record_date": {
+      "value": "2026-10-20",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "distribution_date": {
+      "value": "2026-10-26",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "symbol": {
+      "value": "MSGR",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "regular_way_start": {
+      "value": "2026-10-27",
+      "source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      },
+      "derived_from": "first trading day after cited distribution date"
+    },
+    "stage": "in its window",
+    "first_price": {
+      "value": 177.61000061035156,
+      "date": "2026-10-27",
+      "source": "Yahoo Finance unadjusted Close",
+      "regular_way_source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "latest_price": {
+      "value": 251.0,
+      "date": "2026-11-16",
+      "source": "Yahoo Finance unadjusted Close",
+      "regular_way_source": {
+        "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+        "accession": "0001193125-26-409182",
+        "form": "10-12B/A",
+        "section": "Document text"
+      }
+    },
+    "factor_values": {
+      "price_return": {
+        "value": 0.41320871086901567,
+        "inputs": {
+          "first_price": {
+            "value": 177.61000061035156,
+            "date": "2026-10-27",
+            "source": "Yahoo Finance unadjusted Close",
+            "regular_way_source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+              "accession": "0001193125-26-409182",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          },
+          "latest_price": {
+            "value": 251.0,
+            "date": "2026-11-16",
+            "source": "Yahoo Finance unadjusted Close",
+            "regular_way_source": {
+              "filing": "https://www.sec.gov/Archives/edgar/data/2132873/0001193125-26-409182.txt",
+              "accession": "0001193125-26-409182",
+              "form": "10-12B/A",
+              "section": "Document text"
+            }
+          }
+        }
+      }
+    },
+    "points": {
+      "market_cap": {
+        "value": null,
+        "points": 0.0
+      },
+      "insider_ownership_pct": {
+        "value": null,
+        "points": 0.0
+      }
+    },
+    "total_points": 0.0
+  }
+]

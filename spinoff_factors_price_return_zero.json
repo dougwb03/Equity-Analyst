@@ -1,0 +1,8 @@
+{
+  "window_days": 90,
+  "factors": [
+    {"name": "market_cap", "field": "market_cap", "weight": 40, "direction": "lower"},
+    {"name": "price_return", "field": "price_return", "weight": 0, "direction": "lower"},
+    {"name": "insider_ownership_pct", "field": "insider_ownership_pct", "weight": 25, "direction": "higher"}
+  ]
+}

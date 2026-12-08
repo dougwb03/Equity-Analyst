@@ -529,7 +529,7 @@ def financial_strength(operating_income: float | None, net_income: float | None,
         (confirmed if earnings > 0 else weaknesses).append("positive net income" if earnings > 0 else "net loss")
     if fcf is not None:
         (confirmed if fcf > 0 else weaknesses).append("positive cash-flow proxy" if fcf > 0 else "negative cash-flow proxy")
-    conversion = None if cfo is None or earnings in (None, 0) else cfo / abs(earnings)
+    conversion = None if cfo is None or earnings is None or earnings <= 0 else cfo / earnings
     if conversion is not None:
         if conversion >= cash_floor:
             confirmed.append(f"cash conversion at or above {cash_floor:.2f}x")
@@ -539,7 +539,7 @@ def financial_strength(operating_income: float | None, net_income: float | None,
             # for review, but it does not by itself establish a structural
             # weakness that can select Sell.
             cautions.append(f"cash conversion below {cash_floor:.2f}x; requires normalization before it can support Sell")
-    debt_to_fcf = None if total_debt is None or fcf in (None, 0) else total_debt / fcf
+    debt_to_fcf = None if total_debt is None or fcf is None or fcf <= 0 else total_debt / fcf
     if debt_to_fcf is not None:
         (confirmed if debt_to_fcf <= leverage_warning else weaknesses).append(
             f"debt to cash-flow proxy at or below {leverage_warning:.2f}x" if debt_to_fcf <= leverage_warning else f"debt to cash-flow proxy above {leverage_warning:.2f}x"
@@ -720,6 +720,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     lines += ["", "## Price, value, and liquidity",
               f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
               "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
+              "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting.",
               "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and a structural filing-derived financial weakness; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only."]
     if value["low"] is None:
         lines.append(f"- not computed: {value['reason']}.")

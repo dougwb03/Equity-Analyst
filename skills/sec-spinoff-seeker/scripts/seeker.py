@@ -70,6 +70,11 @@ def parse_index(text: str) -> list[Filing]:
             rows.append(Filing(cik10(fields[0]), fields[1], fields[2], fields[3], "/Archives/"+fields[4]))
     return rows
 
+def filtered_candidates(filings: list[Filing], cik: str | None) -> list[Filing]:
+    """Keep a requested filing candidate, while index discovery remains the source."""
+    registrations=[filing for filing in filings if filing.form in REGISTRATION_FORMS]
+    return [filing for filing in registrations if not cik or filing.cik == cik10(cik)]
+
 def index_filings(client: SECClient, start: dt.date, end: dt.date) -> tuple[list[Filing], str]:
     found=[]; latest=""
     for year,quarter in quarters_between(start,end):
@@ -94,7 +99,7 @@ def source(filing: Filing, section: str) -> dict[str,str]:
 
 def nearby_section(text: str, pos: int) -> str:
     before=text[:pos]
-    headings=re.findall(r"(?im)^\s*((?:item\s+)?(?:\d+[A-Z]?|[A-Z][A-Z &,-]{3,})[^\n]{0,110})$", before)
+    headings=re.findall(r"(?m)^\s*((?:(?i:ITEM)\s+)?(?:\d+[A-Z]?|[A-Z][A-Z &,-]{3,})[^\n]{0,110})$", before)
     return clean(headings[-1]) if headings else "Document text"
 
 def match_value(text: str, patterns: list[str]) -> tuple[str,str] | None:
@@ -106,12 +111,17 @@ def match_value(text: str, patterns: list[str]) -> tuple[str,str] | None:
 def facts_from_text(text: str, filing: Filing) -> dict[str,dict[str,Any]]:
     result={}
     patterns={
-      "parent_company":[r"(?:parent company|our parent)\s*(?:is|,)?\s*([A-Z][A-Za-z0-9 .,&'()-]{2,90})"],
-      "distribution_ratio":[r"(?:distribute|distribution of)\s+([0-9.,]+\s+(?:share|shares)[^.;]{0,100}(?:for each|per)[^.;]{0,100})"],
-      "record_date":[r"record date\s*(?:will be|is|of|:)\s*([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})"],
+      "parent_company":[r"(?:parent company|our parent)\s*(?:is|,)?\s*((?-i:[A-Z])[A-Za-z0-9 .,&'()-]{2,90})",
+                        r"(?:distribution|spin[- ]?off)\s+by\s+((?-i:[A-Z])[A-Za-z0-9 .,&'()-]{2,90}?)(?:\s*(?:\([^)]*\))?\s+to\s+(?:holders|stockholders)|[.,;])"],
+      "distribution_ratio":[r"(?:distribute|distribution of)\s+((?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9.,]+)\s+shares?[^.;]{0,100}(?:for each|per)[^.;]{0,100})",
+                            r"(?:receive|receives)\s+((?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9.,]+)\s+shares?.*?(?:for every|per)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|[0-9.,]+)\s+shares?)"],
+      "record_date":[r"record date\s*(?:will be|is|of|:)\s*([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})",
+                     r"record date.{0,120}?\bon\s+([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})"],
       "distribution_date":[r"(?:distribution date|distributed? (?:on|as of)|distribution (?:will be|is) expected (?:on|to occur on))\s*(?:will be|is|of)?\s*([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})",
+                           r"(?:distribution|spin[- ]?off).{0,180}?effective at.{0,120}?\bon\s+([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})\s*\(?[^)]*distribution date",
                            r"(?:expected to be|effective)\s+(?:on\s+)?([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})\s*,?\s*(?:which|that)\s+(?:we|the company)\s+(?:refer to|call)\s+as\s+(?:the\s+)?distribution date"],
-      "symbol":[r"(?:trading symbol|ticker symbol|symbol)\s*(?:is|:)?\s*([A-Z]{1,5})\b"],
+      "symbol":[r"under\s+(?:the\s+)?symbol\s+[\"'“”]?([A-Z]{1,5})\b",
+                r"(?:trading symbol|ticker symbol)\s*(?:is|:)\s*[\"'“”]?([A-Z]{1,5})\b"],
       "regular_way_start":[r"regular[- ]way trading (?:will |is expected to |did )?begin(?:s|ning)? (?:on )?([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})",
                            r"begin regular[- ]way trading (?:on )?([A-Za-z]+,?\s+\d{1,2},?\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})"],
       "shares_outstanding":[r"([0-9][0-9,]{2,})\s+shares of [^.]{0,80}?(?:common stock|stock)[^.]{0,80}?outstanding\s+(?:as of|at)\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})",
@@ -127,7 +137,8 @@ def facts_from_text(text: str, filing: Filing) -> dict[str,dict[str,Any]]:
         else:
             item=match_value(text,options)
             if item: result[key]={"value":item[0],"source":source(filing,item[1])}
-    relative=re.search(r"regular[- ]way trading[^.]{0,180}?first trading day (?:following|after) the distribution date",text,re.I|re.S)
+    relative=(re.search(r"regular[- ]way trading[^.]{0,180}?first trading day (?:following|after) the distribution date",text,re.I|re.S)
+              or re.search(r"first trading day (?:following|after) (?:the date of )?(?:the\s+)?distribution.{0,180}?regular[- ]way trading (?:will )?begin",text,re.I|re.S))
     if relative and "regular_way_start" not in result:
         result["regular_way_start"]={"value":"next_trading_day_after_distribution","source":source(filing,nearby_section(text,relative.start()))}
     return result
@@ -193,8 +204,15 @@ def price_from_reader(row:dict[str,Any], template:str|None, mode:str) -> dict[st
     regular_way=row.get("regular_way_start",{}).get("value")
     if not template or not dd or not symbol or not regular_way: return None
     command=template.format(symbol=symbol,cik=row["new_company_cik"],date=dd,regular_way_date=regular_way,mode=mode)
-    output=subprocess.run(command,shell=True,text=True,capture_output=True,timeout=60,check=True).stdout
-    value=json.loads(output); price_day=day(value["date"])
+    value = None
+    for attempt in range(2):
+        try:
+            output=subprocess.run(command,shell=True,text=True,capture_output=True,timeout=60,check=True).stdout
+            value=json.loads(output); price_day=day(value["date"])
+            break
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, json.JSONDecodeError, KeyError, TypeError, ValueError):
+            if attempt == 1: return None
+            time.sleep(0.5)
     if price_day <= day(dd) or price_day < day(regular_way): raise ValueError(f"closes reader returned a non-regular-way date for {row['new_company_cik']}")
     return {"value":float(value["close"]),"date":price_day.isoformat(),"source":value.get("source","closes reader"),"regular_way_source":row["regular_way_start"]["source"]}
 
@@ -223,6 +241,8 @@ def rank(rows:list[dict[str,Any]], config:dict[str,Any], values:dict[str,Any]) -
         row["points"]={}; row["total_points"]=0.0
     for factor in factors:
         name, field, weight, direction=factor["name"],factor["field"],float(factor["weight"]),factor["direction"]
+        if weight == 0:
+            continue
         available=[(r,float(values.get(r["new_company_cik"],{}).get(field))) for r in rows if values.get(r["new_company_cik"],{}).get(field) is not None]
         if direction not in {"higher","lower"}: raise ValueError(f"invalid direction for {name}")
         low=min((x[1] for x in available),default=None); high=max((x[1] for x in available),default=None)
@@ -255,16 +275,17 @@ def report(rows:list[dict[str,Any]], now:dt.datetime, index_date:str, path:Path)
     path.write_text("\n".join(out)+"\n")
 
 def main() -> None:
-    p=argparse.ArgumentParser(); p.add_argument("--start-date",required=True); p.add_argument("--env-file",default=".env",type=Path); p.add_argument("--output-dir",required=True,type=Path); p.add_argument("--factors",required=True,type=Path); p.add_argument("--factor-values",type=Path); p.add_argument("--closes-reader"); p.add_argument("--end-date")
+    p=argparse.ArgumentParser(); p.add_argument("--start-date",required=True); p.add_argument("--env-file",default=".env",type=Path); p.add_argument("--output-dir",required=True,type=Path); p.add_argument("--factors",required=True,type=Path); p.add_argument("--factor-values",type=Path); p.add_argument("--closes-reader"); p.add_argument("--end-date"); p.add_argument("--cik",help="Optional CIK filter after EDGAR index discovery")
     a=p.parse_args(); start=day(a.start_date); today=day(a.end_date) if a.end_date else dt.date.today(); config=json.loads(a.factors.read_text())
     if not isinstance(config.get("window_days"),int) or config["window_days"]<=0: raise ValueError("factors.window_days must be a positive integer")
     values=json.loads(a.factor_values.read_text()) if a.factor_values else {}
     client=SECClient(read_env(a.env_file).get("SEC_USER_AGENT","")); all_index,index_date=index_filings(client,start,today)
-    candidates={f.cik:f for f in all_index if f.form in REGISTRATION_FORMS}; rows=[]
+    candidates={f.cik:f for f in filtered_candidates(all_index,a.cik)}; rows=[]
     for cik, filing in candidates.items():
         text=read_filing_text(client,filing); extracted=facts_from_text(text,filing); exclusion=classify_text(text)
         row={"new_company_cik":cik,"new_company_name":filing.name,"registration":source(filing,"Registration statement"),"new_company_forms":[],**extracted}
         if exclusion: row["excluded"]={"reason":exclusion,"source":source(filing,"Registration statement")}
+        apply_later_distribution(row,extracted)
         # A later distribution statement overrides only the three specified preliminary exclusions.
         related=submission_filings(client,cik)
         row["new_company_forms"]=[f.form for f in related]

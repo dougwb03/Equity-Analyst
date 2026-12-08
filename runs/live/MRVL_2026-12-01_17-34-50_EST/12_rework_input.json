@@ -1,0 +1,12 @@
+{
+  "task": "Revise only the failing part once.",
+  "context": {
+    "prior_output": "Filing-backed investment context, not the final client view.\n**Main support:** Marvell Technology, Inc. (MRVL) reported a record third-quarter fiscal 2027 revenue of $3.155 billion, growing by 52% year over year, driven by strong demand across its Data Center portfolio.\n**Main risk:** The company faces significant risks related to its debt obligations, which may impact its financial results and strategic positioning.\n**Monitor:** Cash generation and capital spending are the financial monitor for the next filed result.\n**Valuation limit:** Not assessed pending the worksheet's filing-time regular-way price.\n\n\n**Insight: Strong demand momentum in Data Center business is driven by operating evidence.**\n<!-- [source: line|file=8-K_exhibit_99_1.txt|line=27] -->",
+    "manager_feedback": {
+      "role": "Investment Advisor",
+      "part": "Investment Recommendation",
+      "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+    }
+  },
+  "expected_output": "One replacement Markdown section named 'Investment Recommendation', in 180 words or fewer, retaining valid citations. Put a blank line after the main paragraph, then one bold **Insight:** line with an exact filing and line citation. Do not revise any other part."
+}

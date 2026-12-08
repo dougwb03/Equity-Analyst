@@ -42,6 +42,28 @@ class GuidanceMonitorTests(unittest.TestCase):
         self.assertEqual(action, "raised or increased")
         self.assertIn("explicitly raised", signal)
 
+    def test_outlook_preserves_guidance_and_stops_before_reconciliation(self):
+        text = "Financial Outlook:\nFor the next year:\nNon-GAAP margin 15%.\nA reconciliation of GAAP guidance is unavailable.\nOther text."
+        block = guidance.outlook_block(text)
+        self.assertIn("Non-GAAP margin 15%", block)
+        self.assertNotIn("Other text", block)
+
+    def test_explicit_up_from_previous_guidance(self):
+        action, _ = guidance.guidance_signal("Revenue is $6232 million, up from previous guidance of $6070 million.")
+        self.assertEqual(action, "raised or increased")
+
+    def test_mixed_guidance_is_not_classified_as_only_raised(self):
+        action, _ = guidance.guidance_signal("The company raised revenue guidance and lowered margin guidance.")
+        self.assertEqual(action, "mixed changes")
+
+    def test_updated_guidance_is_not_automatically_a_raise(self):
+        action, _ = guidance.guidance_signal("The company updated its guidance for the year.")
+        self.assertEqual(action, "disclosed without a safely classified change")
+
+    def test_below_guidance_is_cautionary(self):
+        report = guidance.render({"result_vs_guidance": ["Revenue was below the midpoint of guidance"], "history": []})
+        self.assertIn("cautionary operating context", report)
+
     def test_classifies_revised_outlook_with_a_stated_decline(self):
         text = "The company provided its revised full-year outlook. It now expects revenue to decline in the fiscal year."
         action, signal = guidance.guidance_signal(text)

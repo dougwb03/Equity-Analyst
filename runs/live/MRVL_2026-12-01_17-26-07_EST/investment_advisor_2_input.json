@@ -1,0 +1,12 @@
+{
+  "task": "Revise only the failing part once.",
+  "context": {
+    "prior_output": "Filing-backed investment context, not the final client view.\n**Main support:** The company has reported a record third-quarter fiscal 2027 revenue of $3.155 billion, a 52% year-over-year growth driven by continued strong demand across its Data Center portfolio.\n**Main risk:** Marvell's expansion into new markets may lead to increased competition from hyperscalers' in-house AI-enabling product offerings.\n**Monitor:** Cash generation and capital spending are the financial monitor for the next filed result, with cash from operations of $1.75 billion and capital spending of $354 million.\n**Valuation limit:** The valuation limit has not been assessed pending the worksheet's filing-time regular-way price.\n\n**Insight: Marvell's ability to manage its debt obligations will be crucial in the face of rising interest rates and market volatility.**\n<!-- [source: line|file=10-K.txt|line=2336] -->",
+    "manager_feedback": {
+      "role": "Investment Advisor",
+      "part": "Investment Recommendation",
+      "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+    }
+  },
+  "expected_output": "One replacement Markdown section named 'Investment Recommendation', in 180 words or fewer, retaining valid citations. Put a blank line after the main paragraph, then one bold **Insight:** line with an exact filing and line citation. Do not revise any other part."
+}

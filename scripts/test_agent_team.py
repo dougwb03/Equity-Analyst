@@ -11,6 +11,12 @@ SPEC.loader.exec_module(agent_team)
 
 
 class AgentTeamTests(unittest.TestCase):
+    def test_cloud_brands_in_explicit_competitor_list_resolve_to_parents(self):
+        filing = "Our competition includes the following:\n•\nAmazon Web Services (AWS), Microsoft Azure, and Google Cloud Platform."
+        peers = agent_team.discover_peer_tickers(filing, [], "SNOW")
+        self.assertEqual({p["ticker"] for p in peers}, {"AMZN", "MSFT", "GOOGL"})
+        self.assertTrue(all("other businesses" in p["basis"] for p in peers))
+
     def test_later_material_8_k_is_saved_as_a_recent_event(self):
         earnings = agent_team.sec.Filing("8-K", "0000000000-00-000010", "2026-11-17", "earnings.htm", "2026-11-17")
         event = agent_team.sec.Filing("8-K", "0000000000-00-000011", "2026-12-04", "event.htm", "2026-12-04")

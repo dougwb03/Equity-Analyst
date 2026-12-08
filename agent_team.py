@@ -343,8 +343,18 @@ def discover_peer_tickers(filing_text: str, ticker_rows: list[dict[str, Any]], t
             re.I,
         )
     ]
+    # List-form competition disclosures often place the named cloud products
+    # after the introductory line. Resolve only unambiguous product brands.
+    brand_map = {"Amazon Web Services": "AMZN", "Microsoft Azure": "MSFT", "Google Cloud Platform": "GOOGL"}
+    list_windows = [" ".join(lines[index:index + 12]) for index, line in enumerate(lines)
+                    if re.search(r"\b(?:our )?competition includes the following\b", line, re.I)]
+    brand_matches = []
+    for window in list_windows:
+        for brand, ticker in brand_map.items():
+            if ticker != target_ticker.upper() and re.search(r"\b" + re.escape(brand) + r"\b", window, re.I):
+                brand_matches.append({"ticker": ticker, "basis": f"{brand} named as a competitor in the saved 10-K; the public parent includes other businesses"})
     if not explicit_windows:
-        return []
+        return brand_matches
     matches: list[tuple[int, dict[str, str]]] = []
     for row in ticker_rows:
         ticker, title = str(row.get("ticker", "")).upper(), str(row.get("title", ""))
@@ -379,7 +389,7 @@ def discover_peer_tickers(filing_text: str, ticker_rows: list[dict[str, Any]], t
             matches.append((found.start(), {"ticker": ticker,
                                             "basis": f"named in saved 10-K competition text: {snippet}"}))
     matches.sort(key=lambda item: (item[0], item[1]["ticker"]))
-    selected: list[dict[str, str]] = []
+    selected: list[dict[str, str]] = list(brand_matches)
     for _, item in matches:
         if item["ticker"] not in {entry["ticker"] for entry in selected}:
             selected.append(item)

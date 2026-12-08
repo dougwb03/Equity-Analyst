@@ -1,0 +1,94 @@
+{
+  "marks": [
+    {
+      "line": "6",
+      "number": "$1.3",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L37 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=37",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "13,328",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "31",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "2026",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "790",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "2000",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L37 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=37",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "4,683,946,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-02-01:2026-01-31 | value=4683946000",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "1,221,942,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-01:2026-01-31 | value=1221942000",
+      "correction": ""
+    },
+    {
+      "line": "24",
+      "number": "101,628,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-01:2026-01-31 | value=101628000",
+      "correction": ""
+    },
+    {
+      "line": "25",
+      "number": "29.16%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=4683946000;3626396000 | result=0.2916256250006894 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "26",
+      "number": "1,120,314,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1221942000;101628000 | result=1120314000 | definition=cash from operations - capital spending",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "**Insight:** The Company's strong revenue growth rate and innovative technology have established a solid foundation for future growth.\n* **Verification**: This statement is supported by the filing text and facts. According to the 10-K.txt, the company has experienced year-over-year revenue growth of 29% in each period, with revenue increasing from $3.6 billion in 2025 to $4.7 billion in 2026. Additionally, the company's innovative technology and customer satisfaction have driven growth and expansion into new markets.\n\n**Insight:** Positive annual free-cash-flow conversion gives the company capacity to fund execution, but it does not by itself establish that the shares are undervalued.\n* **Verification**: This statement is supported by the filing text and facts. According to the ratio|operation=subtract|inputs=1221942000;101628000|result=1120314000 definition, cash from operations - capital spending equals $1,120,314,000.\n\n**Insight:** The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.\n* **Verification**: This statement is supported by the filing text and facts. According to the ratio|operation=divide|inputs=1221942000;-1331616000|result=-0.9176384182827482 definition, cash from operations / net income equals -0.92.\n\n**Insight:** The Company's strong customer base and innovative technology have established a solid foundation for future growth.\n* **Verification**: This statement is supported by the filing text and facts. According to the 10-K.txt, the company has a strong customer base with 13,328 total customers as of January 31, 2026, including 790 of the Forbes Global 2000.\n\n**Insight:** The Company's high operating loss and negative cash flow from operations pose a significant risk to its financial stability.\n* **Verification**: This statement is supported by the filing text and facts. According to the xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=1221942000 definition, cash from operations equals $1,221,942,000. Additionally, the company's operating loss was $1.4 billion for the fiscal year ended January 31, 2026.\n\nNo semantic errors were found in the provided text.",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/SNOW_2026-12-08_14-24-15_EST/verified_report.md"
+}

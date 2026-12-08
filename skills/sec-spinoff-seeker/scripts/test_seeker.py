@@ -14,6 +14,10 @@ class Rules(unittest.TestCase):
         text="CIK|Company Name|Form Type|Date Filed|Filename\n1|Registrant A|10-12B|2025-01-02|edgar/data/1/0000000001-25-000001.txt\n2|Issuer B|CERT|2025-01-02|edgar/data/2/0000000002-25-000001.txt\n3|Issuer C|8-K|2025-01-02|edgar/data/3/0000000003-25-000001.txt\n"
         self.assertEqual([x.form for x in seeker.parse_index(text)],["10-12B","CERT","8-K"])
 
+    def test_optional_cik_filter_keeps_only_the_requested_index_candidate(self):
+        filings=[self.filing(), seeker.Filing("0000000002","Registrant B","10-12B","2025-01-02","/Archives/edgar/data/2/0000000002-25-000001.txt")]
+        self.assertEqual([item.cik for item in seeker.filtered_candidates(filings,"2")],["0000000002"])
+
     def test_index_uses_quarterly_master_indexes_for_a_weekend_range(self):
         class Client:
             def __init__(self): self.urls=[]
@@ -72,6 +76,25 @@ class Rules(unittest.TestCase):
         self.assertEqual(facts["distribution_date"]["value"],"June 1, 2026")
         self.assertEqual(facts["regular_way_start"]["value"],"next_trading_day_after_distribution")
 
+    def test_information_statement_effective_at_time_on_date_is_a_distribution_date(self):
+        text=("This information statement is furnished in connection with the distribution by Parent Entity to holders of its common stock. "
+              "Each holder will receive one share of our common stock for every two shares held on the record date. "
+              "The record date is the close of business on October 20, 2026. "
+              "The Distribution will be effective at 11:59 p.m., New York City time, on October 26, 2026 (the Distribution Date). "
+              "On the first trading day following the date of the Distribution, regular-way trading will begin under the symbol “ABC”.")
+        facts=seeker.facts_from_text(text,self.filing())
+        self.assertEqual(facts["parent_company"]["value"],"Parent Entity")
+        self.assertEqual(facts["distribution_date"]["value"],"October 26, 2026")
+        self.assertEqual(facts["record_date"]["value"],"October 20, 2026")
+        self.assertEqual(facts["distribution_ratio"]["value"],"one share of our common stock for every two shares")
+        self.assertEqual(facts["regular_way_start"]["value"],"next_trading_day_after_distribution")
+        self.assertEqual(facts["symbol"]["value"],"ABC")
+
+    def test_distribution_evidence_in_a_registration_cures_its_preliminary_exclusion(self):
+        row={"excluded":{"reason":"registers shares it already has"},"parent_company":{"value":"Parent Entity"}}
+        seeker.apply_later_distribution(row,{"distribution_date":{"value":"October 26, 2026"}})
+        self.assertNotIn("excluded",row)
+
     def test_stage_order(self):
         base={"new_company_forms":[]}
         self.assertEqual(seeker.stage(base,date(2025,2,1),10),"registered")
@@ -85,6 +108,18 @@ class Rules(unittest.TestCase):
         with patch("subprocess.run") as run:
             run.return_value.stdout=json.dumps({"date":"2025-01-03","close":1})
             with self.assertRaises(ValueError): seeker.first_price(row,"reader {symbol} {date} {regular_way_date}")
+
+    def test_unavailable_price_reader_leaves_price_blank_without_stopping_screen(self):
+        row={"new_company_cik":"0000000001","symbol":{"value":"ABC"},"distribution_date":{"value":"2025-01-03"},"regular_way_start":{"value":"2025-01-06","source":{"filing":"test"}}}
+        with patch("subprocess.run", side_effect=[seeker.subprocess.CalledProcessError(1, "reader"), seeker.subprocess.CalledProcessError(1, "reader")]):
+            seeker.first_price(row,"reader {symbol} {date} {regular_way_date}")
+        self.assertNotIn("first_price",row)
+
+    def test_transient_price_reader_failure_retries_without_changing_price_rules(self):
+        row={"new_company_cik":"0000000001","symbol":{"value":"ABC"},"distribution_date":{"value":"2025-01-03"},"regular_way_start":{"value":"2025-01-06","source":{"filing":"test"}}}
+        with patch("subprocess.run", side_effect=[seeker.subprocess.CalledProcessError(1, "reader"), type("Result", (), {"stdout": json.dumps({"date":"2025-01-06", "close":1})})()]):
+            seeker.first_price(row,"reader {symbol} {date} {regular_way_date}")
+        self.assertEqual(row["first_price"]["date"], "2025-01-06")
 
     def test_ranking_obeys_direction_weight_and_missing_value(self):
         rows=[{"new_company_cik":"0000000001"},{"new_company_cik":"0000000002"},{"new_company_cik":"0000000003"}]
@@ -113,6 +148,7 @@ class Rules(unittest.TestCase):
         original=seeker.rank(rows,{"factors":[{"name":"A","field":"a","weight":40,"direction":"higher"},{"name":"B","field":"b","weight":35,"direction":"higher"}]},values)
         zeroed=seeker.rank(rows,{"factors":[{"name":"A","field":"a","weight":40,"direction":"higher"},{"name":"B","field":"b","weight":0,"direction":"higher"}]},values)
         self.assertEqual(original[0]["points"]["A"]["points"],zeroed[0]["points"]["A"]["points"])
+        self.assertNotIn("B",zeroed[0]["points"])
 
     def test_lower_direction_scores_a_negative_return_without_inferring_selling(self):
         rows=[{"new_company_cik":"0000000001"},{"new_company_cik":"0000000002"}]

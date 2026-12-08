@@ -1,0 +1,9 @@
+{
+  "manager_review": "REWORK ROLE: Research Analyst|Financial Analyst|Investment Advisor; PART: Investment Recommendation; FEEDBACK: The investment context is not the final client view and should be replaced with a filing-backed assessment.",
+  "rework": {
+    "role": "Investment Advisor",
+    "part": "Investment Recommendation",
+    "feedback": "Include the required bold 'Main support:' label with evidence-bounded text."
+  },
+  "review_format_valid": true
+}

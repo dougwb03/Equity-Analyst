@@ -241,16 +241,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worksheet", type=Path)
     parser.add_argument("--settings", type=Path, default=Path("worksheet_settings.json"))
-    parser.add_argument("--market-data", type=Path, default=Path("worksheet_market_data.json"))
+    parser.add_argument("--market-data", type=Path)
     parser.add_argument("--final-report", type=Path)
     parser.add_argument("--latest", action="store_true")
     args = parser.parse_args()
     worksheet = args.worksheet
     if args.latest:
-        choices = sorted(Path("runs").glob("**/worksheet_*.md"))
+        choices = sorted(Path("runs").glob("**/worksheet_*.md"), key=lambda path: path.name)
         worksheet = choices[-1] if choices else None
     if worksheet is None:
         return
+    if args.market_data is None:
+        saved_market = worksheet.parent / "market_data.json"
+        args.market_data = saved_market if saved_market.exists() else Path("worksheet_market_data.json")
     if args.final_report:
         failures = verify_final_report(args.final_report, worksheet, args.settings, args.market_data)
     else:

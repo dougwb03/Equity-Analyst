@@ -1,0 +1,40 @@
+{
+  "ratios": [
+    {
+      "name": "Revenue growth",
+      "value": null,
+      "arithmetic": "(revenue - prior revenue) / prior revenue",
+      "inputs": []
+    },
+    {
+      "name": "Operating margin",
+      "value": null,
+      "arithmetic": "operating income / revenue",
+      "inputs": []
+    },
+    {
+      "name": "Return on average equity",
+      "value": null,
+      "arithmetic": "net income / ((current equity + prior equity) / 2)",
+      "inputs": []
+    },
+    {
+      "name": "Debt to equity",
+      "value": null,
+      "arithmetic": "() / stockholders' equity",
+      "inputs": []
+    },
+    {
+      "name": "Free cash flow",
+      "value": null,
+      "arithmetic": "cash from operations - additions to property and equipment",
+      "inputs": []
+    },
+    {
+      "name": "P/E",
+      "value": null,
+      "arithmetic": "price / diluted EPS",
+      "inputs": []
+    }
+  ]
+}

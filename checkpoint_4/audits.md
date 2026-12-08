@@ -1,5 +1,7 @@
 # Audits and Ready Check
 
+Ready check: `python3 -m streamlit run app.py`, then run a ticker in the UI; 2026-12-08; Kole Williams; no help needed. This check preceded the later desk changes in this snapshot.
+
 ## Ready check
 
 **Status:** Complete. Kole Williams, who did not write the README, completed

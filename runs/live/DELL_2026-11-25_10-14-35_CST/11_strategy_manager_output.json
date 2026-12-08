@@ -1,0 +1,9 @@
+{
+  "manager_review": "REWORK ROLE: Financial Analyst; PART: Valuation Insights; FEEDBACK: The Insight line must name a saved filing and one exact line; it currently cites line 46. Please provide a distinct numeric claim from a saved filing line that is not stated in the earnings release's first paragraph.",
+  "rework": {
+    "role": "Financial Analyst",
+    "part": "Valuation Insights",
+    "feedback": "The Insight line must name a saved filing and one exact line; it currently cites line 46. Please provide a distinct numeric claim from a saved filing line that is not stated in the earnings release's first paragraph."
+  },
+  "review_format_valid": true
+}

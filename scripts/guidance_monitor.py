@@ -34,9 +34,13 @@ def guidance_signal(text: str) -> tuple[str, str]:
     compact = re.sub(r"\s+", " ", text)
     def linked(words: str) -> bool:
         return bool(re.search(rf"(?:\b{words}\b.{{0,90}}\b(?:guidance|outlook)\b|\b(?:guidance|outlook)\b.{{0,90}}\b{words}\b)", compact, re.I))
-    if linked(r"(?:raises?|raised|increases?|increased|updat(?:es?|ed))"):
+    raised = linked(r"(?:raises?|raised|increases?|increased)") or bool(re.search(r"\bup from (?:the )?previous guidance\b", compact, re.I))
+    lowered = linked(r"(?:lowers?|lowered|cuts?|cut|reduces?|reduced|withdraws?|withdrawn)") or bool(re.search(r"\bdown from (?:the )?previous guidance\b", compact, re.I))
+    if raised and lowered:
+        return "mixed changes", "management disclosed both increases and decreases; inspect each metric and period"
+    if raised:
         return "raised or increased", "supportive disclosure context: management explicitly raised or increased its outlook; confirm the next reported metric before treating it as durable"
-    if linked(r"(?:lowers?|lowered|cuts?|cut|reduces?|reduced|withdraws?|withdrawn)"):
+    if lowered:
         return "lowered, reduced, or withdrawn", "cautionary disclosure context: management explicitly reduced or withdrew its outlook; monitor the cited metric in the next filing"
     if linked(r"reaffirm(?:s|ed|ing)?"):
         return "reaffirmed", "neutral disclosure context: management repeated its outlook, but the release does not by itself establish a beat or miss"
@@ -60,6 +64,17 @@ def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
         if len(excerpts) == limit:
             break
     return excerpts
+
+
+def outlook_block(text: str) -> str:
+    """Keep the issuer's outlook table with periods, metrics and units intact."""
+    match = re.search(r"(?im)^\s*(?:financial )?(?:outlook|guidance)\s*:?\s*$", text)
+    if not match:
+        return ""
+    tail = text[match.end():]
+    end = re.search(r"(?im)^\s*(?:a reconciliation of|this release and|(?:first|second|third|fourth) quarter.*(?:results|highlights))", tail)
+    block = tail[:end.start()] if end else tail[:4000]
+    return re.sub(r"\n{3,}", "\n\n", block).strip()[:4000]
 
 
 def result_vs_guidance_excerpts(text: str, limit: int = 2) -> list[str]:
@@ -124,7 +139,9 @@ def render(result: dict[str, Any]) -> str:
     if comparisons:
         lines += ["- **Result versus filed projection: established.** The issuer explicitly states the comparison below; the desk does not recalculate a beat or miss."]
         lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in comparisons]
-        lines += ["- **Investor interpretation: supportive operating context.** The issuer disclosed a comparable result against its own prior guidance. This does not replace the worksheet valuation decision."]
+        directions = {m.lower() for excerpt in comparisons for m in re.findall(r"\b(above|below)\s+the\s+(?:mid-?point|midpoint)\b", excerpt, re.I)}
+        interpretation = ("supportive" if directions == {"above"} else "cautionary" if directions == {"below"} else "mixed or unclear")
+        lines += [f"- **Investor interpretation: {interpretation} operating context.** Check the metric and period in each cited comparison and monitor the next reported result against the new outlook."]
     else:
         lines += ["- **Result versus filed projection: not established.** The saved release does not contain an explicit, comparable reported result versus the issuer's stated guidance midpoint."]
         lines += ["- **Investor interpretation: neutral.** Guidance language alone does not establish a comparable beat, miss, raise, or cut. The worksheet valuation decision remains unchanged."]
@@ -135,6 +152,8 @@ def render(result: dict[str, Any]) -> str:
         f"- Current release: {result.get('current_accession', 'not known')}. Guidance-language excerpts found: {len(result.get('current_guidance_excerpts', []))}.",
         f"- Historical releases reviewed: {len(history)}. Releases with guidance-language excerpts: {disclosures}.",
     ]
+    if result.get("outlook_block"):
+        lines += ["", "### Management outlook: metrics and periods", "", result["outlook_block"], "", f"[Exhibit 99.1, {result.get('current_accession', 'not known')}]", "", "Investor monitor: compare each target with the next reported result using the same period, metric, and GAAP or non-GAAP basis. Check whether revenue growth converts into cash after reinvestment, and whether stock compensation and share issuance dilute owners."]
     if result.get("current_guidance_excerpts"):
         lines += ["", "### Current filing disclosure"]
         lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in result["current_guidance_excerpts"]]
@@ -150,6 +169,7 @@ def render(result: dict[str, Any]) -> str:
     action, signal = result.get("guidance_action", "not established"), result.get("guidance_signal", "not established")
     lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a filing-based operating signal, not a forecast or a change to the worksheet decision.",
               f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
+              "- Investor checklist: identify the guided metric, period and range in the current disclosure; compare the next reported result on the same basis, and watch the operating decisions management links to that outlook. A target alone does not establish execution.",
               "- What would establish a score: an explicit prior target for revenue, EPS, margin, or cash flow with a stated period and units, plus the matching later reported metric from an SEC filing.",
               "- Limitation: no guidance language is not evidence that management gave no guidance; it can appear in a presentation, call, or another company document that this run did not save."]
     if result.get("errors"):
@@ -166,11 +186,12 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     result: dict[str, Any] = {
         "current_accession": current_accession,
         "current_guidance_excerpts": guidance_excerpts(current_text),
+        "outlook_block": outlook_block(current_text),
         "result_vs_guidance": result_vs_guidance_excerpts(current_text),
         "history": [],
         "errors": [],
     }
-    result["guidance_action"], result["guidance_signal"] = guidance_signal(current_text)
+    result["guidance_action"], result["guidance_signal"] = guidance_signal(result["outlook_block"] or current_text)
     try:
         load_dotenv(ROOT / ".env")
         client = sec.EdgarClient()

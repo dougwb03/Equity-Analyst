@@ -6,7 +6,7 @@ not a ZIP file.
 
 ## File to upload
 
-On Friday, complete and upload `Project_Ledger.md` to Brightspace → **Project**.
+Upload `Project_Ledger.md` to Brightspace → **Project**.
 It must contain permanent GitHub links to the frozen project snapshot.
 
 ## Current project locations
@@ -20,13 +20,14 @@ It must contain permanent GitHub links to the frozen project snapshot.
 
 ## Submission status
 
-- [x] Kole Williams completed the fresh-clone README and UI ready check on 2026-12-08. The command, date, runner, help status, and result are at the top of `checkpoint_4/audits.md`.
+- [ ] Kole Williams completed a fresh-clone README and UI ready check on 2026-12-08, before later desk changes. The command, date, runner, help status, and result are at the top of `checkpoint_4/audits.md`; a check of the updated snapshot remains to be done.
 - [x] Alex Lisitsas signed off on the CRM and MRVL audit tables on 2026-12-08. The tables preserve two disclosed Missing-evidence items rather than hiding them.
 - [x] The Week 5 parts-alone versus joined-desk table is in `checkpoint_4/join_evaluation.md` and summarized in the product manual.
 - [x] The live-record table lists EDGAR Accepted times, commit times, report paths, and inside-window status.
 - [x] The manual documents the desk’s evidence limits and does not claim predictive validation.
 - [x] The hit-rate and historical base-rate tables use current LSEG event-close calculations. The manual states their small-sample and one-day-reaction limits; it does not claim predictive accuracy.
-- [ ] Create the final project snapshot commit, freeze its links in `Project_Ledger.md`, and upload that single Markdown file to Brightspace.
+- [ ] Confirm the updated snapshot with a fresh-clone ready check and confirm each member wrote or approved their own role paragraph.
+- [ ] Upload the frozen `Project_Ledger.md` to Brightspace.
 
 ## Friday submission steps
 

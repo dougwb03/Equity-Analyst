@@ -1,0 +1,79 @@
+{
+  "price": null,
+  "facts": {
+    "fiscal_year_end": "2025-12-31",
+    "prior_fiscal_year_end": "unavailable",
+    "concepts": {
+      "total_revenue": {
+        "label": "Total revenue",
+        "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "operating_income": {
+        "label": "Operating income",
+        "tag": "us-gaap:OperatingIncomeLoss",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "net_income": {
+        "label": "Net income",
+        "tag": "us-gaap:NetIncomeLoss",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "diluted_eps": {
+        "label": "Diluted EPS",
+        "tag": "us-gaap:EarningsPerShareDiluted",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "stockholders_equity": {
+        "label": "Stockholders' equity",
+        "tag": "us-gaap:StockholdersEquity",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "long_term_debt": {
+        "label": "Long-term debt",
+        "tag": "us-gaap:LongTermDebtAndFinanceLeaseObligationsNoncurrent",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "current_debt": {
+        "label": "Current portion of long-term debt",
+        "tag": "us-gaap:LongTermDebtAndFinanceLeaseObligationsCurrent",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "cash_from_operations": {
+        "label": "Cash from operations",
+        "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "depreciation": {
+        "label": "Depreciation and amortization",
+        "tag": "us-gaap:DepreciationDepletionAndAmortization",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      },
+      "capex": {
+        "label": "Additions to property and equipment",
+        "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        "current": null,
+        "prior": null,
+        "unavailable_note": "Could not map total revenue for fiscal year ended 2025-12-31; checked no matching statement line; no matching statement line; no matching statement line; no matching statement line; no matching statement line."
+      }
+    }
+  }
+}

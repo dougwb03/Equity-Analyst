@@ -1,0 +1,94 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "$3.155",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L11 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=11",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "52%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L11 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=11",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "52.8%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L13 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=13",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "58.4%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L13 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=13",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "52%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L11 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=11",
+      "correction": ""
+    },
+    {
+      "line": "18",
+      "number": "8,194,600,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-02-02:2026-01-31 | value=8194600000",
+      "correction": ""
+    },
+    {
+      "line": "19",
+      "number": "1,322,900,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-02-02:2026-01-31 | value=1322900000",
+      "correction": ""
+    },
+    {
+      "line": "20",
+      "number": "1,750,500,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-02:2026-01-31 | value=1750500000",
+      "correction": ""
+    },
+    {
+      "line": "21",
+      "number": "354,100,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-02:2026-01-31 | value=354100000",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "42.09%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=8194600000;5767300000 | result=0.42087285211450765 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "16.14%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=1322900000;8194600000 | result=0.16143557952798185 | definition=operating income / revenue",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "### Semantic Verification of Sourced Numbers and Corrections:\n\n1.  **Insight:** The company's revenue growth is driven by strong demand across its Data Center portfolio, indicating a high level of strategic durability.\n    *   This claim is correct based on the filing text (8-K_exhibit_99_1.txt:L27).\n2.  **Insight: Cash generation and capital spending are the financial monitor for the next filed result.**\n    *   This claim is correct as it directly references cash from operations ($1750500000) and capital spending ($354100000), which can be found in the filing text (8-K_exhibit_99_1.txt:L11).\n3.  **Insight: Strong demand momentum in Data Center business is driven by operating evidence.**\n    *   This claim is correct based on the filing text (8-K_exhibit_99_1.txt:L27).\n\n### Corrections:\n\nNo semantic errors were found that require a correction.\n\n### Notes:\n\n*   The report's revenue growth for fiscal 2027 and prior year was not provided.\n*   The operating income and diluted earnings per share were not verified.\n*   The filing text and XBRL tags are the primary sources for these insights.",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/live/MRVL_2026-12-01_17-34-50_EST/verified_report.md"
+}

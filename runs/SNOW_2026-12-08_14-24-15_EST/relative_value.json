@@ -1,0 +1,63 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "saved filing-named or catalog peer selection",
+    "excluded": []
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "SNOW",
+    "price": 298.75,
+    "price_date": "2026-12-02",
+    "selection": "target filing-time regular-way close",
+    "p_e": null,
+    "revenue_growth": 0.2916256250006894,
+    "operating_margin": -0.3064008423666712,
+    "eps": -3.95,
+    "fiscal_year_end": "2026-01-31",
+    "filing": "0001640147-26-000008"
+  },
+  "peers": [
+    {
+      "ticker": "AMZN",
+      "price": 262.47,
+      "price_date": "2026-12-02",
+      "selection": "Amazon Web Services named as a competitor in the saved 10-K; the public parent includes other businesses",
+      "p_e": 36.60669456066946,
+      "revenue_growth": 0.12377754683294695,
+      "operating_margin": 0.11155296795755199,
+      "eps": 7.17,
+      "fiscal_year_end": "2025-12-31",
+      "filing": "0001018724-26-000004"
+    },
+    {
+      "ticker": "MSFT",
+      "price": 476.54,
+      "price_date": "2026-12-02",
+      "selection": "Microsoft Azure named as a competitor in the saved 10-K; the public parent includes other businesses",
+      "p_e": 26.548189415041787,
+      "revenue_growth": 0.1778868679984666,
+      "operating_margin": 0.4678081840892722,
+      "eps": 17.95,
+      "fiscal_year_end": "2026-06-30",
+      "filing": "0001193125-26-323660"
+    },
+    {
+      "ticker": "GOOGL",
+      "price": 291.63,
+      "price_date": "2026-12-02",
+      "selection": "Google Cloud Platform named as a competitor in the saved 10-K; the public parent includes other businesses",
+      "p_e": 26.977798334875114,
+      "revenue_growth": 0.15090081081544376,
+      "operating_margin": 0.32032638592380025,
+      "eps": 10.81,
+      "fiscal_year_end": "2025-12-31",
+      "filing": "0001652044-26-000018"
+    }
+  ],
+  "result": {
+    "status": "not computed",
+    "reason": "target filing-time price is unavailable or annual diluted EPS is missing or non-positive; trailing P/E is not meaningful for a loss",
+    "eligible_peer_count": 3
+  }
+}
