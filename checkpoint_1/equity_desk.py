@@ -307,6 +307,28 @@ def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: li
     return tag, values, current
 
 
+def _canonical_revenue_fallback(facts: dict[str, Any], filing: Filing) -> tuple[str, list[dict[str, Any]], dict[str, Any]] | None:
+    """Use a canonical annual SEC revenue fact when inline statement labels fail.
+
+    Some otherwise standard issuers tag the face-statement revenue line with a
+    company extension.  The SEC company-facts feed can still carry the matching
+    consolidated US-GAAP revenue fact.  This fallback is deliberately limited
+    to the known consolidated revenue tags, the selected 10-K, and its exact
+    fiscal-year end; it does not infer a value from prose or a segment table.
+    """
+    for tag in CONCEPTS["total_revenue"][1]:
+        fact = facts.get("us-gaap", {}).get(tag)
+        if not fact:
+            continue
+        values = reported_units(fact, ["USD"], filing.form)
+        candidates = [item for item in values
+                      if item.get("end") == filing.report_date
+                      and item.get("accn") == filing.accession]
+        if candidates:
+            return tag, values, max(candidates, key=lambda item: item.get("filed", ""))
+    return None
+
+
 def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
     """Collect facts for the latest 10-K, or a new registrant's first 10-Q."""
     facts = client.get_json(f"{SEC_DATA}/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
@@ -315,16 +337,25 @@ def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
     filing = filing or next((item for item in records if item.form == "10-Q"), None)
     if filing is None:
         raise ValueError("No 10-K or 10-Q appears in the SEC submissions response.")
+    revenue_row = None
     try:
         revenue_row, revenue_definition = select_total_revenue_row(
             filing_statement_rows(client, cik, filing), filing.report_date)
-    except ValueError as error:
-        return unavailable_facts(filing.report_date, str(error))
-    try:
         revenue_tag, revenue_values, revenue_current = _fact_for_statement_row(
             facts, revenue_row, CONCEPTS["total_revenue"][1], ["USD"], filing.form)
     except ValueError as error:
-        return unavailable_facts(filing.report_date, str(error))
+        fallback = _canonical_revenue_fallback(facts, filing)
+        if fallback is None:
+            return unavailable_facts(filing.report_date, str(error))
+        revenue_tag, revenue_values, revenue_current = fallback
+        # Supply the exact consolidated annual period to the remaining
+        # company-facts mappings.  The row is not used as a statement label.
+        revenue_row = {"label": "Consolidated revenue", "tag": f"us-gaap:{revenue_tag}",
+                       "start": revenue_current.get("start"), "end": revenue_current["end"],
+                       "instant": False}
+        revenue_definition = (
+            "Consolidated revenue from the SEC company-facts US-GAAP annual fact; "
+            "the inline statement used a company-specific presentation tag")
     fiscal_end = revenue_current["end"]
     revenue_prior = prior_annual_fact(revenue_values, revenue_current)
     if filing.form == "10-K" and revenue_prior is None:
@@ -352,7 +383,8 @@ def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
         results["concepts"][key] = {
             "label": label, "tag": f"us-gaap:{tag}", "current": now, "prior": prior,
         }
-    results["concepts"]["total_revenue"]["reported_label"] = revenue_row["label"]
+    results["concepts"]["total_revenue"]["reported_label"] = (
+        revenue_row["label"] if revenue_row else "Consolidated revenue")
     results["concepts"]["total_revenue"]["definition"] = revenue_definition
     results["concepts"]["total_revenue"]["filing"] = filing.accession
     return results
