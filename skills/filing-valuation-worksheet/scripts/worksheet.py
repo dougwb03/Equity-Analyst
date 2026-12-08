@@ -517,6 +517,7 @@ def financial_strength(operating_income: float | None, net_income: float | None,
     """
     confirmed: list[str] = []
     weaknesses: list[str] = []
+    cautions: list[str] = []
     op_income, earnings = finite_number(operating_income), finite_number(net_income)
     fcf, cfo = finite_number(cash_flow_proxy), finite_number(cash_from_operations)
     total_debt = finite_number(debt)
@@ -530,15 +531,21 @@ def financial_strength(operating_income: float | None, net_income: float | None,
         (confirmed if fcf > 0 else weaknesses).append("positive cash-flow proxy" if fcf > 0 else "negative cash-flow proxy")
     conversion = None if cfo is None or earnings in (None, 0) else cfo / abs(earnings)
     if conversion is not None:
-        (confirmed if conversion >= cash_floor else weaknesses).append(
-            f"cash conversion at or above {cash_floor:.2f}x" if conversion >= cash_floor else f"cash conversion below {cash_floor:.2f}x"
-        )
+        if conversion >= cash_floor:
+            confirmed.append(f"cash conversion at or above {cash_floor:.2f}x")
+        else:
+            # A single annual CFO-to-net-income difference can result from
+            # working capital, tax timing, or non-cash earnings. It is useful
+            # for review, but it does not by itself establish a structural
+            # weakness that can select Sell.
+            cautions.append(f"cash conversion below {cash_floor:.2f}x; requires normalization before it can support Sell")
     debt_to_fcf = None if total_debt is None or fcf in (None, 0) else total_debt / fcf
     if debt_to_fcf is not None:
         (confirmed if debt_to_fcf <= leverage_warning else weaknesses).append(
             f"debt to cash-flow proxy at or below {leverage_warning:.2f}x" if debt_to_fcf <= leverage_warning else f"debt to cash-flow proxy above {leverage_warning:.2f}x"
         )
-    return {"confirmed": confirmed, "weaknesses": weaknesses, "cash_conversion": conversion,
+    return {"confirmed": confirmed, "weaknesses": weaknesses, "cautions": cautions,
+            "cash_conversion": conversion,
             "debt_to_cash_flow_proxy": debt_to_fcf}
 
 
@@ -553,7 +560,7 @@ def recommendation(price: float | None, low_value: float | None,
     this deterministic rule.
     """
     policy = {**DEFAULT_DECISION_POLICY, **((config or {}).get("decision_policy") or {})}
-    strength = strength or {"confirmed": [], "weaknesses": []}
+    strength = strength or {"confirmed": [], "weaknesses": [], "cautions": []}
     if price is None or low_value is None:
         missing: list[str] = []
         if price is None:
@@ -581,6 +588,9 @@ def recommendation(price: float | None, low_value: float | None,
                 f"{float(policy['sell_min_overvaluation']):.0%} above the conservative filing-derived value anchor and the saved annual facts show "
                 + "; ".join(weaknesses) + ".")
     if downside >= float(policy["sell_min_overvaluation"]) and not weaknesses:
+        cautions = strength.get("cautions", [])
+        if cautions:
+            return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the only adverse signal is a single-period cash-flow caution. The desk requires a persistent or independently supported financial weakness before Sell, so it preserves a neutral action pending normalization.")
         return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the saved annual facts do not establish a required financial weakness for Sell. The desk preserves a neutral action until valuation and fundamentals point in the same direction.")
     if upside >= float(policy["buy_min_margin_of_safety"]):
         return ("Hold", "The conservative value anchor is above the filing-time regular-way price, but the saved annual facts do not establish enough financial-strength signals for Buy.")
@@ -705,7 +715,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     lines += ["", "## Price, value, and liquidity",
               f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
               "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
-              "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and at least one filing-derived financial weakness. External analyst consensus is context only."]
+              "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and a structural filing-derived financial weakness; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only."]
     if value["low"] is None:
         lines.append(f"- not computed: {value['reason']}.")
     else:
@@ -738,7 +748,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     available = {"owner_cash_flow": valuation_cash_flow is not None, "low_value_per_share": value["low"] is not None,
                  "price": price is not None, "liquidity": liquidity is not None}
     lines.append(f"- Conviction: {conviction(settings, available)}; rule: all of {', '.join(settings['conviction']['high_if_all_of'])} are available.")
-    lines.append(f"- Financial-strength review: Confirmed: {'; '.join(strength['confirmed']) or 'none established'}. Weaknesses: {'; '.join(strength['weaknesses']) or 'none established'}.")
+    lines.append(f"- Financial-strength review: Confirmed: {'; '.join(strength['confirmed']) or 'none established'}. Weaknesses: {'; '.join(strength['weaknesses']) or 'none established'}. Cautions: {'; '.join(strength['cautions']) or 'none established'}.")
     limits = sorted(set(unknown)) or ["No missing input was identified by the worksheet rules."]
     action, action_reason = recommendation(None if price is None else price["value"], value["low"], strength, settings)
     lines += ["", "## Recommendation",

@@ -216,9 +216,10 @@ the lower positive filing-derived amount as its conservative capitalization
 anchor. It gives Buy only when the price is at least the configured margin
 below that anchor and the saved annual facts establish enough financial-
 strength signals. It gives Sell only when the price is at least the configured
-margin above the anchor **and** the saved annual facts establish a financial
-weakness. A price gap alone cannot produce Sell. Otherwise it gives Hold and
-states the exact reason.
+margin above the anchor **and** the saved annual facts establish a structural
+financial weakness. A one-period cash-conversion gap is a caution that needs
+normalization; it cannot select Sell by itself. A price gap alone cannot
+produce Sell. Otherwise it gives Hold and states the exact reason.
 
 The external analyst-consensus module saves a clearly labeled Yahoo Finance
 provider snapshot when available. It is a reader-facing reasonableness check,

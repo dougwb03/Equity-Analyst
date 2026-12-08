@@ -31,10 +31,13 @@ exist: earnings-based owner cash flow (net income plus depreciation less capital
 spending) and cash-flow-based owner cash flow (cash from operations less capital
 spending). The fixed `decision_policy` keeps a price difference from becoming a
 Sell by itself. A Buy requires the stated margin of safety and enough positive
-financial-strength signals. A Sell requires the stated overvaluation gap and at
-least one filing-derived weakness. External analyst consensus may appear as a
-labeled context check, but it does not enter this calculation or select the
-action.
+financial-strength signals. A Sell requires the stated overvaluation gap and a
+structural filing-derived weakness, such as an operating loss, negative
+cash-flow proxy, or excessive debt relative to cash flow. A one-period gap
+between cash from operations and net income is a caution that requires
+normalization; it cannot select Sell by itself. External analyst consensus may
+appear as a labeled context check, but it does not enter this calculation or
+select the action.
 
 `worksheet_persona.md` is the persona the user wrote. It is used only for one judgment call after code has established the filing facts, calculations, and price comparison.
 

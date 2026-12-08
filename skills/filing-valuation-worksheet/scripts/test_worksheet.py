@@ -85,9 +85,15 @@ class WorksheetTests(unittest.TestCase):
     def test_recommendation_requires_strength_for_buy_and_weakness_for_sell(self):
         strong = {"confirmed": ["positive operating income", "positive net income", "positive cash-flow proxy"], "weaknesses": []}
         weak = {"confirmed": [], "weaknesses": ["operating loss"]}
+        conversion_caution = {"confirmed": ["positive operating income", "positive net income", "positive cash-flow proxy"],
+                              "weaknesses": [],
+                              "cautions": ["cash conversion below 0.90x; requires normalization before it can support Sell"]}
         self.assertEqual(worksheet.recommendation(0.25, 0.36, strong, SETTINGS)[0], "Buy")
         self.assertEqual(worksheet.recommendation(0.36, 0.25, strong, SETTINGS)[0], "Hold")
         self.assertEqual(worksheet.recommendation(0.36, 0.25, weak, SETTINGS)[0], "Sell")
+        action, rationale = worksheet.recommendation(0.36, 0.25, conversion_caution, SETTINGS)
+        self.assertEqual(action, "Hold")
+        self.assertIn("single-period cash-flow caution", rationale)
         action, rationale = worksheet.recommendation(None, 0.36, strong, SETTINGS)
         self.assertEqual(action, "Hold")
         self.assertIn("explicit Hold decision", rationale)
