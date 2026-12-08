@@ -225,7 +225,7 @@ The pipeline join made the run reproducible and combined the verified report, wo
 
 ## Later diagnostic run: Snowflake
 
-A non-live diagnostic run on 2026-12-08 used Snowflake's saved earnings release
+The [non-live SNOW diagnostic run](../runs/SNOW_2026-12-08_14-24-15_EST/final_desk_report.md) on 2026-12-08 used Snowflake's saved earnings release
 and filings. It was not a Week 4–7 live report and was not part of the two
 human-audited tables or the hit-rate sample. The saved close was $298.75; the
 current static worksheet returned low and mid anchors of $52.42 and $62.90

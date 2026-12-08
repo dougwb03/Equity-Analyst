@@ -29,13 +29,16 @@ It must contain permanent GitHub links to the frozen project snapshot.
 - [ ] Confirm the updated snapshot with a fresh-clone ready check and confirm each member wrote or approved their own role paragraph.
 - [ ] Upload the frozen `Project_Ledger.md` to Brightspace.
 
-## Friday submission steps
+## Submission steps
 
-1. Commit and push the completed desk, live record, audits, and product manual. Copy that commit hash; call it `PROJECT_SNAPSHOT_SHA`.
-2. Replace every `PROJECT_SNAPSHOT_SHA` placeholder in `Project_Ledger.md` with that exact hash. Confirm that the four resulting GitHub links open and show the expected files.
-3. Commit and push the completed ledger. The ledger may be committed after the snapshot because its links intentionally freeze the earlier snapshot.
-4. In Brightspace, open **Project** → **Submit Assignment** → upload only `Project_Ledger.md` → **Submit**.
-5. Reopen the submitted file in Brightspace and click all four links. Keep the confirmation receipt or screenshot.
+1. Verify the four permanent links in `Project_Ledger.md` open the intended
+   frozen snapshot. The ledger commit can follow the snapshot it links to.
+2. Repeat the fresh-clone ready check on the updated desk and record the result
+   truthfully. If the desk changes after the check, assess whether it must be
+   repeated and update the ledger links for the final snapshot.
+3. Confirm the Session 13 order and each member's own role paragraph.
+4. Upload only `Project_Ledger.md` in Brightspace → Project, then reopen the
+   submitted file and check its links.
 
 ## Do not do these things
 
