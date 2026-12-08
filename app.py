@@ -6,6 +6,9 @@ import re
 import shlex
 import subprocess
 import sys
+import queue
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -56,7 +59,33 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
         text=True, bufsize=1,
     ) as process:
         assert process.stdout is not None
-        for raw_line in process.stdout:
+        events: queue.Queue[str | None] = queue.Queue()
+
+        def collect_output() -> None:
+            assert process.stdout is not None
+            for raw_line in process.stdout:
+                events.put(raw_line)
+            events.put(None)
+
+        reader = threading.Thread(target=collect_output, daemon=True)
+        reader.start()
+        started = time.monotonic()
+        stream_closed = False
+        while not stream_closed:
+            try:
+                raw_line = events.get(timeout=0.4)
+            except queue.Empty:
+                elapsed = int(time.monotonic() - started)
+                active = stages[-1] if stages else "filing and model pipeline"
+                if active in {"Research Analyst", "Investment Advisor", "Strategy Manager", "Verifier", "Verifier model check"}:
+                    status.info(f"Waiting for Purdue GenAI: {active} ({elapsed}s elapsed). The full evidence request is still active.")
+                else:
+                    status.info(f"Running: {active} ({elapsed}s elapsed).")
+                terminal.code("\n".join(log[-80:]) or "Waiting for desk output…", language="text")
+                continue
+            if raw_line is None:
+                stream_closed = True
+                continue
             line = raw_line.rstrip()
             log.append(line)
             if NODE_PATTERN.match(line):
@@ -68,6 +97,7 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
             elif line.startswith("Desk report:"):
                 report_path = Path(line.removeprefix("Desk report:").strip())
             terminal.code("\n".join(log[-80:]), language="text")
+        reader.join(timeout=1)
         exit_code = process.wait()
 
     if report_path and report_path.exists():
