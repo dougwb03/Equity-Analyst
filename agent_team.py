@@ -166,7 +166,7 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
     if not api_key:
         raise ValueError("API_KEY is required in .env.")
     agent = Agent(name=role, instructions=role_instructions(role), model=agents_model(api_key, state["model"]),
-                  model_settings=ModelSettings(max_tokens=4_000,
+                  model_settings=ModelSettings(max_tokens=1_600,
                                                extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
     output = sanitize_role_output(str(result.final_output or "").strip())
@@ -453,11 +453,13 @@ def research_node(state: DeskState) -> dict[str, Any]:
     event = state.get("recent_event")
     event_path = run_dir / "recent_material_event_8-K.txt"
     packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
-        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
-        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
-        "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
+        # A live desk needs the relevant evidence, not an entire 10-K in one
+        # model request. Smaller packets avoid shared-provider queue timeouts.
+        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 4_000),
+        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 4_000),
+        "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 5_000),
         "recent_material_sec_event": (
-            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 6_000)}
+            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 2_500)}
             if event is not None and event_path.exists()
             else "not applicable: no later material SEC 8-K was saved after the earnings release"
         ),
@@ -1719,7 +1721,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--live", action="store_true", help="Save the run in runs/live for the weekly live record")
     parser.add_argument("--run-dir", type=Path, help="Use this new folder for a pipeline-owned run")
     parser.add_argument("--verify-only", type=Path, help="Path to a saved run folder")
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.1:latest"), help="OpenAI-compatible model name")
+    # The smaller hosted model is the reliable local default for a live class
+    # run. A caller can still override it through OPENAI_MODEL or --model.
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.2:latest"), help="OpenAI-compatible model name")
     args = parser.parse_args()
     if bool(args.ticker) == bool(args.verify_only): parser.error("provide a ticker or --verify-only PATH, but not both")
     return args
