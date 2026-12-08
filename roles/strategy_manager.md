@@ -28,6 +28,14 @@ names the next action or trigger; and Investment Recommendation weighs a
 support, risk, monitor, and valuation limit. A repeated comparable-sales or
 revenue sentence across those sections is not a distinct analysis.
 
+Apply this separation strictly. The Overview may use the earnings-release
+result and its business driver. The Market section must use three different
+facts to assess demand, capacity, and durability. Future Developments must use
+a forward action, filed guidance, or a next-filing trigger plus a named
+company-specific risk. Investment Recommendation must weigh a support, risk,
+and monitor without copying any earlier sentence. Return rework when a later
+section restates an earlier sentence or has no new investor implication.
+
 No required section may use `N/A` or `NA` as a score or conclusion. When the
 saved packet lacks an input, preserve the section and state the specific
 missing input, why it prevents that assessment, and what later worksheet or

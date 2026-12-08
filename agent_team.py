@@ -447,6 +447,37 @@ def structure_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
     return None
 
 
+def repeated_analysis_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
+    """Request one repair when a long analytical sentence appears twice.
+
+    This compares model-written prose only. It does not infer a new fact or
+    alter a conclusion. Short labels, scores, citation records, and required
+    Insight lines are excluded because they may legitimately recur.
+    """
+    seen: dict[str, str] = {}
+    for part in REQUIRED_PARTS:
+        role = PART_ROLE[part]
+        content = (research_section(role_outputs.get(role, ""), part)
+                   if role == "Research Analyst"
+                   else section_text(role_outputs.get(role, ""), part)) or ""
+        prose = SOURCE.sub("", content)
+        prose = re.sub(r"(?m)^\s*\*\*Insight:.*$", "", prose)
+        prose = re.sub(r"(?m)^\s*\*\*(?:Main support|Main risk|Monitor|Valuation limit):\*\*\s*", "", prose)
+        prose = re.sub(r"(?m)^\s*(?:Demand momentum|Expansion capacity|Strategic durability):\s*[1-5]\s*/\s*5\s*[—-]?\s*", "", prose, flags=re.I)
+        for sentence in re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", prose)):
+            normalized = re.sub(r"[^a-z0-9]+", " ", sentence.lower()).strip()
+            # Short boilerplate such as the mandatory valuation-limit phrase
+            # should not trigger a costly model rework.
+            if len(normalized) < 100:
+                continue
+            if normalized in seen:
+                return {"role": role, "part": part,
+                        "feedback": "Replace the repeated analytical sentence from " + seen[normalized]
+                        + " with a distinct filing-backed business mechanism, risk, catalyst, or monitor. Do not revise another section."}
+            seen[normalized] = part
+    return None
+
+
 def normalize_advisor_labels(text: str) -> str:
     """Make required Advisor labels consistent without changing its analysis."""
     for label in ("Main support", "Main risk", "Monitor", "Valuation limit"):
@@ -650,6 +681,7 @@ def manager_node(state: DeskState) -> dict[str, Any]:
     if manager_rework and manager_rework["role"] == "Financial Analyst":
         manager_rework = None
     rework = (placeholder_failure(state["role_outputs"]) or structure_failure(state["role_outputs"])
+              or repeated_analysis_failure(state["role_outputs"])
               or insight_failure(state["role_outputs"], release_first_paragraph) or manager_rework)
     # Keep the graph moving if a provider adds prose around APPROVED. The raw
     # review is saved for inspection; the fixed compile node still runs next.
