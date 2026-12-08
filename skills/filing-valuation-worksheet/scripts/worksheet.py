@@ -599,22 +599,22 @@ def recommendation(price: float | None, low_value: float | None,
 
 def call_judgment(persona_path: Path, packet: dict[str, Any], env: dict[str, str], model_name: str) -> str:
     """The sole model call. All numbers have already been calculated."""
-    from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, Runner, set_default_openai_client, set_tracing_disabled
-    from openai import AsyncOpenAI
+    from openai import OpenAI
     api_key = env.get("API_KEY", "")
     if not api_key:
         raise ValueError("API_KEY is required for the single judgment call.")
     instructions = persona_path.read_text(encoding="utf-8") + "\n\nUse only the JSON packet. Do not calculate, alter, add, or repeat a number. Your response must contain no digits, currency symbols, percentages, or numerical thresholds. The worksheet prints every established number outside your response. Do not state that a metric grew, declined, improved, or weakened unless the packet explicitly supplies that comparison. A single revenue amount is not evidence that revenue grew or failed to grow; say that sustained revenue growth is not established from the packet. Explain why this name may be cheap or why it does not fit that story, and state what in the next filing would change the view."
-    client = AsyncOpenAI(api_key=api_key, base_url=env.get("OPENAI_BASE_URL") or "https://genai.rcac.purdue.edu/api",
-                         timeout=12.0, max_retries=0)
-    set_default_openai_client(client, use_for_tracing=False)
-    set_tracing_disabled(True)
-    agent = Agent(name="Worksheet judgment", instructions=instructions,
-                  model=OpenAIChatCompletionsModel(model=model_name, openai_client=client),
-                  model_settings=ModelSettings(max_tokens=500, extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
+    client = OpenAI(api_key=api_key, base_url=env.get("OPENAI_BASE_URL") or "https://genai.rcac.purdue.edu/api",
+                    timeout=30.0, max_retries=0)
     try:
-        result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
-        output = str(result.final_output or "").strip()
+        response = client.chat.completions.create(
+            model=model_name,
+            messages=[{"role": "system", "content": instructions},
+                      {"role": "user", "content": json.dumps(packet, ensure_ascii=False)}],
+            max_tokens=500,
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+        )
+        output = str(response.choices[0].message.content or "").strip()
     except Exception:
         return ("Judgment not computed because the narrative provider did not return within the live-run limit. "
                 "The deterministic facts, valuation, and recommendation remain authoritative.")

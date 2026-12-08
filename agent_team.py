@@ -20,7 +20,7 @@ from typing import Any, TypedDict
 from agents import Agent, ModelSettings, OpenAIChatCompletionsModel, Runner, set_default_openai_client, set_tracing_disabled
 from dotenv import load_dotenv
 from langgraph.graph import END, START, StateGraph
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, OpenAI
 
 # The seven deterministic SEC steps are the checked desk implementation.
 import checkpoint_1.equity_desk as sec
@@ -156,6 +156,25 @@ def agents_model(api_key: str, model_name: str) -> OpenAIChatCompletionsModel:
     return OpenAIChatCompletionsModel(model=model_name, openai_client=client)
 
 
+def direct_model_completion(api_key: str, model_name: str, instructions: str,
+                            packet: dict[str, Any], max_tokens: int) -> str:
+    """Use the provider's direct chat endpoint for reliable live requests.
+
+    The hosted endpoint returns compact role calls reliably through this path;
+    the role contract, saved packet, source gate, and verifier remain the same.
+    """
+    base_url = os.environ.get("OPENAI_BASE_URL", "").strip() or "https://genai.rcac.purdue.edu/api"
+    client = OpenAI(api_key=api_key, base_url=base_url, timeout=30.0, max_retries=0)
+    response = client.chat.completions.create(
+        model=model_name,
+        messages=[{"role": "system", "content": instructions},
+                  {"role": "user", "content": json.dumps(packet, ensure_ascii=False)}],
+        max_tokens=max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
+    return str(response.choices[0].message.content or "").strip()
+
+
 def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int = 1) -> str:
     """Make exactly one SDK model call. The JSON packet is the whole role input."""
     print(f"{role} starting...")
@@ -165,12 +184,10 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
     api_key = os.environ.get("API_KEY", "").strip()
     if not api_key:
         raise ValueError("API_KEY is required in .env.")
-    agent = Agent(name=role, instructions=role_instructions(role), model=agents_model(api_key, state["model"]),
-                  model_settings=ModelSettings(max_tokens=900,
-                                               extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     try:
-        result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
-        output = sanitize_role_output(str(result.final_output or "").strip())
+        output = sanitize_role_output(direct_model_completion(
+            api_key, state["model"], role_instructions(role), packet, 1_400
+        ))
     except Exception:
         output = deterministic_role_fallback(role, packet)
     if not output:
@@ -1646,14 +1663,10 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     if not api_key: raise ValueError("API_KEY is required in .env.")
     instructions = """You are the Verifier. Use only the JSON packet. Skip the Investment Recommendation thesis, but do verify every bold Insight line, including an Investment Advisor Insight. Check whether each sourced number has the correct period and definition. Focus on semantic errors that arithmetic and exact text matching cannot detect, such as adjusted versus unadjusted values. For each semantic error, give a correction only when the supplied filing text or facts supports it, with the actual filing line or XBRL tag and period. If no correction is supported, say so. Do not repeat correct claims, do not use outside knowledge, and write 350 words or fewer."""
     packet = {"task": "Semantically verify sourced numbers and provide corrections.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Markdown semantic verification and corrections."}
-    agent = Agent(name="Verifier", instructions=instructions, model=agents_model(api_key, state["model"]),
-                  model_settings=ModelSettings(max_tokens=4_000,
-                                               extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     try:
-        result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
+        output = direct_model_completion(api_key, state["model"], instructions, packet, 700)
     except Exception:
         return "__DETERMINISTIC_SEMANTIC_FALLBACK__"
-    output = str(result.final_output or "").strip()
     # Some compatible providers return the prompt transcript instead of a
     # verifier answer. Never place that packet in the client report.
     if output.startswith("System:") or output.startswith("User:"):
