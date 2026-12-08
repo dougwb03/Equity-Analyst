@@ -55,8 +55,8 @@ class AgentTeamTests(unittest.TestCase):
              patch.object(agent_team, "set_tracing_disabled"):
             agent_team.agents_model("test-key", "test-model")
 
-        self.assertEqual(captured["timeout"], 120.0)
-        self.assertEqual(captured["max_retries"], 2)
+        self.assertEqual(captured["timeout"], 12.0)
+        self.assertEqual(captured["max_retries"], 0)
 
     def test_verifier_marks_a_null_ratio_as_unsupported_instead_of_crashing(self):
         mark, detail = agent_team.machine_mark(
