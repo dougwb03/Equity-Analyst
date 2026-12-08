@@ -149,8 +149,8 @@ def agents_model(api_key: str, model_name: str) -> OpenAIChatCompletionsModel:
     # This course uses Purdue GenAI Studio.  An environment override still
     # permits another OpenAI-compatible endpoint without changing the code.
     base_url = os.environ.get("OPENAI_BASE_URL", "").strip() or "https://genai.rcac.purdue.edu/api"
-    client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=12.0,
-                         max_retries=0)
+    client = AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=120.0,
+                         max_retries=2)
     set_default_openai_client(client, use_for_tracing=False)
     set_tracing_disabled(True)
     return OpenAIChatCompletionsModel(model=model_name, openai_client=client)
@@ -164,7 +164,7 @@ def direct_model_completion(api_key: str, model_name: str, instructions: str,
     the role contract, saved packet, source gate, and verifier remain the same.
     """
     base_url = os.environ.get("OPENAI_BASE_URL", "").strip() or "https://genai.rcac.purdue.edu/api"
-    client = OpenAI(api_key=api_key, base_url=base_url, timeout=30.0, max_retries=0)
+    client = OpenAI(api_key=api_key, base_url=base_url, timeout=120.0, max_retries=2)
     response = client.chat.completions.create(
         model=model_name,
         messages=[{"role": "system", "content": instructions},
@@ -186,7 +186,7 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
         raise ValueError("API_KEY is required in .env.")
     try:
         output = sanitize_role_output(direct_model_completion(
-            api_key, state["model"], role_instructions(role), packet, 1_400
+            api_key, state["model"], role_instructions(role), packet, 4_000
         ))
     except Exception:
         output = deterministic_role_fallback(role, packet)
@@ -504,11 +504,11 @@ def research_node(state: DeskState) -> dict[str, Any]:
     packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
         # A live desk needs the relevant evidence, not an entire 10-K in one
         # model request. Smaller packets avoid shared-provider queue timeouts.
-        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 1_200),
-        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 1_200),
-        "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 2_000),
+        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
+        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
+        "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
         "recent_material_sec_event": (
-            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 800)}
+            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 6_000)}
             if event is not None and event_path.exists()
             else "not applicable: no later material SEC 8-K was saved after the earnings release"
         ),
@@ -1771,7 +1771,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--verify-only", type=Path, help="Path to a saved run folder")
     # The smaller hosted model is the reliable local default for a live class
     # run. A caller can still override it through OPENAI_MODEL or --model.
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.2:latest"), help="OpenAI-compatible model name")
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.1:latest"), help="OpenAI-compatible model name")
     args = parser.parse_args()
     if bool(args.ticker) == bool(args.verify_only): parser.error("provide a ticker or --verify-only PATH, but not both")
     return args
