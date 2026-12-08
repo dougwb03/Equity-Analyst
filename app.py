@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 
 ROOT = Path(__file__).resolve().parent
@@ -128,6 +129,10 @@ st.markdown("""
     }
     .ledger-hero h1 { color: #ffffff; font-size: 2rem; line-height: 1.15; margin: 0; }
     .ledger-hero p { color: #d8e9fb; font-size: 1rem; margin: 0.45rem 0 0; }
+    .ledger-card { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 12px;
+        min-height: 150px; padding: 1rem 1.15rem; box-shadow: 0 4px 12px rgba(7, 31, 61, 0.06); }
+    .ledger-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+    .ledger-card p { color: #53687e; font-size: 0.94rem; margin: 0; }
     .stTabs [data-baseweb="tab-list"] { gap: 0.45rem; border-bottom: 1px solid var(--ledger-line); }
     .stTabs [data-baseweb="tab"] {
         background: #ffffff; border: 1px solid var(--ledger-line); border-bottom: 0;
@@ -157,7 +162,21 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-desk_tab, seeker_tab, worksheet_tab = st.tabs(["Equity Research Desk", "SEC Spinoff Seeker", "Lab 07 Worksheet"])
+home_tab, desk_tab, report_tab, brief_tab, seeker_tab, worksheet_tab = st.tabs([
+    "Welcome", "Run Desk", "Final Desk Report", "Client Brief", "SEC Spinoff Seeker", "Lab 07 Worksheet"
+])
+
+with home_tab:
+    st.markdown("## A verified, filing-first equity research workflow")
+    st.markdown("The desk reads a U.S. issuer’s EDGAR filings and earnings release, verifies saved numeric claims, uses LSEG market data, and produces an evidence-bounded client decision. It does not invent missing facts.")
+    left, middle, right = st.columns(3)
+    with left:
+        st.markdown("""<div class="ledger-card"><h3>1. Read the filings</h3><p>EDGAR 10-K, 10-Q, 8-K, Exhibit 99.1, and historical releases are saved in the run folder.</p></div>""", unsafe_allow_html=True)
+    with middle:
+        st.markdown("""<div class="ledger-card"><h3>2. Verify the evidence</h3><p>The verifier checks each displayed numeric claim against saved filing lines, XBRL facts, or deterministic arithmetic.</p></div>""", unsafe_allow_html=True)
+    with right:
+        st.markdown("""<div class="ledger-card"><h3>3. Support the decision</h3><p>Valuation, peer context, guidance, bull/base/bear monitors, and analyst context inform—without replacing—the worksheet decision.</p></div>""", unsafe_allow_html=True)
+    st.info("Start in **Run Desk**. Then open **Final Desk Report** for the audit-grade report or **Client Brief** for the presentation-ready view.")
 
 with seeker_tab:
     st.title("SEC Spinoff Seeker")
@@ -185,7 +204,7 @@ with seeker_tab:
             st.code(st.session_state["spinoff_log"], language="text")
 
 with desk_tab:
-    st.title("Equity Research Desk")
+    st.title("Run the Equity Research Desk")
     st.caption("Enter a ticker or screen. The desk detects public competitors named in the target 10-K unless you supply a peer override.")
 
     saved_reports = sorted(
@@ -222,18 +241,32 @@ with desk_tab:
 
     report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
     if report and report.exists():
-        st.divider()
-        st.subheader("Final desk report")
+        st.success(f"Selected run: {report.parent.name}. Open the report or brief in the tabs above.")
+
+with report_tab:
+    st.title("Final Desk Report")
+    report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
+    if report and report.exists():
         st.caption(str(report))
-        brief = report.parent / "client_brief.html"
-        if brief.exists():
-            st.download_button(
-                "Download client brief (HTML)",
-                data=brief.read_bytes(),
-                file_name=f"{report.parent.name}_client_brief.html",
-                mime="text/html",
-            )
+        st.download_button("Download Markdown report", data=report.read_bytes(),
+                           file_name=f"{report.parent.name}_final_desk_report.md", mime="text/markdown")
         st.markdown(report_for_page(report.read_text(encoding="utf-8")), unsafe_allow_html=False)
+    else:
+        st.info("Choose a saved run in **Run Desk** first.")
+
+with brief_tab:
+    st.title("Client Brief")
+    report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
+    brief = report.parent / "client_brief.html" if report else None
+    if brief and brief.exists():
+        st.caption(f"Readable companion for {report.parent.name}")
+        st.download_button("Download client brief (HTML)", data=brief.read_bytes(),
+                           file_name=f"{report.parent.name}_client_brief.html", mime="text/html")
+        components.html(brief.read_text(encoding="utf-8"), height=1050, scrolling=True)
+    elif report:
+        st.warning("This saved run has no client brief.")
+    else:
+        st.info("Choose a saved run in **Run Desk** first.")
 
 with worksheet_tab:
     st.title("Lab 07 Worksheet")
