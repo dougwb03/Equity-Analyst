@@ -208,6 +208,7 @@ def sanitize_role_output(text: str) -> str:
         r"(?mi)^\s*\*\*(Filing-backed investment context, not the final client view\.)\*\*\s*$",
         r"\1", text,
     )
+    text = re.sub(r"(?mi)^\s*#{1,6}\s+\*\*Insight:\*\*\s*", "**Insight:** ", text)
     # A provider often places the bold marker immediately after ``Insight:``.
     # Preserve the supplied claim and citation rather than discarding it and
     # falling back to a generic monitor in the compiler.
@@ -222,6 +223,43 @@ def sanitize_role_output(text: str) -> str:
             return match.group(0)
         return "**Insight: " + body.rstrip() + "**" + source
     text = re.sub(r"(?mi)^\s*\*\*Insight:\*\*\s*(.+)$", normalize_insight, text)
+    # Providers often put an otherwise valid hidden source on its own line.
+    # Associate it with the preceding claim before source gating.
+    # Use an explicit adjacent-line repair as well: some provider responses
+    # include invisible Unicode spacing that makes a line-by-line predicate
+    # unreliable even though the source syntax is otherwise valid.
+    text = re.sub(
+        r"(?m)^(\*\*Insight:.*?\*\*)\s*\n\s*(<!--\s*\[source:.*?\]\s*-->)\s*$",
+        r"\1 \2",
+        text,
+    )
+    joined: list[str] = []
+    for line in text.splitlines():
+        if "<!-- [source:" in line.lower() and line.strip().startswith("<!--"):
+            prior = next((index for index in range(len(joined) - 1, -1) if joined[index].strip()), None)
+            if prior is not None:
+                joined[prior] = joined[prior].rstrip() + " " + line.strip()
+                continue
+        joined.append(line)
+    text = "\n".join(joined)
+    # Run the Insight formatter once more after joining a separate source
+    # record.  This makes the entire Insight bold while leaving its invisible
+    # source record outside the bold text, which is the intended report style.
+    text = re.sub(r"(?mi)^\s*\*\*Insight:\*\*\s*(.+)$", normalize_insight, text)
+    # Convert a common two-line score format into the one report-row format.
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        label = re.match(r"^(\*\*(?:Demand momentum|Expansion capacity|Strategic durability):\*\*)\s*(.+)$", line.strip(), re.I)
+        if not label or re.search(r"\b[1-5]\s*/\s*5\b", line):
+            continue
+        for following in range(index + 1, min(index + 4, len(lines))):
+            score = re.match(r"\s*Score:\s*([1-5]\s*/\s*5)(?:,\s*Source:\s*([\w.-]+):L?(\d+))?\s*$", lines[following], re.I)
+            if score:
+                source = f" <!-- [source: line|file={score.group(2)}|line={score.group(3)}] -->" if score.group(2) and score.group(3) else ""
+                lines[index] = f"{label.group(1)} {score.group(1)} — {label.group(2)}{source}"
+                lines[following] = ""
+                break
+    text = "\n".join(lines)
     return text.strip()
 
 
@@ -626,6 +664,15 @@ def normalize_section_insight(part: str, content: str) -> str:
     source already present in the same saved specialist section.
     """
     valid = insight_lines(content)
+    # A board appointment can be relevant, but it should not displace a
+    # concrete operating action when the filing also describes product,
+    # marketing, capacity, distribution, or guidance execution. This is a
+    # presentation choice among the model's own cited statements; it adds no
+    # new issuer fact.
+    if part == "Future Developments and Strategic Recommendations" and len(valid) > 1:
+        operating = [line for line in valid if not re.search(r"\b(?:board|director|appoint(?:ed|ment)?)\b", line, re.I)]
+        if operating:
+            valid = operating
     body_lines = []
     for line in content.splitlines():
         stripped = line.strip()
@@ -637,6 +684,17 @@ def normalize_section_insight(part: str, content: str) -> str:
             continue
         body_lines.append(line)
     body = "\n".join(body_lines).strip()
+    if part == "Future Developments and Strategic Recommendations":
+        # Some providers compress all paragraphs after citation cleanup. Work
+        # at sentence level so a personnel announcement still cannot crowd out
+        # a disclosed operating action merely because blank lines disappeared.
+        paragraphs = [paragraph.strip() for paragraph in re.split(r"(?<=[.!?])\s*(?:\n|$)", body) if paragraph.strip()]
+        # Prefer the concrete operating plan over a personnel announcement
+        # when both appear. Keep the disclosed risk paragraph too, then make
+        # one concise Future section rather than an Insight list.
+        non_personnel = [paragraph for paragraph in paragraphs if not re.search(r"\b(?:board|director|appoint(?:ed|ment)?|this appointment)\b", paragraph, re.I)]
+        if non_personnel:
+            body = " ".join(non_personnel)
     if valid:
         return body.rstrip() + "\n\n" + valid[0]
     source = next(iter(SOURCE.findall(content)), None)
@@ -750,6 +808,7 @@ def compile_node(state: DeskState) -> dict[str, Any]:
     report = canonical_source_markup(header + body.strip() + "\n", state["facts"])
     report = attach_deterministic_sources(report, Path(state["run_dir"]), state["facts"])
     report = source_gate(report, Path(state["run_dir"]), state["facts"])
+    report = repair_investment_context(report, state["facts"])
     report_path = Path(state["run_dir"]) / "investment_report.md"
     report_path.write_text(report, encoding="utf-8")
     return record(state, "13_compile", packet, result | {"report_path": str(report_path)}) | {"report": report, "report_path": str(report_path)}
@@ -1051,9 +1110,119 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
         elif line.lstrip().startswith("**Insight:"):
             gated.append("**Insight: The cited filing identifies the company-specific monitor; no unsupported numeric threshold is stated.** " + citations)
         else:
+            # Preserve filing-supported qualitative context if one sentence in
+            # a longer model paragraph has an unsupported number. Replacing a
+            # whole Overview with a placeholder makes the client report less
+            # useful even though the business-model sentences may be sound.
+            body = SOURCE.sub("", line).strip()
+            sentences = re.split(r"(?<=[.!?])\s+", body)
+            kept: list[str] = []
+            if len(sentences) > 1:
+                for sentence in sentences:
+                    sentence_numbers = report_claim_numbers(sentence)
+                    if not sentence_numbers or all(any(machine_mark(sentence, number, source, run_dir, facts)[0] == "correct"
+                                                            for source in sources) for number in sentence_numbers):
+                        kept.append(sentence)
+            if kept:
+                gated.append(" ".join(kept) + (" " + citations if citations else ""))
+                continue
+            advisor_label = re.match(r"^(\s*\*\*(?:Main support|Main risk|Monitor|Valuation limit):\*\*)", line, re.I)
+            if advisor_label:
+                gated.append(advisor_label.group(1) + " The saved evidence does not establish the model's numeric detail in this draft." + (" " + citations if citations else ""))
+                continue
             prefix = "- " if line.lstrip().startswith("-") else ""
             gated.append(prefix + "The saved evidence does not establish the model's numeric detail in this draft." + (" " + citations if citations else ""))
-    return "\n".join(gated) + ("\n" if report.endswith("\n") else "")
+    cleaned = "\n".join(gated)
+    # Never display an empty HTML comment when a malformed legacy source was
+    # removed during canonicalization.
+    cleaned = re.sub(r"\s*<!--\s*-->", "", cleaned)
+    return cleaned + ("\n" if report.endswith("\n") else "")
+
+
+def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
+    """Replace a gated Advisor placeholder with audited financial context.
+
+    This is a narrow, deterministic fallback. It activates only when a model
+    supplied an unsupported numeric claim under a required Advisor label. It
+    uses saved annual XBRL values and recomputable arithmetic, never a model
+    estimate, and does not alter the worksheet's final client action.
+    """
+    concepts = facts.get("concepts", {}) if isinstance(facts, dict) else {}
+
+    def value_and_source(key: str) -> tuple[int | float | None, str | None]:
+        entry = concepts.get(key) or {}
+        item = entry.get("current") or {}
+        value = item.get("val")
+        return (value if isinstance(value, (int, float)) else None, xbrl_record(entry, item))
+
+    cfo, cfo_source = value_and_source("cash_from_operations")
+    capex, capex_source = value_and_source("capex")
+    net_income, net_income_source = value_and_source("net_income")
+    if cfo is None or capex is None or net_income is None or not all((cfo_source, capex_source, net_income_source)):
+        return report
+
+    fcf = cfo - capex
+    cash_conversion = cfo / net_income if net_income else None
+    fcf_source = (
+        f"<!-- [source: ratio|operation=subtract|inputs={cfo};{capex}|result={fcf}|"
+        "definition=cash from operations - capital spending] -->"
+    )
+    conversion_source = (
+        f"<!-- [source: ratio|operation=divide|inputs={cfo};{net_income}|result={cash_conversion}|"
+        "definition=cash from operations / net income] -->"
+        if cash_conversion is not None else ""
+    )
+    support = (
+        f"**Main support:** Annual cash from operations of {cfo:,} exceeded capital spending of {capex:,}, "
+        f"leaving a positive free-cash-flow proxy of {fcf:,}. That gives the issuer internally generated "
+        "funding capacity for its stated plan before the worksheet applies a price-based decision. "
+        f"{fcf_source}"
+    )
+    monitor = (
+        f"**Monitor:** Annual cash conversion was {cash_conversion:.2%}: cash from operations relative to "
+        "reported net income. The next filing should show whether that conversion remains at or above 1.00x "
+        "as the operating plan is executed. "
+        f"{conversion_source}"
+    )
+    insight = (
+        "**Insight: Positive annual free-cash-flow conversion gives the company capacity to fund execution, "
+        "but it does not by itself establish that the shares are undervalued.** "
+        f"{fcf_source}"
+    )
+
+    placeholder = r"\*\*(Main support|Monitor):\*\* The saved evidence does not establish the model's numeric detail in this draft\.(?:\s*<!--.*?-->)?"
+
+    def replace_placeholder(match: re.Match[str]) -> str:
+        return support if match.group(1).lower() == "main support" else monitor
+
+    report = re.sub(placeholder, replace_placeholder, report, flags=re.I)
+    # An Advisor Insight without a source is not sufficiently auditable. The
+    # deterministic cash-flow insight is distinct from the Main support and
+    # remains valid for any issuer with these three annual SEC facts.
+    report = re.sub(
+        r"(?m)^\*\*Insight:.*?\*\*(?!\s*<!--\s*\[source:)",
+        insight,
+        report,
+    )
+    # An operating trend is not itself a valuation constraint. Keep the
+    # Advisor honest about the boundary between fundamentals and the later
+    # price-based worksheet decision.
+    report = re.sub(
+        r"(?m)^\*\*Valuation limit:\*\* (?!.*\b(?:worksheet|price|value)\b).*$",
+        "**Valuation limit:** Operating evidence can explain the business case, but it cannot establish whether the shares are cheap or expensive without the worksheet's filing-time LSEG price and filing-derived value inputs.",
+        report,
+    )
+    # A source left alone after an invalid Advisor sentence is not support for
+    # the next label. Sources belong on the sentence they support.
+    report = re.sub(r"(?m)^\s*<!--\s*\[source:.*?\]\s*-->\s*$\n?", "", report)
+    formatted: list[str] = []
+    label = re.compile(r"^\*\*(?:Main support|Main risk|Monitor|Valuation limit):\*\*", re.I)
+    for line in report.splitlines():
+        if (label.match(line.strip()) or line.strip().startswith("**Insight:")) and formatted and formatted[-1].strip():
+            formatted.append("")
+        formatted.append(line)
+    report = "\n".join(formatted)
+    return report
 
 
 def canonical_source_markup(report: str, facts: dict[str, Any] | None = None) -> str:

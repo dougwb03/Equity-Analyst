@@ -94,7 +94,7 @@ class AgentTeamTests(unittest.TestCase):
         raw = (
             "#### Demand momentum: 3/5 — Filing-backed demand evidence.\n\n"
             "### Main support:\n\nSupport.\n\n"
-            "**Insight:** A filing-backed investor implication. <!-- [source: line|file=8-K.txt|line=8] -->\n\n"
+            "**Insight:** A filing-backed investor implication.\n<!-- [source: line|file=8-K.txt|line=8] -->\n\n"
             "### Citation Contract\n\nUse these exact hidden source records after the sentence."
         )
         cleaned = agent_team.sanitize_role_output(raw)
@@ -104,6 +104,29 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("file=8-K.txt|line=8", cleaned)
         self.assertNotIn("Citation Contract", cleaned)
         self.assertNotIn("####", cleaned)
+
+    def test_role_output_sanitizer_normalizes_two_line_market_score(self):
+        raw = "**Demand momentum:** Demand declined.\nScore: 2/5, Source: 8-K.txt:L17"
+        cleaned = agent_team.sanitize_role_output(raw)
+        self.assertIn("**Demand momentum:** 2/5 — Demand declined.", cleaned)
+        self.assertIn("file=8-K.txt|line=17", cleaned)
+
+    def test_role_output_sanitizer_formats_heading_insight_with_separate_source(self):
+        raw = "#### **Insight:** A specific operational monitor.\n<!-- [source: line|file=8-K.txt|line=8] -->"
+        cleaned = agent_team.sanitize_role_output(raw)
+        self.assertEqual(cleaned, "**Insight: A specific operational monitor.** <!-- [source: line|file=8-K.txt|line=8] -->")
+
+    def test_future_normalizer_prefers_operating_action_to_board_appointment(self):
+        content = (
+            "A director joined the board.\n\n"
+            "**Insight: The board appointment may help growth.** <!-- [source: line|file=8-K.txt|line=2] -->\n\n"
+            "Management increased marketing investment and identified competition as a risk.\n\n"
+            "**Insight: Marketing must convert into demand despite competition.** <!-- [source: line|file=8-K.txt|line=8] -->"
+        )
+        normalized = agent_team.normalize_section_insight("Future Developments and Strategic Recommendations", content)
+        self.assertNotIn("director joined", normalized)
+        self.assertIn("increased marketing investment", normalized)
+        self.assertIn("Marketing must convert", normalized)
 
     def test_n_a_score_placeholder_requires_rework(self):
         outputs = {
@@ -344,6 +367,29 @@ class AgentTeamTests(unittest.TestCase):
             self.assertIn("Demand momentum:** 2/5", gated)
             self.assertIn("unsupported numerical detail is omitted", gated)
             self.assertNotIn("saved evidence does not establish", gated)
+
+    def test_source_gate_keeps_supported_qualitative_sentence_in_mixed_paragraph(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "8-K_exhibit_99_1.txt").write_text("The company sells technical apparel.\n")
+            report = ("The company sells technical apparel. Revenue increased 25%. "
+                      "<!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->")
+            gated = agent_team.source_gate(report, run, {"concepts": {}})
+            self.assertIn("The company sells technical apparel.", gated)
+            self.assertNotIn("Revenue increased 25%", gated)
+            self.assertNotIn("saved evidence does not establish", gated)
+
+    def test_investment_repair_uses_sec_cash_flow_when_advisor_support_is_gated(self):
+        facts = {"concepts": {
+            "cash_from_operations": {"tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities", "current": {"start": "2025-01-01", "end": "2025-12-31", "val": 120, "accn": "x"}},
+            "capex": {"tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment", "current": {"start": "2025-01-01", "end": "2025-12-31", "val": 40, "accn": "x"}},
+            "net_income": {"tag": "us-gaap:NetIncomeLoss", "current": {"start": "2025-01-01", "end": "2025-12-31", "val": 100, "accn": "x"}},
+        }}
+        report = "**Main support:** The saved evidence does not establish the model's numeric detail in this draft.\n\n**Monitor:** The saved evidence does not establish the model's numeric detail in this draft."
+        repaired = agent_team.repair_investment_context(report, facts)
+        self.assertIn("free-cash-flow proxy of 80", repaired)
+        self.assertIn("cash conversion was 120.00%", repaired)
+        self.assertIn("source: ratio", repaired)
 
     def test_qualitative_market_score_is_not_treated_as_a_filing_fact(self):
         line = "Demand momentum: 4/5 — revenue increased $114.5 billion."
