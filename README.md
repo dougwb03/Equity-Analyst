@@ -31,6 +31,8 @@ without exposing a credential.
 These steps are the ready-check procedure. Complete them on a computer that
 does not contain an earlier copy of this project. A teammate who did not write
 this README must perform this procedure before the final project submission.
+Kole Williams completed this ready check on 2026-12-08. The corresponding
+command, result, and no-help status are recorded in `checkpoint_4/audits.md`.
 
 ### What you need before you begin
 

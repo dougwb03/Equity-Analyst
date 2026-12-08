@@ -2,8 +2,9 @@
 
 **Team:** Douglas Buckeridge, Alex Lisitsas, and Kole Williams  
 **Client:** An investor seeking absolute return.  
-**Status:** Checkpoint 4 first draft. This manual reports only what the saved
-runs and files establish. It does not claim an investment method is validated.
+**Status:** Final-submission working version. This manual reports only what
+the saved runs and files establish. It does not claim an investment method is
+validated.
 
 ## Question and decision
 
@@ -89,7 +90,8 @@ pipeline; it is not a separate report generator.
 
 For the UI, open the local address printed by Streamlit, enter a U.S. ticker,
 and select **Run desk**. A successful run prints and saves one timestamped run
-folder. The reviewer can open `client_brief.html` for a readable summary of the
+folder. The UI has separate **Final Desk Report** and **Client Brief** tabs.
+The reviewer can use `client_brief.html` for a readable summary of the
 supported action, operating metrics, verification counts, and add-on signals.
 It is a presentation layer only: `final_desk_report.md` remains the complete
 client-facing combined report, `verified_report.md` contains numerical marks,
@@ -170,8 +172,8 @@ own-live-report audit tables: CRM and MRVL. The audit records 0 errors and 1
 missing-evidence item for each report. CRM's depreciation input is not mapped
 to a saved financial-statement line; MRVL's 75% Data Center claim points to the
 wrong exhibit line even though the filing supports the figure elsewhere. The
-team must complete the listed fresh-clone ready check and add a human sign-off
-to each audit row before the final submission. DELL remains a documented
+ready check was completed by Kole Williams on 2026-12-08, and Alex Lisitsas
+completed the human audit sign-off on 2026-12-08. DELL remains a documented
 earlier-run failure case, not a selected clean audit.
 
 ## Join evaluation
@@ -223,13 +225,15 @@ report pipeline. He manages the project process, coordinates testing and live
 runs, and works with the team to review filing evidence and priorities.
 
 **Alex Lisitsas — verification and peer-value feature design.** Alex helped
-verify the desk's evidence and report process. He contributed to the design of
-the peer-value feature, including how peer comparisons can add context without
-replacing filing-sourced valuation or the worksheet decision.
+verify the desk's evidence and report process, signed off on the two final
+audit tables, and contributed to the design of the peer-value feature. The
+feature adds peer context without replacing filing-sourced valuation or the
+worksheet decision.
 
-**Kole Williams — product verification and current-state review.** Kole helped
-verify the product, reviewed whether reports and project materials were current,
-and supported the team's review of the desk, live record, and required project
+**Kole Williams — product verification and current-state review.** Kole
+verified the README from a fresh clone, ran the desk from its documented UI
+procedure, reviewed whether reports and project materials were current, and
+supported the team's review of the desk, live record, and required project
 items.
 
 The project has been a full team effort. These descriptions identify primary

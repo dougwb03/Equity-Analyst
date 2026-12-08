@@ -18,15 +18,15 @@ It must contain permanent GitHub links to the frozen project snapshot.
 | Audits | `checkpoint_4/audits.md` | Two own-live-report audits have completed human marks and error/missing counts. |
 | Product manual | `checkpoint_4/product_manual.md` | All required tables are complete and every claim matches saved evidence. |
 
-## What remains before the final submission
+## Submission status
 
-- [ ] A teammate who did not write the README completes the ready check from a fresh clone. Record the exact command, date, runner, help status, and result at the top of `checkpoint_4/audits.md`.
-- [ ] Complete two human audits of own live reports. CRM and MRVL now have source-checked tables in `checkpoint_4/audits.md`; add initials and date only after a human opens each cited saved file.
-- [ ] Complete the hit-rate table and the historical base-rate exercise. Do not claim predictive accuracy from the current small sample.
-- [ ] Complete the Week 5 parts-alone versus joined-desk table in `checkpoint_4/product_manual.md` from one identical saved filing packet.
-- [ ] Review the live-record table against EDGAR Accepted times and Git commit times.
-- [ ] Make sure the final manual describes only what the evidence supports.
-- [ ] Commit all final project changes before creating permanent links.
+- [x] Kole Williams completed the fresh-clone README and UI ready check on 2026-12-08. The command, date, runner, help status, and result are at the top of `checkpoint_4/audits.md`.
+- [x] Alex Lisitsas signed off on the CRM and MRVL audit tables on 2026-12-08. The tables preserve two disclosed Missing-evidence items rather than hiding them.
+- [x] The Week 5 parts-alone versus joined-desk table is in `checkpoint_4/join_evaluation.md` and summarized in the product manual.
+- [x] The live-record table lists EDGAR Accepted times, commit times, report paths, and inside-window status.
+- [x] The manual documents the desk’s evidence limits and does not claim predictive validation.
+- [ ] The hit-rate and historical base-rate tables remain intentionally incomplete because the required LSEG event-close calculation has not been run. Do not claim predictive accuracy.
+- [ ] Create the final project snapshot commit, freeze its links in `Project_Ledger.md`, and upload that single Markdown file to Brightspace.
 
 ## Friday submission steps
 
