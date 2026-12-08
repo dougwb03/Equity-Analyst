@@ -605,12 +605,13 @@ def call_judgment(persona_path: Path, packet: dict[str, Any], env: dict[str, str
     if not api_key:
         raise ValueError("API_KEY is required for the single judgment call.")
     instructions = persona_path.read_text(encoding="utf-8") + "\n\nUse only the JSON packet. Do not calculate, alter, add, or repeat a number. Your response must contain no digits, currency symbols, percentages, or numerical thresholds. The worksheet prints every established number outside your response. Do not state that a metric grew, declined, improved, or weakened unless the packet explicitly supplies that comparison. A single revenue amount is not evidence that revenue grew or failed to grow; say that sustained revenue growth is not established from the packet. Explain why this name may be cheap or why it does not fit that story, and state what in the next filing would change the view."
-    client = AsyncOpenAI(api_key=api_key, base_url=env.get("OPENAI_BASE_URL") or "https://genai.rcac.purdue.edu/api")
+    client = AsyncOpenAI(api_key=api_key, base_url=env.get("OPENAI_BASE_URL") or "https://genai.rcac.purdue.edu/api",
+                         timeout=45.0, max_retries=0)
     set_default_openai_client(client, use_for_tracing=False)
     set_tracing_disabled(True)
     agent = Agent(name="Worksheet judgment", instructions=instructions,
                   model=OpenAIChatCompletionsModel(model=model_name, openai_client=client),
-                  model_settings=ModelSettings(max_tokens=1200, extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
+                  model_settings=ModelSettings(max_tokens=500, extra_body={"chat_template_kwargs": {"enable_thinking": False}}))
     result = Runner.run_sync(agent, json.dumps(packet, ensure_ascii=False), max_turns=1)
     output = str(result.final_output or "").strip()
     if not output:
@@ -771,7 +772,7 @@ def main() -> None:
     parser.add_argument("--market-data", required=True, type=Path)
     parser.add_argument("--env-file", default=Path(".env"), type=Path)
     parser.add_argument("--registry", type=Path)
-    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.1:latest"))
+    parser.add_argument("--model", default=os.environ.get("OPENAI_MODEL", "llama3.2:latest"))
     parser.add_argument("--test-judgment", help=argparse.SUPPRESS)
     args = parser.parse_args()
     registry = args.registry or (Path("spinoff_runs/registry.json") if Path("spinoff_runs/registry.json").exists() else None)
