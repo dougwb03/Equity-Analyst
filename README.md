@@ -112,13 +112,11 @@ LSEG_APP_KEY=your-lseg-app-key
 `API_KEY` is the environment-variable name used by this desk. The default
 model endpoint is Purdue GenAI Studio and the default model is
 `llama3.1:latest`. Add `OPENAI_BASE_URL` or `OPENAI_MODEL` only when your
-approved provider requires an override. Set `SEMANTIC_REVIEW_MODEL` to an
-available model ID to use a different model for the claim-level semantic review
-and its targeted corrections. The verifier requires complete structured
-responses and records its decisions in `semantic_verification.json`; a failed
-or incomplete semantic review stops the desk and does not count as a numeric
-or semantic pass. The final hook checks that the review matches the saved team
-report. A model review does not replace a human review of the evidence.
+approved provider requires an override. The verifier makes one semantic
+review request. If the provider cannot return a complete usable review, the
+report and client brief state that the review is unavailable. Numeric marks
+and the worksheet hook remain separate from semantic review. A completed
+model review may identify unresolved issues and does not replace human review.
 
 Confirm that Git ignores the file. The first command must print a `.gitignore`
 rule. The second command must print nothing.

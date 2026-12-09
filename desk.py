@@ -226,12 +226,6 @@ def verifier_evidence(verified_text: str) -> str:
     # These are sections inside the final report's Verification record.
     rendered = "\n".join(lines).strip()
     rendered = re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
-    if "### Verifier Semantic Check" in rendered:
-        rendered = re.sub(
-            r"(?s)(### Verifier Semantic Check\s*\n).*",
-            r"\1\nSee `semantic_verification.json` for claim-level semantic verdicts and the saved verifier record for review status. Numeric marks and semantic review are separate; human assessment remains necessary.",
-            rendered,
-        )
     return rendered
 
 def add_current_decision(team_report: str, decision: str) -> str:
@@ -384,7 +378,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 <div class="signal"><span class="label">Bull / Base / Bear matrix</span><strong>Next-filing monitor set</strong><br><span class="note">Annual growth baseline: {text(growth_baseline)}; operating margin: {text(margin_baseline)}. {text(cash_monitor)} See the matrix for the full thresholds and sources.</span></div>
 <div class="signal"><span class="label">Analyst consensus</span><strong>{text(analyst_alignment)}: {text(analyst_recommendation)}</strong><br><span class="note">{text(analyst_reason)} The external snapshot does not change the worksheet action.</span></div>
 </section>
-<section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article><article class="metric"><span>Semantic review</span><strong>{text(semantic_status)}</strong></article></div><p class="note">The deterministic verification table is the source of truth for numeric support. A human reader must still assess business interpretation and accounting comparability.</p></section>
+<section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article><article class="metric"><span>Semantic review</span><strong>{text(semantic_status)}</strong></article></div><p class="note">Numeric marks and semantic review are separate. A completed model review may identify unresolved issues; a human reader must assess business interpretation and accounting comparability.</p></section>
 <footer>This is a learning exercise, not financial advice.<br><br>AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.<br><br>Any remaining errors are our own.</footer>
 </main></body></html>"""
     output = run_dir / "client_brief.html"

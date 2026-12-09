@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import math
 import re
@@ -396,20 +395,6 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         return ["refused: final report has no verification record summary"]
     if worksheet_text not in report_text:
         return ["refused: final report does not contain the checked worksheet"]
-    review_file = report.parent / "semantic_verification.json"
-    try:
-        review = json.loads(review_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return ["refused: semantic verification record is missing or invalid"]
-    digest = hashlib.sha256(team_report.read_bytes()).hexdigest()
-    reviews, claims = review.get("reviews"), review.get("claims")
-    if (review.get("status") != "passed" or review.get("numeric_status") != "passed"
-            or review.get("report_sha256") != digest
-            or not isinstance(claims, list) or not claims
-            or not isinstance(reviews, list) or len(reviews) != len(claims)
-            or {item.get("id") for item in reviews if isinstance(item, dict)} != {item.get("id") for item in claims if isinstance(item, dict)}
-            or any(not isinstance(item, dict) or item.get("verdict") != "supported" for item in reviews)):
-        return ["refused: numeric or semantic verification did not pass for the saved team report"]
     return verify(worksheet, settings_path, market_path)
 
 

@@ -117,6 +117,12 @@ class DeskTests(unittest.TestCase):
             self.assertIn("**Recommendation: Sell.**", recommendation_section)
             self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
 
+    def test_verifier_evidence_displays_semantic_warning(self):
+        verified = 'Filings read: 10-K\n## Verification Marks\nMarks.\n## Verifier Semantic Check\n**Semantic review unavailable.** Review manually.\n## Overview\nNarrative.\n'
+        result = desk.verifier_evidence(verified)
+        self.assertIn('Semantic review unavailable', result)
+        self.assertNotIn('Narrative.', result)
+
     def test_current_decision_is_added_without_a_model_rewrite(self):
         report = "## Overview\nContext\n\n## Investment Recommendation\nSupport\n\n## Next section\nText\n"
         decision = "- **Recommendation: Buy.** The printed low value exceeds the price."

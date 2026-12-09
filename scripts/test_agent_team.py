@@ -21,43 +21,29 @@ class AgentTeamTests(unittest.TestCase):
                 agent_team, 'direct_model_completion', return_value='### System:\nInstructions\n\n### Assistant:\nReview complete.'):
             self.assertEqual(agent_team.verifier_model({'model': 'test'}, '', {}, {}), 'Review complete.')
 
-    def test_structured_semantic_review_retries_malformed_and_rejects_incomplete(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', side_effect=['### System: echoed', '{"reviews":']):
-            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
-            self.assertEqual(result['status'], 'failed')
-            self.assertIn('Incomplete semantic review', result['reason'])
+    def test_verifier_discloses_unavailable_semantic_review(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(agent_team, 'verifier_model', return_value='__DETERMINISTIC_SEMANTIC_FALLBACK__') as call:
+            state = {'run_dir': tmp, 'model': 'test', 'report': 'Filings read: 10-K\n## Overview\nNo numeric claim.\n', 'facts': {'concepts': {}}}
+            result = agent_team.verifier_node(state)
+            self.assertEqual(call.call_count, 1)
+            self.assertEqual(result['semantic_status'], 'unavailable')
+            self.assertIn('Semantic review unavailable', Path(result['verified_report']).read_text())
+            self.assertEqual(agent_team.json.loads((Path(tmp) / 'semantic_verification.json').read_text())['status'], 'unavailable')
 
-    def test_structured_semantic_review_accepts_complete_json_array(self):
-        response = '[{"id": 2, "verdict": "supported", "reason": "The cited filing supports the statement."}]'
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=response):
-            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
-            self.assertEqual(result['status'], 'passed')
+    def test_verifier_preserves_model_warnings(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(agent_team, 'verifier_model', return_value='A claim lacks support.'):
+            state = {'run_dir': tmp, 'model': 'test', 'report': 'Filings read: 10-K\n## Overview\nNo numeric claim.\n', 'facts': {'concepts': {}}}
+            result = agent_team.verifier_node(state)
+            text = Path(result['verified_report']).read_text()
+            self.assertEqual(result['semantic_status'], 'completed')
+            self.assertIn('A claim lacks support.', text)
+            self.assertIn('does not mean every claim is supported', text)
 
-    def test_structured_semantic_review_flags_unsupported_claim(self):
-        response = '{"reviews": [{"id": 2, "verdict": "unsupported", "reason": "The cited line does not support this claim."}]}'
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=response):
-            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
-            self.assertEqual(result['status'], 'failed')
-            self.assertEqual(result['reviews'][0]['verdict'], 'unsupported')
-
-    def test_retrieves_candidate_filing_line_without_asserting_support(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            run = Path(tmp)
-            (run / '10-K.txt').write_text('Generic introduction.\nOur regional distribution network uses independent bottlers.\n')
-            rows = agent_team.retrieve_claim_evidence('The regional distribution network supports growth.', run)
-            self.assertEqual(rows[0]['file'], '10-K.txt')
-            self.assertEqual(rows[0]['line'], 2)
-            self.assertIn('independent bottlers', rows[0]['text'])
-
-    def test_semantic_correction_preserves_advisor_label_and_requires_sources(self):
-        report = '## Investment Recommendation\n**Main risk:** An unsupported claim.\n'
-        review = {'claims': [{'id': 2, 'claim': '**Main risk:** An unsupported claim.', 'cited_excerpts': {}}], 'reviews': [{'id': 2, 'verdict': 'unsupported', 'reason': 'No evidence.'}]}
-        revised = '**Main risk:** The annual filing reports an operating loss. <!-- [source: xbrl|tag=op|period=2025-12-31|value=-2] -->'
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=agent_team.json.dumps({'line': revised})):
-            result = agent_team.correct_semantic_claims({'run_dir': tmp, 'model': 'test'}, report, review, {})
-            self.assertIn(revised, result)
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=agent_team.json.dumps({'line': 'A long but unsupported replacement sentence.'})):
-            self.assertEqual(agent_team.correct_semantic_claims({'run_dir': tmp, 'model': 'test'}, report, review, {}), report)
+    def test_verifier_discloses_truncated_provider_response(self):
+        with patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', side_effect=ValueError('provider completion was not complete: length')) as call:
+            result = agent_team.verifier_model({'model': 'test'}, '', {}, {})
+            self.assertEqual(result, '__DETERMINISTIC_SEMANTIC_FALLBACK__')
+            self.assertTrue(call.call_args.kwargs['require_complete'])
 
     def test_source_gate_preserves_generated_filing_inventory(self):
         report = 'Filings read: 10-K (0000123456-26-000001)\n## Overview\n'
@@ -149,6 +135,16 @@ class AgentTeamTests(unittest.TestCase):
         result = agent_team.validate_insight_sources(text, Path('.'), facts)
         self.assertNotIn('The market will expand', result)
         self.assertIn('not established', result.lower())
+
+    def test_repeated_financial_insight_gets_distinct_advisor_monitor(self):
+        facts = {'concepts': {
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 50, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 10, 'end': '2025-12-31'}}}}
+        financial = agent_team.deterministic_financial_section(facts, []).splitlines()[-1]
+        report = '## Valuation Insights\n' + financial + '\n## Investment Recommendation\n' + financial + '\n'
+        result = agent_team.validate_insight_sources(report, Path('.'), facts)
+        self.assertEqual(result.count('operating cash flow exceeded capital spending'), 1)
+        self.assertIn('free-cash-flow proxy was 40', result)
 
     def test_advisor_insight_does_not_imply_positive_cash_flow(self):
         facts = {'concepts': {

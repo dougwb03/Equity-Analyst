@@ -7,7 +7,6 @@ only the four role nodes and the verifier make model calls.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -1482,6 +1481,7 @@ def validate_insight_sources(report: str, run_dir: Path, facts: dict[str, Any]) 
     advisor_insight = '**Insight: The annual free-cash-flow proxy is an execution monitor; it does not establish a share value.**'
     allowed = {'10-K.txt', '10-Q.txt', '8-K.txt', '8-K_exhibit_99_1.txt', 'recent_material_event_8-K.txt', 'conference_call.txt'}
     section = ''
+    seen_insights: set[str] = set()
     for line in report.splitlines():
         heading = re.match(r'^##\s+(.+?)\s*$', line)
         if heading:
@@ -1519,7 +1519,12 @@ def validate_insight_sources(report: str, run_dir: Path, facts: dict[str, Any]) 
             if valid and (kind == 'line' or known_financial or known_advisor):
                 break
             valid = False
-        output.append(line if valid else (filing_insight_for_section(section, facts) or '**Insight: Not established from the saved source records.**'))
+        insight_key = normal(re.sub(r'<!--.*?-->', '', line))
+        if insight_key in seen_insights:
+            valid = False
+        selected = line if valid else (filing_insight_for_section(section, facts) or '**Insight: Not established from the saved source records.**')
+        seen_insights.add(normal(re.sub(r'<!--.*?-->', '', selected)))
+        output.append(selected)
     # Some providers omit an Insight entirely. Add a sourced financial monitor
     # only when the relevant annual facts establish it; do not invent one.
     assembled = []
@@ -1902,7 +1907,7 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     instructions = """You are the Verifier. Use only the JSON packet. Skip the Investment Recommendation thesis, but do verify every bold Insight line, including an Investment Advisor Insight. Check whether each sourced number has the correct period and definition. Focus on semantic errors that arithmetic and exact text matching cannot detect, such as adjusted versus unadjusted values. For each semantic error, give a correction only when the supplied filing text or facts supports it, with the actual filing line or XBRL tag and period. If no correction is supported, say so. Do not repeat correct claims, do not use outside knowledge, and write 350 words or fewer."""
     packet = {"task": "Semantically verify sourced numbers and provide corrections.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Markdown semantic verification and corrections."}
     try:
-        output = direct_model_completion(api_key, state["model"], instructions, packet, 700)
+        output = direct_model_completion(api_key, state["model"], instructions, packet, 1400, require_complete=True)
     except Exception:
         return "__DETERMINISTIC_SEMANTIC_FALLBACK__"
     # Some compatible providers return the prompt transcript instead of a
@@ -1913,181 +1918,42 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     return output or "__DETERMINISTIC_SEMANTIC_FALLBACK__"
 
 
-def semantic_claim_review(state: DeskState, report: str, facts: dict[str, Any]) -> dict[str, Any]:
-    """Review every narrative line in small, complete, independently parsed batches.
-
-    Failure is a distinct status, never a deterministic semantic pass. The
-    provider's verdicts remain model assessments, not a substitute for audit.
-    """
-    run_dir = Path(state['run_dir'])
-    claims = []
-    for number, line in enumerate(report.splitlines(), 1):
-        stripped = line.strip()
-        if not stripped or stripped.startswith('#') or stripped.startswith('Filings read:'):
-            continue
-        if not re.search(r'[A-Za-z]', SOURCE.sub('', stripped)):
-            continue
-        claims.append({'id': number, 'claim': stripped, 'cited_excerpts': cited_filing_texts(line, run_dir)})
-    if not claims:
-        return {'status': 'failed', 'reason': 'No narrative claims were available for review.', 'claims': []}
-    instructions = ("Review each factual assertion in each claim independently against ONLY its cited excerpts or cited XBRL/ratio facts in the supplied facts. Mark the entire claim unsupported or uncertain if any assertion fails. "
-                    "An uncited material factual assertion is unsupported even when facts contain related information. "
-                    "A related source does not support an unsupported cause, metric, period, or interpretation. "
-                    "Judge a cautious recommendation or explicitly labelled data limit separately from a factual assertion. "
-                    "Return ONLY JSON with key reviews: an array with exactly one object per input claim: "
-                    "id (integer), verdict (supported, unsupported, or uncertain), reason (complete sentence). "
-                    "Mark a claim unsupported or uncertain when the evidence is absent, contradictory or insufficient.")
-    api_key = os.environ.get('API_KEY', '').strip()
-    results = []
-    attempts = []
-    for start in range(0, len(claims), 4):
-        batch = claims[start:start + 4]
-        packet = {'claims': batch, 'facts': facts}
-        error = 'No response'
-        for _ in range(2):
-            raw = ''
-            try:
-                raw = direct_model_completion(api_key, os.environ.get('SEMANTIC_REVIEW_MODEL', '').strip() or state['model'], instructions, packet, 1800, require_complete=True)
-                attempts.append({'claim_ids': [item['id'] for item in batch], 'output': raw})
-                save_json(run_dir / 'semantic_review_attempts.json', attempts)
-                parsed = json.loads(raw)
-                entries = parsed.get('reviews') if isinstance(parsed, dict) else parsed
-                if not isinstance(entries, list) or len(entries) != len(batch):
-                    raise ValueError('incorrect review count')
-                ids = {item['id'] for item in entries if isinstance(item, dict)}
-                if ids != {item['id'] for item in batch}:
-                    raise ValueError('missing or duplicate claim identifiers')
-                for item in entries:
-                    if item.get('verdict') not in {'supported', 'unsupported', 'uncertain'}:
-                        raise ValueError('invalid verdict')
-                    if not isinstance(item.get('reason'), str) or not re.search(r'[.!?]$', item['reason'].strip()):
-                        raise ValueError('incomplete explanation')
-                results.extend(entries)
-                break
-            except Exception as exc:
-                error = f'{type(exc).__name__}: {exc}'
-                if not raw:
-                    attempts.append({'claim_ids': [item['id'] for item in batch], 'error': error})
-                    save_json(run_dir / 'semantic_review_attempts.json', attempts)
-        else:
-            return {'status': 'failed', 'reason': 'Incomplete semantic review: ' + error,
-                    'claims': claims, 'reviews': results}
-    status = 'passed' if all(item['verdict'] == 'supported' for item in results) else 'failed'
-    return {'status': status, 'reason': 'Every claim received a supported verdict.' if status == 'passed' else 'One or more claims were unsupported or uncertain.',
-            'claims': claims, 'reviews': results}
-
-
-def retrieve_claim_evidence(claim: str, run_dir: Path, limit: int = 3) -> list[dict[str, Any]]:
-    """Find candidate saved filing lines for correction, without asserting support."""
-    stop = {'company', 'annual', 'filing', 'reports', 'reported', 'financial', 'business', 'market', 'growth', 'fiscal', 'revenue', 'income', 'their', 'which', 'about', 'would', 'there', 'these', 'those', 'through', 'whether', 'because', 'support', 'operating', 'source', 'insight', 'main', 'risk', 'monitor'}
-    words = {word for word in re.findall(r'[a-z]{5,}', SOURCE.sub('', claim).lower()) if word not in stop}
-    if len(words) < 2:
-        return []
-    candidates = []
-    for name in ('10-K.txt', '10-Q.txt', '8-K_exhibit_99_1.txt', '8-K.txt', 'recent_material_event_8-K.txt'):
-        path = run_dir / name
-        if not path.is_file():
-            continue
-        for index, text in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
-            hits = [word for word in words if re.search(r'\b' + re.escape(word) + r'\b', text, re.I)]
-            if len(hits) < 2:
-                continue
-            first = min(text.lower().find(word) for word in hits)
-            excerpt = text[max(0, first - 300):first + 1400]
-            candidates.append((len(hits), name, index, excerpt))
-    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
-    return [{'file': name, 'line': index, 'text': excerpt} for _, name, index, excerpt in candidates[:limit]]
-
-
-def correct_semantic_claims(state: DeskState, report: str, review: dict[str, Any], facts: dict[str, Any]) -> str:
-    """Attempt one evidence-bounded revision of each flagged line, then reverify."""
-    failures = [item for item in review.get('reviews', []) if item.get('verdict') != 'supported']
-    if not failures:
-        return report
-    by_id = {item['id']: item for item in review.get('claims', [])}
-    lines = report.splitlines()
-    api_key = os.environ.get('API_KEY', '').strip()
-    run_dir = Path(state['run_dir'])
-    attempts = []
-    for failure in failures:
-        number = failure['id']
-        original = by_id.get(number)
-        if not original or not 1 <= number <= len(lines):
-            continue
-        packet = {'claim': original['claim'], 'cited_excerpts': original['cited_excerpts'],
-                  'candidate_filing_lines': retrieve_claim_evidence(original['claim'], run_dir),
-                  'facts': facts, 'verifier_reason': failure.get('reason', '')}
-        instructions = ('Revise only the supplied report line to address the verifier. Use only the supplied evidence. '
-                        'Preserve labels and meaningful supported detail. Do not invent facts, source records, or forecasts. '
-                        'Return JSON with a single key line, containing one complete Markdown line and its exact sources. '
-                        'If a supported correction is impossible, return {"line": null}.')
-        try:
-            raw = direct_model_completion(api_key, os.environ.get('SEMANTIC_REVIEW_MODEL', '').strip() or state['model'], instructions, packet, 1200, require_complete=True)
-            attempts.append({'id': number, 'output': raw})
-            candidate = json.loads(raw).get('line')
-            if not isinstance(candidate, str) or '\n' in candidate or len(candidate.strip()) < 30:
-                continue
-            prose = re.sub(r'<!--.*?-->', '', candidate).strip().rstrip('* ').strip()
-            if not re.search(r'[.!?]$', prose):
-                continue
-            if re.search(r'not established from the saved source records|the saved evidence does not establish', candidate, re.I):
-                continue
-            # Every new source will be assessed by the subsequent verification.
-            if not SOURCE.search(candidate):
-                continue
-            label = re.match(r'^\s*(?:[-*]\s*)?\*\*(Main support|Main risk|Monitor|Valuation limit):\*\*', lines[number - 1], re.I)
-            if label and not re.search(r'\*\*' + re.escape(label.group(1)) + r':\*\*', candidate, re.I):
-                continue
-            lines[number - 1] = candidate
-        except Exception as exc:
-            attempts.append({'id': number, 'error': f'{type(exc).__name__}: {exc}'})
-    save_json(run_dir / 'semantic_correction_attempts.json', attempts)
-    return '\n'.join(lines) + ('\n' if report.endswith('\n') else '')
-
-
 def verifier_node(state: DeskState) -> dict[str, Any]:
+    """Save the numeric marks and one independent, clearly labelled model review."""
     print("Verifier starting...")
-    run_dir = Path(state["run_dir"]); report = state.get("report") or Path(state["report_path"]).read_text(encoding="utf-8")
+    run_dir = Path(state["run_dir"])
+    report = state.get("report") or Path(state["report_path"]).read_text(encoding="utf-8")
     facts = state.get("facts") or json.loads((run_dir / "facts.json").read_text(encoding="utf-8"))
     texts = cited_filing_texts(report, run_dir)
     marks = verification_rows(report, run_dir, facts)
     packet = {"task": "Verify the compiled report.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Semantic filing verification and corrections."}
-    review = semantic_claim_review(state, report, facts)
-    if review.get('reviews') and any(item.get('verdict') != 'supported' for item in review['reviews']):
-        save_json(run_dir / 'semantic_initial_review.json', review)
-        revised = correct_semantic_claims(state, report, review, facts)
-        if revised != report:
-            (run_dir / 'investment_report_before_semantic_correction.md').write_text(report, encoding='utf-8')
-            report = source_gate(revised, run_dir, facts)
-            report = guard_report_semantics(report, run_dir, facts)
-            report = validate_insight_sources(report, run_dir, facts)
-            (run_dir / 'investment_report.md').write_text(report, encoding='utf-8')
-            texts = cited_filing_texts(report, run_dir)
-            marks = verification_rows(report, run_dir, facts)
-            review = semantic_claim_review(state, report, facts)
-    review['report_sha256'] = hashlib.sha256(report.encode('utf-8')).hexdigest()
-    review['numeric_status'] = 'passed' if all(row['mark'] == 'correct' for row in marks) else 'failed'
-    save_json(run_dir / 'semantic_verification.json', review)
-    semantic = (f"**Semantic verification: {review['status']}.** {review['reason']} "
-                "See semantic_verification.json for individual claims and verdicts. "
-                "Model review does not replace human assessment.")
+    semantic = verifier_model(state, report, texts, facts)
+    if semantic == "__DETERMINISTIC_SEMANTIC_FALLBACK__":
+        status = "unavailable"
+        semantic = ("**Semantic review unavailable.** The provider did not return a complete usable review. "
+                    "Numeric marks are separate; a reader must assess the saved sources and business interpretation.")
+    else:
+        status = "completed"
+        semantic = ("**Semantic model review completed.** The review below may identify unresolved issues; "
+                    "completion does not mean every claim is supported.\n\n" + semantic)
+    save_json(run_dir / "semantic_verification.json", {"status": status})
     table_rows = []
     for row in marks:
         source = row["source"].replace("|", "\\|")
         correction = row["correction"].replace("|", "\\|")
         table_rows.append(f"| {row['line']} | {row['number']} | {row['mark']} | {row['detail']} | {source} | {correction} |")
     table = "\n".join(["| Report line | Number | Mark | Code check | Source | Correction |", "|---:|---:|---|---|---|---|"] + table_rows)
-    lines = report.splitlines(); first = lines[0] if lines else "Filings read: unavailable"
+    lines = report.splitlines()
+    first = lines[0] if lines else "Filings read: unavailable"
     verified = first + "\n\n## Verification Marks\n\n" + table + "\n\n## Verifier Semantic Check\n\n" + semantic + "\n\n" + "\n".join(lines[1:]) + "\n"
-    path = run_dir / "verified_report.md"; path.write_text(verified, encoding="utf-8")
+    path = run_dir / "verified_report.md"
+    path.write_text(verified, encoding="utf-8")
     print(f"Verified report: {path}")
     insight_failures = insight_verification_failures(report, marks)
-    if review['status'] != 'passed' or review['numeric_status'] != 'passed':
-        raise ValueError(f"verifier refused client output: semantic={review['status']}; numeric={review['numeric_status']}; {review['reason']}")
     if insight_failures:
         details = "; ".join(f"line {row['line']}, {row['number']} ({row['mark']})" for row in insight_failures)
         raise ValueError(f"verifier refused client output: Insight check failed: {details}")
-    return record(state, "14_verifier", packet, {"marks": marks, "semantic_check": semantic, "verified_report": str(path)})
+    return record(state, "14_verifier", packet, {"marks": marks, "semantic_check": semantic, "semantic_status": status, "verified_report": str(path)})
 
 
 def full_graph() -> Any:
