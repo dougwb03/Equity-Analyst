@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Save and summarize filing-disclosed guidance without estimating a beat or miss.
+"""Compare filing-disclosed guidance and reported results where safely comparable.
 
 The monitor is additive.  It reviews the current Exhibit 99.1 and up to four
 earlier Item 2.02 exhibits, then reports the disclosure evidence it can save.
-It extracts explicitly stated targets without calculating delivery or revisions.
+It does not estimate missing facts or compare incompatible metrics.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import re
 import sys
 import time
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,9 @@ def _target_rows(disclosure: str, period: str, source: str, accession: str, line
             continue
         value = target.group().strip()
         qualifier = tail[:target.start()]
+        excluded = re.search(r'\bexcluding\s+(.+?)(?=\s*\(non.GAAP\)|\s+of\b|$)', qualifier, re.I)
+        if excluded:
+            metric += ' excluding ' + excluded.group(1).strip()
         if re.search(r'\(non.GAAP\)', qualifier, re.I):
             metric += ' (non-GAAP)'
         # Standalone footnote numbers and dates are not guidance targets.
@@ -174,6 +178,181 @@ def structured_guidance(text: str, accession: str, source: str = '8-K_exhibit_99
     return list(unique.values())
 
 
+def _quarter_period(text: str) -> tuple[int, int] | None:
+    match = re.search(r'\b(first|second|third|fourth)\s+quarter\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?(20\d{2})\b', text, re.I)
+    if not match:
+        annual = re.search(r'\bfull.year\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?(20\d{2})\b', text, re.I)
+        return (int(annual.group(1)), 0) if annual else None
+    return int(match.group(2)), {'first':1, 'second':2, 'third':3, 'fourth':4}[match.group(1).lower()]
+
+
+def _guidance_metric(row: dict) -> tuple[str, str] | None:
+    metric = row.get('metric', '').lower()
+    basis = row.get('basis', '')
+    if metric == 'net revenue' and basis == 'not explicitly stated':
+        return 'net revenue', 'unadjusted; guidance basis not explicitly labelled'
+    if metric == 'product revenue' and basis == 'not explicitly stated':
+        return 'product revenue', 'unadjusted; guidance basis not explicitly labelled'
+    if metric == 'diluted earnings per share' and basis == 'not explicitly stated':
+        return 'diluted earnings per share', 'unadjusted; guidance basis not explicitly labelled'
+    if metric == 'non-gaap operating margin' and basis == 'non-GAAP':
+        return 'non-gaap operating margin', 'non-GAAP'
+    if re.fullmatch(r'organic revenues?(?: \(non-gaap\))?', metric) and basis == 'non-GAAP' and row.get('units') == 'percent':
+        return 'organic revenue growth', 'non-GAAP'
+    return None
+
+
+def _currency_evidence(text: str) -> int | None:
+    pattern = r'(?:consolidated financial statements are presented in U\.S\. dollars|reporting currency is the U\.S\. dollar)'
+    match = re.search(pattern, text, re.I)
+    return text.count('\n', 0, match.start()) + 1 if match else None
+
+
+def reported_quarterly_actuals(text: str, accession: str, source: str, filed: str) -> list[dict]:
+    """Read narrowly identified consolidated results, never outlook tables."""
+    result = []
+    annual_year = re.search(r'\bfull year\s+(20\d{2})\b', text[:1200], re.I)
+    annual_growth = list(re.finditer(r'For the full year,[^\n]*?organic revenues?\s*\(non.GAAP\)\s+grew\s+(\d+(?:\.\d+)?)%', text, re.I))
+    if annual_year and len(annual_growth) == 1:
+        match = annual_growth[0]; amount = Decimal(match[1])
+        result.append({'metric':'organic revenue growth','year':int(annual_year[1]),'quarter':0,
+            'value':str(amount),'rounding':str(Decimal('0.5') * (Decimal(10) ** amount.as_tuple().exponent)),
+            'units':'percent','basis':'non-GAAP','accession':accession,'source_file':source,
+            'line':str(text.count('\n', 0, match.start()) + 1),'filed':filed})
+    heading = re.search(r'(?im)^Condensed Consolidated Statements of Operations\s*$', text)
+    if heading:
+        body = text[heading.end():heading.end()+8000]
+        header = re.match(r'\s*Unaudited; Expressed in thousands, except per share amounts\s*'
+                          r'(First|Second|Third|Fourth) Quarter\s*(?:First [^\n]+\s*)?(20\d{2})\s*(20\d{2})', body, re.I)
+        if header:
+            quarter = {'first':1,'second':2,'third':3,'fourth':4}[header[1].lower()]
+            year = int(header[2])
+            for label, pattern, scale, unit in (
+                    ('net revenue', r'(?im)^Net revenue\s*\n\$?\s*([\d,]+)', 1000, 'USD'),
+                    ('diluted earnings per share', r'(?im)^Diluted earnings per share\s*\n\$?\s*([\d,.]+)', 1, 'USD per diluted share')):
+                matches = list(re.finditer(pattern, body))
+                if len(matches) == 1:
+                    m = matches[0]
+                    amount = Decimal(m[1].replace(',',''))
+                    result.append({'metric':label,'year':year,'quarter':quarter,'value':str(amount*scale),
+                        'rounding':str(Decimal('0.5') * Decimal(scale) * (Decimal(10) ** amount.as_tuple().exponent)),
+                        'units':unit,'basis':'unadjusted; guidance basis not explicitly labelled','accession':accession,
+                        'source_file':source,'line':str(text.count('\n',0,heading.end()+m.start())+1),'filed':filed})
+                    if label == 'diluted earnings per share':
+                        disclosure = re.search(r'Diluted earnings per share[^\n]*\n(?:[–•-]\s*\n)?(This includes [^\n]*tariff refunds[^\n]*)', text, re.I)
+                        if disclosure:
+                            result[-1]['note'] = 'Reported diluted EPS includes disclosed tariff refunds and associated interest.'
+                            result[-1]['note_line'] = str(text.count('\n', 0, disclosure.start(1)) + 1)
+    header = re.search(r'The following table summarizes our financial results for the\s+(first|second|third|fourth) quarter of fiscal (20\d{2}):', text, re.I)
+    if header:
+        body = text[header.end():header.end()+3000]
+        if re.search(r'GAAP Results.*?Non-GAAP Results.*?Amount\s*\(millions\)', body, re.I | re.S):
+            year = int(header[2]); quarter = {'first':1,'second':2,'third':3,'fourth':4}[header[1].lower()]
+            revenue = re.search(r'(?im)^Product revenue\s*\n\$([\d,.]+)\s*\n', body)
+            margin = re.search(r'(?im)^Operating income \(loss\)\s*\n\(?\$[\d,.]+\)?\s*\n\(?-?[\d.]+\s*\n?%\)?\s*\n\$[\d,.]+\s*\n([\d.]+)\s*\n%', body)
+            for label, match, scale, unit, basis in (
+                    ('product revenue', revenue, 1_000_000, 'USD', 'unadjusted; guidance basis not explicitly labelled'),
+                    ('non-gaap operating margin', margin, 1, 'percent', 'non-GAAP')):
+                if match:
+                    amount = Decimal(match[1].replace(',',''))
+                    result.append({'metric':label,'year':year,'quarter':quarter,'value':str(amount*scale),
+                        'rounding':str(Decimal('0.5') * Decimal(scale) * (Decimal(10) ** amount.as_tuple().exponent)),
+                        'units':unit,'basis':basis,'accession':accession,'source_file':source,
+                        'line':str(text.count('\n',0,header.end()+match.start())+1),'filed':filed})
+    return result
+
+
+def _range(row: dict) -> tuple[Decimal | None, Decimal | None] | None:
+    target = row.get('target', '')
+    if re.search(r'\b(?:approx|approximately|about|representing|decline|decrease)\b', target, re.I):
+        return None
+    values = re.findall(r'\$?([\d,]+(?:\.\d+)?)', target)
+    if not 1 <= len(values) <= 2:
+        return None
+    try:
+        nums = [Decimal(x.replace(',', '')) for x in values]
+    except InvalidOperation:
+        return None
+    units = row.get('units', '')
+    factor = Decimal(1_000_000_000 if units == '$ billion' else 1_000_000 if units in ('$ million','million shares') else 1)
+    nums = [x*factor for x in nums]
+    if len(nums) == 2 and nums[0] > nums[1]: return None
+    if re.match(r'\s*at least\b', target, re.I): return nums[0], None
+    if re.match(r'\s*(?:at most|up to)\b', target, re.I): return None, nums[0]
+    return nums[0], nums[-1]
+
+
+def compare_delivery(guidance: list[dict], actuals: list[dict], currency_line: int | None, annual_filed: str) -> list[dict]:
+    """Compare only explicit, date-ordered, dimension-matched observations."""
+    grouped: dict[tuple, list[dict]] = {}
+    for row in guidance:
+        metric = _guidance_metric(row); period = _quarter_period(row.get('period','')); limits = _range(row)
+        if not metric or not period or limits is None or not row.get('filed'):
+            continue
+        try: date.fromisoformat(row['filed'])
+        except (ValueError, TypeError): continue
+        if row['units'].startswith('$') and (not currency_line or not annual_filed or annual_filed > row['filed']):
+            continue
+        grouped.setdefault((metric[0], *period), []).append(row)
+    comparisons = []
+    for actual in actuals:
+        try: date.fromisoformat(actual['filed'])
+        except (ValueError, TypeError, KeyError): continue
+        candidates = [row for row in grouped.get((actual['metric'], actual['year'], actual['quarter']), [])
+                      if row['filed'] < actual['filed'] and _guidance_metric(row)[1] == actual['basis']]
+        if not candidates: continue
+        candidates.sort(key=lambda x:(x['filed'],x['accession']))
+        if sum(row['filed'] == candidates[-1]['filed'] for row in candidates) != 1:
+            continue  # Same-day targets have no established order.
+        row = candidates[-1]; limits = _range(row); value = Decimal(actual['value'])
+        expected_unit = 'percent' if row['units'] == 'percent' else 'USD per diluted share' if row['units'] == '$ per diluted share' else 'USD'
+        if actual['units'] != expected_unit: continue
+        low, high = limits; rounding = Decimal(actual['rounding'])
+        boundary = (low is not None and value-rounding < low <= value+rounding or
+                    high is not None and value-rounding <= high < value+rounding)
+        if boundary and value not in (low, high):
+            continue  # Published rounding cannot establish which side of the boundary applies.
+        outcome = 'missed' if low is not None and value < low else 'exceeded' if high is not None and value > high else 'met'
+        comparisons.append({'metric':actual['metric'], 'period':row['period'], 'guidance':row['target'],
+            'guidance_source':row, 'actual':actual, 'outcome':outcome, 'basis':actual['basis'],
+            'currency_source_line':currency_line if expected_unit.startswith('USD') else None,
+            'earliest_saved_guidance':candidates[0]['target'], 'earliest_saved_source':candidates[0], 'guidance_versions':len(candidates),
+            'rounding_boundary':bool(boundary),
+            'guidance_scope':'latest available before result; earliest saved is not necessarily original'})
+    return comparisons
+
+
+def guidance_revisions(rows: list[dict], currency_line: int | None, annual_filed: str) -> list[dict]:
+    groups: dict[tuple, list[dict]] = {}
+    for row in rows:
+        target = _range(row)
+        if target is None or not row.get('filed') or row.get('basis') == 'not explicitly stated' and not _guidance_metric(row):
+            continue
+        try: date.fromisoformat(row['filed'])
+        except (ValueError, TypeError): continue
+        if row['units'].startswith('$') and (not currency_line or not annual_filed or row['filed'] < annual_filed):
+            continue
+        metric = re.sub(r'\s+', ' ', row['metric'].lower()).strip()
+        period = re.sub(r'\s+', ' ', row['period'].lower()).strip()
+        groups.setdefault((metric,period,row['units'],row['basis']), []).append(row)
+    changes = []
+    for group in groups.values():
+        group.sort(key=lambda row:(row['filed'],row['accession']))
+        if len({row['filed'] for row in group}) != len(group):
+            continue  # Do not select arbitrarily among same-day targets.
+        for before, after in zip(group,group[1:]):
+            if before['filed'] >= after['filed']: continue
+            a, b = _range(before), _range(after)
+            if None in a or None in b:  # One-sided targets are not ranges with known upper and lower bounds.
+                continue
+            direction = ('reaffirmed' if a == b else 'raised' if b[0] >= a[0] and b[1] >= a[1]
+                         else 'cut' if b[0] <= a[0] and b[1] <= a[1] else 'mixed')
+            changes.append({'metric':after['metric'],'period':after['period'],'basis':after['basis'],
+                            'units':after['units'],'prior':before,'current':after,'change':direction,
+                            'scope':'earliest saved target may not be original'})
+    return changes
+
+
 def guidance_signal(text: str) -> tuple[str, str]:
     """Classify only an explicit management guidance action in saved text."""
     compact = re.sub(r"\s+", " ", text)
@@ -265,7 +444,7 @@ def investor_monitors(rows: list[dict[str, str]]) -> list[str]:
              (r"\b(?:free )?cash flow\b", "cash flow", "test cash generation after reinvestment"),
              (r"\b(?:earnings per share|EPS)\b", "earnings per share", "test earnings available per share"),
              (r"\btax rate\b", "tax rate", "test the tax burden on earnings"),
-             (r"\bshares?\b", "share count", "test dilution of each owner's claim"))
+             (r"\b(?:weighted.average shares|shares outstanding)\b", "share count", "test dilution of each owner's claim"))
     monitors = []
     for pattern, label, reason in rules:
         match = next((row for row in rows if re.search(pattern, row.get('metric', row['disclosure']), re.I)), None)
@@ -358,10 +537,34 @@ def render(result: dict[str, Any]) -> str:
         "",
         f"**Investment takeaway:** Management guidance was {action}; {signal}. The outlook is an operating signal, not a valuation or proof of delivery.",
         "",
-        "- Result versus prior guidance is reported only when the issuer explicitly makes a comparable comparison; it is not analyst consensus.",
+        "- Comparisons use management guidance and compatible reported results, not analyst consensus.",
     ]
     comparisons = result.get("result_vs_guidance", [])
-    if comparisons:
+    deliveries = result.get('guidance_delivery', [])
+    if deliveries:
+        counts = {key: sum(row['outcome'] == key for row in deliveries) for key in ('exceeded','met','missed')}
+        lines += [f"- **Comparable observations: {len(deliveries)}.** Exceeded: {counts['exceeded']}; met: {counts['met']}; missed: {counts['missed']}. The latest saved target before each result is used.",
+                  '', '| Metric and period | Earliest saved target | Latest target before result | Reported actual | Outcome | Sources |', '|---|---|---|---|---|---|']
+        for row in deliveries:
+            g, a = row['guidance_source'], row['actual']
+            sources = f"[Guidance {g['accession']}, line {g['line']}]({g['source_file']}); [actual {a['accession']}, line {a['line']}]({a['source_file']})"
+            if row['guidance_versions'] > 1:
+                first = row['earliest_saved_source']
+                sources += f"; [earliest saved {first['accession']}, line {first['line']}]({first['source_file']})"
+            if row['currency_source_line']:
+                sources += f"; [currency, annual filing line {row['currency_source_line']}](10-K.txt)"
+            if a.get('note'):
+                sources += f"; [actual-result adjustment note, line {a['note_line']}]({a['source_file']})"
+            lines.append(f"| {row['metric']} — {row['period']} | {row['earliest_saved_guidance']} | {row['guidance']} | {a['value']} {a['units']} | {row['outcome']} | {sources} |")
+        lines += ['', '- These are filing-bounded observations, not a statistical estimate of forecasting skill. The earliest saved target may not be the original, and guidance without an explicitly labeled GAAP basis is matched only to the same unadjusted metric.',
+                  '- Investor implication: use a compatible target as a monitor, and reassess after the next matching result; a small sample does not establish management credibility.']
+        for row in deliveries:
+            actual = row['actual']
+            if row.get('rounding_boundary'):
+                lines.append(f"- {row['period']}: the published actual equals a guidance boundary. The outcome compares reported rounded figures; the underlying unrounded result could fall on either side.")
+            if actual.get('note'):
+                lines.append(f"- {row['period']}: {actual['note']} [Source: {actual['accession']}, line {actual['note_line']}]({actual['source_file']}).")
+    elif comparisons:
         lines += ["- **Result versus filed projection: established.** The issuer explicitly states the comparison below; the desk does not recalculate a beat or miss."]
         lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in comparisons]
         directions = {m.lower() for excerpt in comparisons for m in re.findall(r"\b(above|below)\s+the\s+(?:mid-?point|midpoint)\b", excerpt, re.I)}
@@ -373,7 +576,7 @@ def render(result: dict[str, Any]) -> str:
     lines += ["- **Pricing-in monitor:** not established from the filing alone. The desk records the filing-time regular-way close; it treats the first regular close after the filing as the future reaction check, not as proof that guidance was already priced in.", "",
         "## Guidance credibility monitor",
         "",
-        "- Method: the desk saves the current Exhibit 99.1 and up to four earlier Item 2.02 Exhibit 99.1 releases. It extracts explicitly identified management targets, but does not compare historical targets with later results.",
+        "- Method: the desk saves the current Exhibit 99.1 and up to four earlier Item 2.02 Exhibit 99.1 releases. It compares only matched metric, period, units, currency and accounting definitions.",
         f"- Current release: {result.get('current_accession', 'not known')}. Guidance-language excerpts found: {len(result.get('current_guidance_excerpts', []))}.",
         f"- Historical releases reviewed: {len(history)}. Releases with guidance-language excerpts: {disclosures}.",
     ]
@@ -388,9 +591,17 @@ def render(result: dict[str, Any]) -> str:
                         else 'lines ' + row['line'] + '–' + row['line_end'])
             reference = f"[{row['accession']}, {location}]({row['source_file']})"
             lines.append(f"| {values} | {reference} |")
-        lines += ["", "Current and historical disclosures are listed separately; no historical guidance comparison is calculated. A basis marked not explicitly stated must not be assumed to be GAAP or non-GAAP. A dollar sign does not by itself establish the currency."]
+        lines += ["", "Current and historical disclosures are listed separately. A basis marked not explicitly stated must not be assumed to be GAAP or non-GAAP. A dollar sign does not by itself establish the currency."]
     else:
         lines += ["", "- Guidance table: not established from a safely parsed outlook; review the saved release."]
+    revisions = result.get('guidance_revisions', [])
+    if revisions:
+        lines += ['', '### Comparable guidance revisions', '', '| Metric and period | Earlier saved target | Later target | Change | Sources |', '|---|---|---|---|---|']
+        for row in revisions:
+            old, new = row['prior'], row['current']
+            refs = f"[{old['accession']}, line {old['line']}]({old['source_file']}); [{new['accession']}, line {new['line']}]({new['source_file']})"
+            lines.append(f"| {row['metric']} — {row['period']} | {old['target']} | {new['target']} | {row['change']} | {refs} |")
+        lines += ['', '- The earliest saved release is not necessarily the original guidance. Approximate, one-sided, differently defined, and ambiguous targets are not classified as revisions. A higher or lower target is a numerical change, not by itself a favorable or unfavorable operating judgment.']
     quotes = result.get("management_quotes", [])
     if quotes:
         lines += ["", "### Management on the business"]
@@ -399,7 +610,7 @@ def render(result: dict[str, Any]) -> str:
     lines += ["", "### Investor monitors"]
     monitors = investor_monitors(rows)
     lines += [f"- {item}" for item in monitors] if monitors else ["- No safely parsed metric is available. Read the saved release before setting a monitor."]
-    credibility = ("not established" if not comparisons else "limited to the explicit comparison above")
+    credibility = ('limited to the comparable observations above' if deliveries else 'not established' if not comparisons else 'limited to the explicit comparison above')
     action, signal = result.get("guidance_action", "not established"), result.get("guidance_signal", "not established")
     lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a filing-based operating signal, not a forecast or a change to the worksheet decision.",
               f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
@@ -437,6 +648,28 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         )
     except Exception as error:  # Preserve the primary desk output if the add-on cannot fetch history.
         result["errors"].append(f"historical guidance review unavailable: {error}")
+    current_filed = str((step.get('8-K') or {}).get('filed', ''))
+    for row in result['guidance_rows']:
+        row['filed'] = current_filed
+    all_guidance = list(result['guidance_rows'])
+    all_actuals = reported_quarterly_actuals(current_text, current_accession, '8-K_exhibit_99_1.txt', current_filed)
+    for item in result['history']:
+        filed = item.get('filed', '')
+        for row in item.get('guidance_rows', []):
+            row['filed'] = filed
+            all_guidance.append(row)
+        path = run_dir / 'guidance_history' / str(item.get('path', ''))
+        if path.is_file():
+            all_actuals.extend(reported_quarterly_actuals(path.read_text(encoding='utf-8', errors='replace'),
+                              item.get('accession', ''), 'guidance_history/' + path.name, filed))
+    annual = step.get('10-K') or {}
+    annual_accepted = str(annual.get('accepted', ''))[:10]
+    annual_filed = annual_accepted if annual_accepted and annual_accepted <= str((step.get('8-K') or {}).get('accepted', ''))[:10] else ''
+    annual_path = run_dir / '10-K.txt'
+    currency_line = _currency_evidence(annual_path.read_text(encoding='utf-8', errors='replace')) if annual_filed and annual_path.exists() else None
+    result['actuals'] = all_actuals
+    result['guidance_delivery'] = compare_delivery(all_guidance, all_actuals, currency_line, annual_filed)
+    result['guidance_revisions'] = guidance_revisions(all_guidance, currency_line, annual_filed)
     report = run_dir / "guidance_credibility.md"
     report.write_text(render(result), encoding="utf-8")
     (run_dir / "guidance_monitor.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

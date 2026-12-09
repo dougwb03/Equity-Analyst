@@ -131,7 +131,7 @@ class StructuredGuidanceTests(unittest.TestCase):
             self.assertTrue(any(r['target'] == '$10.260 billion to $10.360 billion' for r in result['guidance_rows']))
             self.assertIn('| Current | 2026 | net revenue | $10.260 billion to $10.360 billion |', report.read_text())
             self.assertIn('| Historical | third quarter of 2026 | net revenue | $2.290 billion to $2.320 billion |', report.read_text())
-            self.assertIn('no historical guidance comparison is calculated', report.read_text())
+            self.assertIn('Current and historical disclosures are listed separately', report.read_text())
             self.assertEqual(json.loads((run/'guidance_monitor.json').read_text())['guidance_rows'], result['guidance_rows'])
 
     def test_actual_results_and_analyst_estimates_are_not_targets(self):
@@ -207,6 +207,73 @@ class StructuredGuidanceTests(unittest.TestCase):
         self.assertEqual(len(quotes), 1)
         self.assertEqual(quotes[0]['quote'], 'We are expanding capacity,')
         self.assertIn('Jane Smith', quotes[0]['speaker'])
+
+
+class GuidanceComparisonTests(unittest.TestCase):
+    def guidance(self):
+        return {'period':'third quarter of 2026','metric':'net revenue','target':'$2.290 billion to $2.320 billion',
+                'units':'$ billion','basis':'not explicitly stated','filed':'2026-09-03',
+                'source_file':'guidance_history/prior.txt','accession':'prior','line':'1'}
+
+    def actual(self):
+        return {'metric':'net revenue','year':2026,'quarter':3,'value':'2343394000','rounding':'500',
+                'units':'USD','basis':'unadjusted; guidance basis not explicitly labelled','filed':'2026-12-08',
+                'source_file':'8-K_exhibit_99_1.txt','accession':'actual','line':'1'}
+
+    def test_delivery_range_and_essential_match_dimensions(self):
+        row, actual = self.guidance(), self.actual()
+        for value, expected in [('2343394000','exceeded'), ('2300000000','met'), ('2200000000','missed')]:
+            self.assertEqual(guidance.compare_delivery([row],[{**actual,'value':value}],100,'2026-03-17')[0]['outcome'], expected)
+        for changed in ({'quarter':2}, {'year':2025}, {'metric':'product revenue'}, {'units':'CAD'},
+                        {'basis':'non-GAAP'}, {'filed':'2026-09-03'}, {'value':'2320000100'}):
+            self.assertEqual(guidance.compare_delivery([row],[{**actual,**changed}],100,'2026-03-17'), [])
+        boundary = guidance.compare_delivery([row],[{**actual,'value':'2320000000'}],100,'2026-03-17')[0]
+        self.assertEqual(boundary['outcome'], 'met')
+        self.assertTrue(boundary['rounding_boundary'])
+        self.assertEqual(guidance.compare_delivery([row],[actual],None,'2026-03-17'), [])
+        self.assertEqual(guidance.compare_delivery([row],[actual],100,'2026-10-01'), [])
+        duplicate = {**row,'accession':'other'}
+        self.assertEqual(guidance.compare_delivery([row,duplicate],[actual],100,'2026-03-17'), [])
+
+    def test_revisions_require_like_for_like_and_dated_sources(self):
+        first = self.guidance()
+        later = {**first,'filed':'2026-10-01','accession':'later','target':'$2.300 billion to $2.330 billion'}
+        self.assertEqual(guidance.guidance_revisions([first,later],1,'2026-03-17')[0]['change'], 'raised')
+        self.assertEqual(guidance.guidance_revisions([first,{**later,'target':first['target']}],1,'2026-03-17')[0]['change'], 'reaffirmed')
+        self.assertEqual(guidance.guidance_revisions([first,{**later,'target':'$2.200 billion to $2.300 billion'}],1,'2026-03-17')[0]['change'], 'cut')
+        for changed in ({'period':'fourth quarter of 2026'}, {'basis':'non-GAAP'}, {'units':'$ million'},
+                        {'target':'approximately $2.3 billion'}, {'filed':'2026-09-03'}):
+            self.assertEqual(guidance.guidance_revisions([first,{**later,**changed}],1,'2026-03-17'), [])
+
+    def test_saved_releases_run_through_production_build_offline(self):
+        root = Path(__file__).resolve().parents[1] / 'runs'
+        for ticker, delivery_count, revision_count in [('KO',1,8),('LULU',6,6),('SNOW',4,9)]:
+            source = root / f'{ticker}_2026-12-09_10-18-35_EST'
+            saved = json.loads((source/'guidance_monitor.json').read_text())
+            with tempfile.TemporaryDirectory() as tmp:
+                run = Path(tmp); (run/'guidance_history').mkdir()
+                for name in ('8-K_exhibit_99_1.txt','02_step_2_output.json','run_manifest.json','10-K.txt'):
+                    shutil.copy2(source/name,run/name)
+                history = []
+                for item in saved['history']:
+                    path = source/'guidance_history'/item['path']
+                    if not path.is_file(): continue
+                    shutil.copy2(path,run/'guidance_history'/path.name)
+                    entry = dict(item)
+                    entry['guidance_rows'] = guidance.structured_guidance(path.read_text(), entry['accession'], 'guidance_history/'+path.name)
+                    history.append(entry)
+                with patch.object(guidance.sec,'EdgarClient'), patch.object(guidance,'historic_earnings_releases', return_value=(history,[])):
+                    result, report = guidance.build(run)
+                self.assertEqual(len(result['guidance_delivery']),delivery_count,ticker)
+                self.assertEqual(len(result['guidance_revisions']),revision_count,ticker)
+                if ticker == 'KO':
+                    self.assertTrue(result['guidance_delivery'][0]['rounding_boundary'])
+                    self.assertIn('underlying unrounded result could fall on either side',report.read_text())
+                if ticker == 'LULU':
+                    self.assertTrue(any('tariff refunds' in row['actual'].get('note','') for row in result['guidance_delivery']))
+                if delivery_count:
+                    self.assertIn('Comparable observations:',report.read_text())
+                self.assertIn('Comparable guidance revisions',report.read_text())
 
 
 if __name__ == "__main__":
