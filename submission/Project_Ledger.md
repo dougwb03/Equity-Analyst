@@ -1,10 +1,12 @@
 # Project — Team Ledger (Douglas Buckeridge, Alex Lisitsas, Kole Williams)
 
-1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/5b9fde07a085bf6d45987f1738917850fb6ae0d0>
-2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/runs/live>
-3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/audits.md>
-4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/product_manual.md>
+1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/3eb4e39c03d848defa157bf8dddce45439c18957>
+2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/3eb4e39c03d848defa157bf8dddce45439c18957/runs/live>
+3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/3eb4e39c03d848defa157bf8dddce45439c18957/checkpoint_4/audits.md>
+4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/3eb4e39c03d848defa157bf8dddce45439c18957/checkpoint_4/product_manual.md>
 5. We presented in Session 13.
+
+The desk link includes the current company overview, market-positioning, and strategic-development changes. The linked manual documents the current pipeline and the saved live-record limits. The ready check on 2026-12-08 preceded later desk changes; the current snapshot still needs an independent fresh-clone check. Each member still needs to confirm their own role paragraph.
 
 ## Peer-relative valuation checkpoint
 
