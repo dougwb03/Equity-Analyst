@@ -11,9 +11,10 @@ SPEC.loader.exec_module(rv)
 
 
 def issuer(ticker, price=10.0, eps=1.0, pe=10.0):
+    eps = price / pe
     return {"ticker": ticker, "price": price, "price_date": "2026-12-01", "eps": eps,
             "p_e": pe, "revenue_growth": 0.10, "operating_margin": 0.20,
-            "filing": "0000000000-00-000001", "selection": "saved SEC selection"}
+            "filing": "0000000000-00-000001", "selection": "saved SEC selection", "business_suitability": "supported"}
 
 
 class RelativeValueTests(unittest.TestCase):
@@ -32,6 +33,19 @@ class RelativeValueTests(unittest.TestCase):
         self.assertEqual(rv.calculate(target, [issuer("A")])["status"], "not computed")
         target["eps"] = None
         self.assertEqual(rv.calculate(target, [issuer("A"), issuer("B")])["status"], "not computed")
+
+    def test_financial_validation_alone_cannot_establish_business_suitability(self):
+        target=issuer('T')
+        peers=[{**issuer('A'),'business_suitability':'not established'},
+               {**issuer('B'),'business_suitability':'not established'}]
+        self.assertEqual(rv.calculate(target,peers)['status'],'not computed')
+        peers[0]['business_suitability']='supported'
+        self.assertEqual(rv.calculate(target,peers)['status'],'not computed')
+
+    def test_inconsistent_peer_multiple_is_excluded(self):
+        peers=[issuer('A',pe=10),issuer('B',pe=20)]
+        peers[1]['p_e']=40
+        self.assertEqual(rv.calculate(issuer('T'),peers)['status'],'not computed')
 
     def test_build_uses_saved_peer_packet_when_it_is_sufficient(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -68,7 +82,7 @@ class RelativeValueTests(unittest.TestCase):
         peers, excluded = rv.supplement_with_candidates(existing, candidates, "T", fetcher)
         self.assertEqual(calls, ["B", "C", "D"])
         self.assertEqual([item["ticker"] for item in peers], ["A", "B", "C", "D"])
-        self.assertEqual(peers[1]["validation_status"], "Yahoo Finance fallback; SEC/LSEG validation unavailable")
+        self.assertEqual(peers[1]["validation_status"], "Yahoo Finance fallback; excluded from peer medians")
         self.assertEqual(excluded, [{"ticker": "B", "reason": "SEC annual diluted EPS was unavailable"}])
         self.assertEqual(rv.calculate(issuer("T", price=10, eps=2), peers)["status"], "computed")
 

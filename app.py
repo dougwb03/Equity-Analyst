@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description, withhold_legacy_peer_conclusions
 from desk import sanitize_client_text
 import os
 import shlex
@@ -378,7 +378,7 @@ with dashboard_tab:
             conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', synthesis_text)
             if conflict:
                 st.markdown(report_for_page(sanitize_client_text(conflict.group(0))), unsafe_allow_html=False)
-        from scripts.peer_interpretation import interpretation, recent_context
+        from scripts.peer_interpretation import interpretation, recent_context, eligible, result_supported
         relative_packet = packet(report.parent / 'relative_value.json')
         if relative_packet:
             st.markdown('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {})))
@@ -472,7 +472,7 @@ with dashboard_tab:
         signal_cards = []
         relative_result = relative_packet.get('result', {}) if isinstance(relative_packet.get('result'), dict) else {}
         target_peer = relative_packet.get('target', {}) if isinstance(relative_packet.get('target'), dict) else {}
-        if relative_result.get('status') == 'computed' and isinstance(relative_result.get('peer_median_p_e'), (int, float)) and isinstance(target_peer.get('p_e'), (int, float)):
+        if result_supported(relative_packet.get('peers', []), relative_result, target_peer) and isinstance(target_peer.get('p_e'), (int, float)):
             signal_cards.append(('Trailing P/E', f"{target_peer['p_e']:.1f}×", f"Eligible-peer median {relative_result['peer_median_p_e']:.1f}×; filing-time comparison, not intrinsic value."))
         revisions = data['guidance'].get('guidance_revisions') or []
         current_revisions = [row for row in revisions if data['guidance'].get('current_accession') and isinstance(row, dict) and isinstance(row.get('current'), dict) and row['current'].get('accession') == data['guidance'].get('current_accession') and row.get('change') in ('raised', 'cut', 'reaffirmed', 'mixed')]
@@ -537,8 +537,9 @@ with summary_tab:
 with report_tab:
     st.subheader('Final Desk Report')
     if report:
-        st.download_button('Download Markdown report', data=sanitize_client_text(report.read_text(encoding='utf-8')).encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
-        report_text = sanitize_client_text(report.read_text(encoding='utf-8'))
+        historical_peers = packet(report.parent / 'relative_value.json').get('peers', [])
+        report_text = withhold_legacy_peer_conclusions(sanitize_client_text(report.read_text(encoding='utf-8')), historical_peers)
+        st.download_button('Download Markdown report', data=report_text.encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
         if not re.search(r'(?m)^## Client decision\s*$', report_text):
             saved_decision = dashboard_data(report.parent, report)
             if saved_decision['recommendation']:
@@ -637,11 +638,11 @@ with features_tab:
         else:
             st.info('Comparable guidance revisions are not available in this saved run.')
         st.markdown('### Peer comparison')
-        from scripts.peer_interpretation import interpretation, recent_context
+        from scripts.peer_interpretation import interpretation, recent_context, eligible
         relative_packet = packet(report.parent / 'relative_value.json')
         peer = relative_packet or data['peer']
         st.write(interpretation(peer.get('target', {}), peer.get('peers', []), relative_packet.get('result', {})))
-        peer_rows = [peer.get('target', {}), *peer.get('peers', [])]
+        peer_rows = [peer.get('target', {}), *eligible(peer.get('peers', []))]
         peer_rows = [r for r in peer_rows if r.get('ticker') and (isinstance(r.get('p_e'), (int, float)) or isinstance(r.get('operating_margin'), (int, float)))]
         if peer_rows:
             st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin (%)': r['operating_margin'] * 100 if isinstance(r.get('operating_margin'), (int, float)) else None, 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
@@ -655,7 +656,10 @@ with features_tab:
             path = report.parent / filename
             if path.exists():
                 with st.expander(title):
-                    st.markdown(report_for_page(sanitize_client_text(path.read_text(encoding='utf-8'))))
+                    text = sanitize_client_text(path.read_text(encoding='utf-8'))
+                    if filename == 'investment_synthesis.md':
+                        text = withhold_legacy_peer_conclusions(text, relative_packet.get('peers', []))
+                    st.markdown(report_for_page(text))
         with st.expander('Numeric and semantic verification'):
             st.write('The saved verification record contains the numeric marks and semantic review. The worksheet supplies the final recommendation.')
             st.caption('Download the full verification record from the Final Desk Report tab.')

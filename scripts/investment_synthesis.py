@@ -104,11 +104,14 @@ def analyst_context_line(context: dict) -> str:
 def render(run_dir: Path) -> str:
     """Summarize saved evidence without creating a second recommendation."""
     from scripts.company_position import build as company_analysis, guidance_context, strategy_section
-    from scripts.peer_interpretation import interpretation
+    from scripts.peer_interpretation import interpretation, result_supported
 
     peer = read(run_dir / 'peer_relative_valuation.json')
     guidance = read(run_dir / 'guidance_monitor.json')
     relative_packet = read(run_dir / 'relative_value.json')
+    if not result_supported(relative_packet.get('peers', []), relative_packet.get('result', {}), relative_packet.get('target', {})):
+        relative_packet = {**relative_packet, 'result': {'status': 'not computed', 'reason': 'business-comparable peer median is not established'}}
+        peer = {**peer, 'classification': 'not established'}
     thesis = read(run_dir / 'bull_bear_thesis.json')
     consensus = read(run_dir / 'analyst_consensus.json')
     worksheets = sorted(run_dir.glob('worksheet_*.md'))
@@ -146,6 +149,8 @@ def render(run_dir: Path) -> str:
         annual_margin = strengths.get('operating_margin')
         if isinstance(difference, (int, float)) and difference > 0 and isinstance(annual_margin, (int, float)) and annual_margin > 0 and re.search(r'\b(?:decreased|declined)\b', recent):
             lines += ['', '**Evidence in conflict:** The peer discount and positive annual profitability sit alongside deteriorating recent revenue. The discount may reflect a weaker outlook; neither evidence set establishes undervaluation.']
+        elif isinstance(annual_margin, (int, float)) and annual_margin > 0 and re.search(r'\b(?:decreased|declined)\b', recent):
+            lines += ['', '**Evidence in conflict:** Positive annual profitability coexists with declining recent revenue. Historical strength may not persist if the weaker operating trend continues.']
         elif isinstance(annual_margin, (int, float)) and annual_margin < 0 and re.search(r'\b(?:grew|increased|growth)\b', recent):
             lines += ['', '**Evidence in conflict:** Recent revenue growth coexists with an annual operating loss. Growth has not yet established durable profitability.']
     if outlook:

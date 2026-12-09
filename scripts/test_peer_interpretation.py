@@ -5,12 +5,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.peer_interpretation import analysis, interpretation, recent_context
+from scripts.peer_interpretation import analysis, interpretation, recent_context, result_supported
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class SavedPeerEvidenceTests(unittest.TestCase):
+    def test_stale_or_incorrect_saved_median_is_not_reused(self):
+        peers=[{'ticker':'A','price':10,'eps':1,'p_e':10,'business_suitability':'supported'},
+               {'ticker':'B','price':10,'eps':.5,'p_e':20,'business_suitability':'supported'}]
+        target={'price':10,'eps':2,'p_e':5}
+        result={'status':'computed','peer_median_p_e':15,'implied_price':30,'difference_pct':200}
+        self.assertTrue(result_supported(peers,result,target))
+        self.assertIn('discount',interpretation(target,peers,result))
+        result['peer_median_p_e']=25
+        self.assertFalse(result_supported(peers,result,target))
+        self.assertIn('not established',interpretation(target,peers,result))
+
     def test_saved_companies_use_the_same_population(self):
         for ticker in ('KO', 'LULU', 'SNOW'):
             with self.subTest(ticker=ticker):
@@ -20,20 +31,11 @@ class SavedPeerEvidenceTests(unittest.TestCase):
                 packet = json.loads((run / 'relative_value.json').read_text())
                 lines = analysis(packet['target'], packet['peers'])
                 result = interpretation(packet['target'], packet['peers'], packet['result'])
+                self.assertIn('not established', result)
+                self.assertIn('none', lines[0])
                 if ticker == 'LULU':
-                    self.assertIn('NKE, DECK', lines[0])
-                    self.assertIn('NKE, DECK', lines[1])
-                    self.assertIn('not established', lines[2])
-                    self.assertNotIn('UA', ' '.join(lines))
-                    self.assertIn('discount', result)
                     self.assertTrue(any('decreased 9%' in x for x in recent_context(run)))
                     self.assertTrue(any('decline of 14% to 17%' in x for x in recent_context(run)))
-                elif ticker == 'KO':
-                    self.assertIn('KDP, PEP', lines[0])
-                    self.assertIn('premium', result)
-                else:
-                    self.assertIn('not established', result)
-                    self.assertIn('AMZN, MSFT, GOOGL', lines[0])
 
     def test_saved_packets_rebuild_consistent_report_sections(self):
         spec = importlib.util.spec_from_file_location('relative_value_replay', ROOT / 'Relative Value Test/relative_value.py')
@@ -55,15 +57,14 @@ class SavedPeerEvidenceTests(unittest.TestCase):
                 if packet['result']['status'] == 'computed':
                     median = packet['result']['peer_median_p_e']
                     self.assertIn(f'{median:.2f}x', discussion)
-                if ticker == 'LULU':
-                    self.assertIn('available P/E-eligible peers: DECK', technical)
-                    self.assertIn('available P/E-eligible peers: DECK', discussion)
-                    self.assertNotIn('supportive relative-value context', discussion)
+                self.assertEqual(packet['result']['status'], 'not computed')
+                self.assertIn('not established', discussion)
+                self.assertNotIn('Implied relative price:', discussion)
 
     def test_fallback_and_missing_metrics_are_not_medians(self):
         target = {'p_e': 10, 'revenue_growth': .1, 'operating_margin': .2}
-        peers = [{'ticker': 'A', 'price': 10, 'p_e': 10, 'revenue_growth': .1},
-                 {'ticker': 'B', 'price': 10, 'p_e': 20, 'revenue_growth': .2},
+        peers = [{'ticker': 'A', 'price': 10, 'eps':1, 'p_e': 10, 'revenue_growth': .1, 'business_suitability':'supported'},
+                 {'ticker': 'B', 'price': 10, 'eps':.5, 'p_e': 20, 'revenue_growth': .2, 'business_suitability':'supported'},
                  {'ticker': 'C', 'price': 10, 'p_e': 2, 'revenue_growth': 0,
                   'operating_margin': 0, 'validation_status': 'Yahoo Finance fallback; SEC/LSEG validation unavailable'}]
         lines = analysis(target, peers)

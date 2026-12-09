@@ -35,7 +35,10 @@ def catalog_peer_selection(filing_text: str, target_ticker: str) -> list[dict[st
         catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return []
-    normalized = " ".join(filing_text.lower().split())
+    from scripts.peer_suitability import principal_business
+    normalized = " ".join(principal_business(filing_text).lower().split())
+    if not normalized:
+        return []
     scored: list[tuple[int, str, str, dict[str, str]]] = []
     for item in catalog:
         ticker = str(item.get("ticker", "")).upper()
@@ -58,12 +61,18 @@ def catalog_peer_selection(filing_text: str, target_ticker: str) -> list[dict[st
     # peer group supported by several industry-specific matches.
     category_counts: dict[str, int] = {}
     category_scores: dict[str, int] = {}
-    for score, category, _, _ in scored:
+    category_anchors: dict[str, set[str]] = {}
+    for score, category, ticker, _item in scored:
         category_counts[category] = category_counts.get(category, 0) + 1
         category_scores[category] = category_scores.get(category, 0) + score
+        catalog_entry = next((row for row in catalog if str(row.get('ticker','')).upper()==ticker), {})
+        category_anchors.setdefault(category,set()).update(term for term in (catalog_entry.get('anchors') or catalog_entry.get('keywords', [])) if re.search(r'\b'+re.escape(term.lower())+r'\b',normalized))
     if not category_counts:
         return []
-    category = max(category_counts, key=lambda key: (category_counts[key], category_scores[key], key))
+    grouped = [key for key in category_counts if category_counts[key] >= 2]
+    if not grouped:
+        return []
+    category = max(grouped, key=lambda key: (len(category_anchors[key]), category_scores[key], category_counts[key], key))
     chosen = [item for item in scored if item[1] == category]
     chosen.sort(key=lambda item: (-item[0], item[2]))
     return [item[3] for item in chosen[:3]]
@@ -185,7 +194,7 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 def render(result: dict[str, Any]) -> str:
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
-             "- Peer selection: run-supplied, filing-named or catalog peers come first. Yahoo Finance may identify industry candidates if fewer than two are eligible; SEC/LSEG validation is attempted. Yahoo fallback rows are excluded from all medians."]
+             "- Peer selection: candidates must pass a primary-business comparison using SEC classification and annual business descriptions, as well as SEC/LSEG financial checks. A matching classification is a screen, not proof of identical revenue mix. Yahoo fallback rows are excluded from all medians."]
     if not result["peers"]:
         excluded = result.get("excluded_peers", [])
         exclusion_line = ("- Excluded peers: " + "; ".join(f"{item['ticker']} — {item['reason']}" for item in excluded) + ".") if excluded else "- Excluded peers: none."
@@ -199,6 +208,8 @@ def render(result: dict[str, Any]) -> str:
         value = lambda key, percent=False: ("not computed" if item.get(key) is None else f"{item[key]:.2%}" if percent else f"{item[key]:.2f}")
         price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
         status = item.get('validation_status', 'SEC/LSEG sources')
+        if item is not result['target']:
+            status += '; business ' + item.get('business_suitability', 'not established')
         if status == 'SEC/LSEG sources' and (item.get('p_e') is None or item.get('price') is None):
             status += '; P/E unavailable'
         lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {status} |")
@@ -219,6 +230,10 @@ def render(result: dict[str, Any]) -> str:
               "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *result['peers']]) + ".",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
               "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
+    for item in result['peers']:
+        evidence=item.get('business_evidence') or {}
+        source=evidence.get('filing_url') or 'peer business filing unavailable'
+        lines.append(f"- Business suitability, {item['ticker']}: {item.get('business_suitability_reason', 'not established')}. Source: {source}; SIC: {evidence.get('sic', 'not established')}. The SEC classification is current metadata; consolidated revenue mixes can differ.")
     discovery = result.get("peer_discovery", {})
     if discovery.get("excluded"):
         lines.append("- Excluded from SEC/LSEG calculation: " + "; ".join(f"{x['ticker']} — {x['reason']}" for x in discovery["excluded"]) + ".")
@@ -235,6 +250,23 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     selected = json.loads((run_dir / "market_data.json").read_text(encoding="utf-8"))
     accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    from scripts.peer_suitability import compare, sec_profile, financial_accession
+    target_profile = {}
+    client = None
+    try:
+        import checkpoint_1.equity_desk as sec
+        from dotenv import load_dotenv
+        load_dotenv(ROOT / '.env')
+        client = sec.EdgarClient()
+        selected_filings = json.loads((run_dir / '02_step_2_output.json').read_text(encoding='utf-8'))
+        from datetime import datetime
+        if datetime.fromisoformat(selected_filings['10-K']['accepted'].replace('Z', '+00:00')) > datetime.fromisoformat(accepted.replace('Z', '+00:00')):
+            raise ValueError('target annual filing was accepted after the release')
+        target_filing = selected_filings['10-K']['accession']
+        target_profile = sec_profile(client, sec, str(manifest['cik']).zfill(10), target_filing, accepted,
+                                     (run_dir / '10-K.txt').read_text(encoding='utf-8', errors='replace'))
+    except Exception:
+        target_profile = {}
     target_price, target_price_date = selected_price(selected)
     target_facts = []
     for key, entry in facts.get("concepts", {}).items():
@@ -243,7 +275,8 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
             if item:
                 target_facts.append({"key": key, "period": period, "value": item.get("val"), "filing": item.get("accn"), "end": item.get("end")})
     target = {"ticker": manifest["ticker"], "price": target_price, "price_date": target_price_date,
-              "selection": "target filing-time regular-way close", **measures(target_facts, target_price)}
+              "selection": "target filing-time regular-way close", **measures(target_facts, target_price),
+              'business_profile': {k:v for k,v in target_profile.items() if k != 'business'}}
     peers = []
     for entry in peer_packet.get("peer_data", []):
         ticker = entry["ticker"].upper()
@@ -251,12 +284,29 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
             peer_price, peer_date = selected_price(reader_output(run_dir, ticker, accepted))
         except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
             peer_price, peer_date = None, None
+        suitability, suitability_reason = 'not established', 'business comparability evidence is unavailable'
+        peer_evidence = {}
+        try:
+            if client is not None and target_profile:
+                accession = financial_accession(entry.get('facts', []))
+                cik = str(entry.get('cik') or sec.resolve_ticker(client, ticker)[0]).zfill(10)
+                peer_profile = sec_profile(client, sec, cik, accession, accepted)
+                peer_evidence = {k:v for k,v in peer_profile.items() if k not in ('business', 'revenue_evidence')}
+                peer_evidence['business_excerpt'] = ' '.join(peer_profile.get('business','').split())[:450]
+                peer_evidence['revenue_excerpt'] = ' '.join(peer_profile.get('revenue_evidence','').split())[:700]
+                comparable, suitability_reason = compare(target_profile, peer_profile)
+                if comparable: suitability='supported'
+        except Exception as exc:
+            suitability_reason = 'business comparability could not be checked: ' + type(exc).__name__
         peers.append({"ticker": ticker, "price": peer_price, "price_date": peer_date,
                       "selection": entry.get("selection", {}).get("basis", "selection basis not saved"),
+                      'business_suitability': suitability, 'business_suitability_reason': suitability_reason,
+                      'business_evidence': peer_evidence,
                       **measures(entry.get("facts", []), peer_price)})
-    classification = classify_relative_value(target["p_e"], [item["p_e"] for item in peers],
-                                             target["revenue_growth"], [item["revenue_growth"] for item in peers],
-                                             target["operating_margin"], [item["operating_margin"] for item in peers])
+    comparable = [item for item in peers if item.get('business_suitability') == 'supported']
+    classification = classify_relative_value(target["p_e"], [item["p_e"] for item in comparable],
+                                             target["revenue_growth"], [item["revenue_growth"] for item in comparable],
+                                             target["operating_margin"], [item["operating_margin"] for item in comparable])
     result = {"target": target, "peers": peers, "excluded_peers": peer_packet.get("excluded_peers", []),
               "peer_selection": peer_packet.get("peer_selection", []),
               "feature_limit": peer_packet.get("feature_limit"), **classification}

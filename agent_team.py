@@ -414,7 +414,7 @@ def collect_peer(client: sec.EdgarClient, selection: dict[str, str]) -> tuple[di
         facts = sec.collect_peer_facts(client, cik)
     except (ValueError, KeyError, IndexError, StopIteration) as error:
         return None, {"ticker": ticker, "reason": str(error), "selection": selection.get("basis", "not saved")}
-    return {"ticker": ticker, "selection": selection, "facts": sec.source_facts(facts),
+    return {"ticker": ticker, "cik": cik, "selection": selection, "facts": sec.source_facts(facts),
             "operating_margin": {"value": sec.ratio(sec.value(facts, "operating_income"), sec.value(facts, "total_revenue")),
                                  "arithmetic": "operating income / total revenue"}}, None
 

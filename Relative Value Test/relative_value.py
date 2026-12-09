@@ -35,8 +35,11 @@ def eligible_peers(peers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         peer for peer in peers
         if peer.get("validation_status", "SEC/LSEG validated") == "SEC/LSEG validated"
+        and peer.get('business_suitability') == 'supported'
         and finite_positive(peer.get("p_e")) is not None
         and finite_positive(peer.get("price")) is not None
+        and finite_positive(peer.get("eps")) is not None
+        and math.isclose(peer['price']/peer['eps'],peer['p_e'],rel_tol=1e-9,abs_tol=1e-9)
     ]
 
 
@@ -105,7 +108,7 @@ def yahoo_candidate_peers(target_ticker: str, limit: int = 12) -> tuple[list[dic
         return [], f"Yahoo Finance candidate discovery unavailable: {type(error).__name__}"
 
 
-def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str) -> tuple[dict[str, Any] | None, str | None]:
+def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, target_profile: dict | None = None) -> tuple[dict[str, Any] | None, str | None]:
     """Validate one candidate with SEC facts and an LSEG filing-time close."""
     try:
         import checkpoint_1.equity_desk as sec
@@ -116,6 +119,14 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str) -> tu
         packet, failure = collect_peer(client, selection)
         if packet is None:
             return None, (failure or {}).get("reason", "SEC facts were unavailable")
+        from scripts.peer_suitability import compare, sec_profile, financial_accession
+        if not target_profile:
+            return None, 'target principal-business evidence is unavailable'
+        accession = financial_accession(packet.get('facts', []))
+        profile = sec_profile(client, sec, packet['cik'], accession, accepted)
+        comparable, reason = compare(target_profile, profile)
+        if not comparable:
+            return None, reason
         price_data = reader_output(run_dir, selection["ticker"], accepted)
         price, price_date = selected_price(price_data)
         item = {
@@ -123,6 +134,10 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str) -> tu
             "price": price,
             "price_date": price_date,
             "selection": selection["basis"],
+            "business_suitability": "supported", "business_suitability_reason": reason,
+            'business_evidence': {**{k:v for k,v in profile.items() if k not in ('business', 'revenue_evidence')},
+                                  'business_excerpt':' '.join(profile.get('business','').split())[:450],
+                                  'revenue_excerpt':' '.join(profile.get('revenue_evidence','').split())[:700]},
             **measures(packet.get("facts", []), price),
         }
         if finite_positive(item.get("price")) is None or finite_positive(item.get("p_e")) is None:
@@ -151,11 +166,16 @@ def supplement_with_candidates(
             continue
         known.add(ticker)
         item, reason = fetcher({"ticker": ticker, "basis": selection.get("basis", "selection basis not saved")})
+        if item is not None and item.get('business_suitability') != 'supported':
+            item, reason = None, 'business comparability not established'
         if item is None:
             excluded.append({"ticker": ticker, "reason": reason or "SEC/LSEG validation unavailable"})
             fallback = dict(selection.get("yahoo_fallback") or {})
             if fallback:
                 fallback["selection"] = selection.get("basis", "Yahoo Finance candidate discovery")
+                fallback['validation_status'] = 'Yahoo Finance fallback; excluded from peer medians'
+                fallback['business_suitability'] = 'not established'
+                fallback['business_suitability_reason'] = reason or 'business comparability not established'
                 combined.append(fallback)
         else:
             item["validation_status"] = "SEC/LSEG validated"
@@ -177,7 +197,7 @@ def calculate(target: dict[str, Any], peers: list[dict[str, Any]]) -> dict[str, 
     if len(usable) < 2:
         return {
             "status": "not computed",
-            "reason": "fewer than two selected peers have a positive trailing P/E and LSEG price",
+            "reason": "fewer than two business-comparable peers have a positive trailing P/E and LSEG price",
             "eligible_peer_count": len(usable),
         }
     peer_pes = [float(peer["p_e"]) for peer in usable]
@@ -206,11 +226,11 @@ def value(item: dict[str, Any], key: str, percent: bool = False) -> str:
 
 
 def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, Any], run_dir: Path | None = None) -> str:
-    from scripts.peer_interpretation import interpretation, recent_context
+    from scripts.peer_interpretation import interpretation, recent_context, result_supported
     target, peers = packet.get("target", {}), packet.get("peers", [])
     lines = ["## Relative value analysis", "", "- **Investment interpretation:** " + interpretation(target, peers, result)]
-    if result["status"] == "computed":
-        lines.append(f"- Implied relative price: ${result['implied_price']:.2f} versus filing-time price ${target['price']:.2f} ({result['difference_pct']:+.2f}%). This applies the peer median P/E to annual EPS; it is not intrinsic value or a validated price target.")
+    if result_supported(peers, result, target):
+        lines.append(f"- Implied relative price: ${result['implied_price']:.2f} versus filing-time price ${target['price']:.2f} ({result['difference_pct']:+.2f}%). This applies the peer median P/E to annual EPS; it is not intrinsic value or a validated price target and is separate from external analyst targets.")
     if run_dir:
         lines.extend('- ' + item for item in recent_context(run_dir))
     if any('parent includes other businesses' in str(p.get('selection', '')) for p in peers):
@@ -229,18 +249,32 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     peers = list(packet.get("peers", []))
     discovery: dict[str, Any] = {"source": "saved filing-named or catalog peer selection", "excluded": []}
     if len(eligible_peers(peers)) < 2:
-        candidates, limit = yahoo_candidate_peers(str(target.get("ticker", "")))
+        from scripts.peer_suitability import principal_business, revenue_evidence
+        profile = dict(target.get('business_profile') or {})
+        try:
+            filing_text=(run_dir / '10-K.txt').read_text(encoding='utf-8', errors='replace')
+            profile['business'] = principal_business(filing_text)
+            profile['revenue_evidence'] = revenue_evidence(filing_text)
+            filing_selection=json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))
+            accepted = filing_selection["8-K"]["accepted"]
+            if profile.get('accession') != filing_selection['10-K']['accession']:
+                profile = {}
+        except (OSError, KeyError, ValueError, TypeError):
+            profile, accepted = {}, None
+        if not profile.get('sic') or not profile.get('business') or not profile.get('revenue_evidence') or not accepted:
+            candidates, limit = [], 'target business profile or release cutoff is unavailable; peer suitability cannot be established'
+        else:
+            candidates, limit = yahoo_candidate_peers(str(target.get("ticker", "")))
         discovery = {
             "source": "Yahoo Finance industry candidate discovery; SEC EDGAR and LSEG validation was attempted for every candidate",
             "limit": limit,
             "excluded": [],
         }
-        accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
         peers, excluded = supplement_with_candidates(
             peers,
             candidates,
             str(target.get("ticker", "")),
-            lambda selection: sec_lseg_peer(run_dir, selection, accepted),
+            lambda selection: sec_lseg_peer(run_dir, selection, accepted, profile),
         )
         discovery["excluded"] = excluded
     packet = {**packet, "peers": peers}

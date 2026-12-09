@@ -14,7 +14,27 @@ def number(value):
 
 def eligible(peers):
     return [p for p in peers if p.get('validation_status', 'SEC/LSEG validated') == 'SEC/LSEG validated'
-            and number(p.get('p_e')) and p['p_e'] > 0 and number(p.get('price')) and p['price'] > 0]
+            and p.get('business_suitability') == 'supported'
+            and number(p.get('p_e')) and p['p_e'] > 0 and number(p.get('price')) and p['price'] > 0
+            and number(p.get('eps')) and p['eps'] > 0
+            and math.isclose(p['price']/p['eps'],p['p_e'],rel_tol=1e-9,abs_tol=1e-9)]
+
+
+def result_supported(peers, result, target=None):
+    rows=eligible(peers)
+    if len(rows)<2 or result.get('status')!='computed' or not number(result.get('peer_median_p_e')):
+        return False
+    expected=statistics.median(p['p_e'] for p in rows)
+    if not math.isclose(result['peer_median_p_e'], expected, rel_tol=1e-9, abs_tol=1e-9):
+        return False
+    if target is not None:
+        eps,price=target.get('eps'),target.get('price')
+        implied,difference=result.get('implied_price'),result.get('difference_pct')
+        if not all(number(v) for v in (eps,price,implied,difference)) or eps<=0 or price<=0:
+            return False
+        if not math.isclose(implied,expected*eps,rel_tol=1e-9,abs_tol=1e-9): return False
+        if not math.isclose(difference,(implied/price-1)*100,rel_tol=1e-9,abs_tol=1e-9): return False
+    return True
 
 
 def analysis(target, peers):
@@ -36,10 +56,15 @@ def analysis(target, peers):
 
 def interpretation(target, peers, result):
     rows = analysis(target, peers)
+    if len(eligible(peers)) < 2:
+        return ('A relative P/E price is not established: fewer than two peers have supported business comparability and eligible financial data. '
+                + ' '.join(rows[1:]))
     if result.get('status') != 'computed':
         return 'A relative P/E price is not established: ' + result.get('reason', 'required evidence is unavailable') + '. ' + ' '.join(rows[1:])
+    if not result_supported(peers,result,target):
+        return 'A relative P/E price is not established: the saved median does not match the business-comparable peer set. ' + ' '.join(rows[1:])
     pe = target.get('p_e')
-    if not number(pe) and number(target.get('price')) and number(target.get('eps')) and target['eps'] > 0:
+    if number(target.get('price')) and target['price'] > 0 and number(target.get('eps')) and target['eps'] > 0:
         pe = target['price'] / target['eps']
     if not number(pe):
         return 'A target P/E is not established from the saved evidence. ' + ' '.join(rows[1:])
@@ -54,7 +79,7 @@ def interpretation(target, peers, result):
     elif comparisons[0] * comparisons[1] < 0:
         implication = 'The mixed growth and profitability evidence provides a reason for caution in interpreting the multiple.'
     elif direction == 'discount' and all(x >= 0 for x in comparisons):
-        implication = 'Stronger historical growth and profitability lend some support to the discount, but do not establish undervaluation.'
+        implication = 'Stronger historical growth and profitability make the discount more attractive on these measures, but do not establish undervaluation.'
     elif direction == 'premium' and all(x <= 0 for x in comparisons):
         implication = 'Weaker historical growth and profitability make the premium harder to justify on these measures.'
     else:

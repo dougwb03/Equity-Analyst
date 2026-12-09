@@ -22,6 +22,21 @@ def section(text: str, heading: str) -> str:
     return match.group(1).strip() if match else ''
 
 
+def withhold_legacy_peer_conclusions(report: str, peers: list[dict]) -> str:
+    """Keep saved reports intact while withholding unvalidated historical peers."""
+    if not peers or any('business_suitability' in peer for peer in peers):
+        return report
+    explanation = ('Business comparability was not established under the current peer screen. '
+                   'The historical relative price and peer conclusion are withheld.')
+    for heading in ('Peer-relative valuation', 'Relative value analysis'):
+        report = re.sub(r'(?ms)^## ' + re.escape(heading) + r'\s*\n.*?(?=^## |\Z)',
+                        lambda _: f'## {heading}\n\n{explanation}\n\n', report, count=1)
+    report = re.sub(r'(?m)^\*\*Peer evidence:\*\*.*$', '**Peer evidence:** ' + explanation, report)
+    report = re.sub(r'(?im)^\*\*Evidence in conflict:\*\*[^\n]*\bpeer\b[^\n]*$',
+                    '**Evidence in conflict:** Historical peer comparisons are withheld pending business validation.', report)
+    return report
+
+
 
 def strategy_highlights(text: str, limit: int = 2) -> str:
     """Select the first distinct cited actions and their paired implications."""
