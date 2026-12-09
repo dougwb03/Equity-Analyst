@@ -185,7 +185,7 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 def render(result: dict[str, Any]) -> str:
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
-             "- Peer selection: public competitors are supplied with the run, named in the target's saved 10-K competition discussion, or selected from the documented catalog when the target 10-K matches its industry terms. The desk does not use an unrelated issuer as a forced peer."]
+             "- Peer selection: run-supplied, filing-named or catalog peers come first. Yahoo Finance may identify industry candidates if fewer than two are eligible; SEC/LSEG validation is attempted. Yahoo fallback rows are excluded from all medians."]
     if not result["peers"]:
         excluded = result.get("excluded_peers", [])
         exclusion_line = ("- Excluded peers: " + "; ".join(f"{item['ticker']} — {item['reason']}" for item in excluded) + ".") if excluded else "- Excluded peers: none."
@@ -193,12 +193,17 @@ def render(result: dict[str, Any]) -> str:
         return "\n".join(lines + ["- not computed: no selected peer has a safely mapped SEC fact set.", exclusion_line, *limit_line,
                                     "- Relative valuation conclusion: not established.",
                                     "- Limitation: the absence of selected peers is not evidence that the target has no competitors.", ""])
-    lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin |",
-              "|---|---:|---|---:|---:|---:|"]
+    lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin | Source / status |",
+              "|---|---:|---|---:|---:|---:|---|"]
     for item in [result["target"], *result["peers"]]:
         value = lambda key, percent=False: ("not computed" if item.get(key) is None else f"{item[key]:.2%}" if percent else f"{item[key]:.2f}")
         price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
-        lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} |")
+        status = item.get('validation_status', 'SEC/LSEG sources')
+        if status == 'SEC/LSEG sources' and (item.get('p_e') is None or item.get('price') is None):
+            status += '; P/E unavailable'
+        lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {status} |")
+    from scripts.peer_interpretation import analysis
+    lines += ["", *["- " + line for line in analysis(result["target"], result["peers"])]]
     verdict = result["classification"]
     interpretation = (
         "supportive valuation context only; the worksheet decision remains unchanged"
@@ -214,6 +219,11 @@ def render(result: dict[str, Any]) -> str:
               "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *result['peers']]) + ".",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
               "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
+    discovery = result.get("peer_discovery", {})
+    if discovery.get("excluded"):
+        lines.append("- Excluded from SEC/LSEG calculation: " + "; ".join(f"{x['ticker']} — {x['reason']}" for x in discovery["excluded"]) + ".")
+    if discovery.get("limit"):
+        lines.append("- Discovery limitation: " + discovery["limit"] + ".")
     return "\n".join(lines)
 
 

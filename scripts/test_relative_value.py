@@ -42,8 +42,8 @@ class RelativeValueTests(unittest.TestCase):
             saved, path = rv.build(run)
             self.assertEqual(saved["source_packet"], "peer_relative_valuation.json")
             text = path.read_text(encoding="utf-8")
-            self.assertIn("saved SEC EDGAR annual facts", text)
-            self.assertIn("Yahoo Finance identifies same-industry candidate tickers only", text)
+            self.assertIn("Peer-relative valuation", text)
+            self.assertIn("not intrinsic value or a validated price target", text)
             self.assertEqual(saved["peer_discovery"]["source"], "saved filing-named or catalog peer selection")
 
     def test_yahoo_candidates_are_not_used_until_sec_and_lseg_validate_them(self):

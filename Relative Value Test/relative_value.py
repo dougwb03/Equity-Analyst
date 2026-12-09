@@ -205,81 +205,18 @@ def value(item: dict[str, Any], key: str, percent: bool = False) -> str:
     return f"{raw:.2%}" if percent else f"{raw:.2f}"
 
 
-def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, Any]) -> str:
-    target = packet.get("target", {})
-    peers = packet.get("peers", [])
-    lines = [
-        "## Relative value analysis",
-        "",
-        "- Financial and price sources: SEC/LSEG-validated rows use saved SEC EDGAR annual facts and saved LSEG Data Library filing-time regular-way closes.",
-        "- Peer selection: filing-named or catalog peers are used first. Yahoo Finance identifies same-industry candidate tickers only when fewer than two validated peers remain. A Yahoo fallback row is explicitly labeled and is not included in the SEC/LSEG relative P/E calculation.",
-        "- Method: median eligible peer trailing P/E × target annual diluted EPS. This is a relative P/E comparison, not an owner-cash-flow value range or a price target.",
-        "- Eligibility: a peer needs a positive SEC annual diluted EPS and a positive LSEG filing-time price. The calculation requires at least two eligible selected peers.",
-        "",
-        "| Issuer | Price / date | Annual diluted EPS | Trailing P/E | Revenue growth | Operating margin | Source / validation |",
-        "|---|---:|---:|---:|---:|---:|---|",
-    ]
-    for item in [target, *peers]:
-        price = "not computed" if item.get("price") is None else f"{float(item['price']):.2f} / {item.get('price_date') or 'not known'}"
-        lines.append(
-            f"| {item.get('ticker', 'not known')} | {price} | {value(item, 'eps')} | "
-            f"{value(item, 'p_e')} | {value(item, 'revenue_growth', percent=True)} | "
-            f"{value(item, 'operating_margin', percent=True)} | "
-            f"{item.get('filing') or 'Yahoo Finance fallback'}; {item.get('selection', 'target issuer')}; "
-            f"{item.get('validation_status', 'SEC/LSEG validated')} |"
-        )
-    lines.append("")
+def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, Any], run_dir: Path | None = None) -> str:
+    from scripts.peer_interpretation import interpretation, recent_context
+    target, peers = packet.get("target", {}), packet.get("peers", [])
+    lines = ["## Relative value analysis", "", "- **Investment interpretation:** " + interpretation(target, peers, result)]
     if result["status"] == "computed":
-        difference = float(result["difference_pct"])
-        interpretation = (
-            "supportive relative-value context only; the worksheet decision remains unchanged"
-            if difference >= 20.0 else
-            "cautionary relative-value context only; the worksheet decision remains unchanged"
-            if difference <= -20.0 else
-            "neutral relative-value context; the worksheet decision remains unchanged"
-        )
-        lines += [
-            f"- Eligible peers: {result['eligible_peer_count']}; median trailing P/E: {result['peer_median_p_e']:.2f}x.",
-            f"- Implied relative price: {result['implied_price']:.2f}; filing-time reference price: {float(target['price']):.2f}.",
-            f"- **Relative P/E comparison: {result['comparison']} ({result['difference_pct']:+.2f}%).**",
-            f"- **Investor interpretation: {interpretation}.**",
-        ]
-    else:
-        lines += [
-            f"- not computed: {result['reason']}.",
-            f"- Eligible peers: {result['eligible_peer_count']}.",
-            "- **Investor interpretation: neutral.** The evidence does not establish a SEC/LSEG relative-P/E result, so this add-on does not change the worksheet decision.",
-        ]
-    if any("parent includes other businesses" in str(peer.get("selection", "")) for peer in peers):
-        lines.append("- Comparability limit: some named competitors are business units of diversified parents. Their consolidated growth and margins cover other businesses, so the figures below are not a like-for-like ranking of the competing products.")
-    # Compare operating measures independently of P/E, including loss-making targets.
-    validated = [peer for peer in peers if peer.get("validation_status", "SEC/LSEG validated") == "SEC/LSEG validated"]
-    for key, label in (("revenue_growth", "revenue growth"), ("operating_margin", "operating margin")):
-        target_metric = target.get(key)
-        peer_metrics = [p[key] for p in validated if isinstance(p.get(key), (int, float)) and not isinstance(p.get(key), bool) and math.isfinite(p[key])]
-        if isinstance(target_metric, (int, float)) and not isinstance(target_metric, bool) and math.isfinite(target_metric) and len(peer_metrics) >= 2:
-            median = statistics.median(peer_metrics)
-            gap = (target_metric - median) * 100
-            direction = "above" if gap > 0 else "below" if gap < 0 else "equal to"
-            lines.append(f"- **Operating comparison — {label}:** {target_metric:.1%} versus peer median {median:.1%} ({abs(gap):.1f} percentage points {direction}; {len(peer_metrics)} peers). Check whether the gap is durable and whether the price already reflects it before investing.")
-        else:
-            lines.append(f"- **Operating comparison — {label}:** not established; the target and at least two validated peers need comparable data.")
-    lines.append("- Investor action: investigate the drivers of any growth and margin gaps in the cited filings; a cheaper multiple alone is not a margin of safety. Fiscal periods and business mixes may differ.")
-    source = discovery.get("source", "saved filing and catalog selection")
-    lines.append(f"- Discovery record: {source}.")
-    if discovery.get("limit"):
-        lines.append(f"- Discovery limitation: {discovery['limit']}.")
-    if discovery.get("excluded"):
-        lines.append("- Excluded candidate peers: " + "; ".join(
-            f"{item['ticker']} — {item['reason']}" for item in discovery["excluded"]
-        ) + ".")
-    lines += [
-        "- Quality context remains in the filing-backed peer-relative valuation section. A P/E difference alone does not establish undervaluation or overvaluation.",
-        "- Yahoo fallback figures are provider data, not SEC/LSEG-validated facts. They are shown for peer coverage only and cannot change the worksheet decision or the SEC/LSEG relative P/E calculation.",
-        "- Limitation: fiscal year ends and accounting definitions can differ across issuers. This add-on does not change the worksheet's final Buy, Hold, or Sell decision.",
-        "",
-    ]
-    return "\n".join(lines)
+        lines.append(f"- Implied relative price: ${result['implied_price']:.2f} versus filing-time price ${target['price']:.2f} ({result['difference_pct']:+.2f}%). This applies the peer median P/E to annual EPS; it is not intrinsic value or a validated price target.")
+    if run_dir:
+        lines.extend('- ' + item for item in recent_context(run_dir))
+    if any('parent includes other businesses' in str(p.get('selection', '')) for p in peers):
+        lines.append('- Named competitors include business units of diversified public parents; consolidated margins and growth do not isolate the competing business.')
+    lines.append('- Peer selection, source labels, exclusions, fiscal periods, and operating data are in Peer-relative valuation. The worksheet recommendation remains authoritative.')
+    return "\n".join(lines) + "\n"
 
 
 def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
@@ -308,6 +245,15 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         discovery["excluded"] = excluded
     packet = {**packet, "peers": peers}
     result = calculate(target, peers)
+    from scripts.relative_valuation import classify_relative_value, render as render_peer
+    valid = eligible_peers(peers)
+    classified = classify_relative_value(target.get("p_e"), [p.get("p_e") for p in valid],
+        target.get("revenue_growth"), [p.get("revenue_growth") for p in valid],
+        target.get("operating_margin"), [p.get("operating_margin") for p in valid])
+    packet.update(classified)
+    packet["peer_discovery"] = discovery
+    source.write_text(json.dumps(packet, indent=2) + "\n", encoding="utf-8")
+    (run_dir / "peer_relative_valuation.md").write_text(render_peer(packet), encoding="utf-8")
     output_packet = {
         "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
         "peer_discovery": discovery,
@@ -317,7 +263,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         "result": result,
     }
     output = run_dir / "relative_value.md"
-    output.write_text(render(packet, result, discovery), encoding="utf-8")
+    output.write_text(render(packet, result, discovery, run_dir), encoding="utf-8")
     (run_dir / "relative_value.json").write_text(json.dumps(output_packet, indent=2) + "\n", encoding="utf-8")
     return output_packet, output
 

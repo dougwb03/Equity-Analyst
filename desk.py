@@ -386,13 +386,9 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     counts = {mark: sum(item.lower() == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
     semantic_packet = read_packet(run_dir / "semantic_verification.json")
     semantic_status = str(semantic_packet.get("status", "not established")).capitalize()
-    relative_summary = "Not established"
-    if relative.get("status") == "computed":
-        relative_summary = (
-            f"{relative.get('comparison', 'Relative comparison computed').capitalize()} "
-            f"({float(relative.get('difference_pct', 0)):+.1f}%) using "
-            f"{relative.get('eligible_peer_count', 0)} eligible peers"
-        )
+    from scripts.peer_interpretation import interpretation, recent_context
+    relative_summary = interpretation(relative_packet.get("target", {}), relative_packet.get("peers", []), relative)
+    relative_summary += " " + " ".join(recent_context(run_dir))
     guidance_action = str(guidance.get("guidance_action", "not established")).capitalize()
     guidance_signal = str(guidance.get("guidance_signal", "No filing-based guidance signal was established."))
     guidance_state = "Explicit result-versus-guidance comparison established" if guidance.get("result_vs_guidance") else "No comparable result-versus-guidance calculation established"

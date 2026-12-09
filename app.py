@@ -316,6 +316,12 @@ with dashboard_tab:
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'] + ' ' + data['conviction'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
+        from scripts.peer_interpretation import interpretation, recent_context
+        relative_packet = packet(report.parent / 'relative_value.json')
+        if relative_packet:
+            st.markdown('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {})))
+            for item in recent_context(report.parent):
+                st.caption(item)
         st.markdown("### Investment snapshot")
         metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
         strengths, risks, catalysts = st.columns(3)
@@ -472,11 +478,14 @@ with features_tab:
         else:
             st.info('Comparable guidance revisions are not available in this saved run.')
         st.markdown('### Peer comparison')
-        peer = data['peer']
+        from scripts.peer_interpretation import interpretation, recent_context
+        relative_packet = packet(report.parent / 'relative_value.json')
+        peer = relative_packet or data['peer']
+        st.write(interpretation(peer.get('target', {}), peer.get('peers', []), relative_packet.get('result', {})))
         peer_rows = [peer.get('target', {}), *peer.get('peers', [])]
         peer_rows = [r for r in peer_rows if r.get('ticker') and (isinstance(r.get('p_e'), (int, float)) or isinstance(r.get('operating_margin'), (int, float)))]
         if peer_rows:
-            st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin': r.get('operating_margin'), 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin (%)': r['operating_margin'] * 100 if isinstance(r.get('operating_margin'), (int, float)) else None, 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
             selected_measure = st.radio('Peer measure', ['P/E', 'Operating margin'], horizontal=True, key='peer_measure')
             key = 'p_e' if selected_measure == 'P/E' else 'operating_margin'
             chart_rows = [{'Ticker': r['ticker'], 'Value': r[key] * (100 if key == 'operating_margin' else 1)} for r in peer_rows if isinstance(r.get(key), (int, float))]
