@@ -2,9 +2,9 @@
 
 **Team:** Douglas Buckeridge, Alex Lisitsas, and Kole Williams  
 **Client:** An investor seeking absolute return.  
-**Status:** Final-submission working version. This manual reports only what
+**Status:** Submission record for the current desk snapshot. This manual reports only what
 the saved runs and files establish. It does not claim an investment method is
-validated.
+validated. The current snapshot has not yet passed a new independent fresh-clone ready check.
 
 ## Question and decision
 
@@ -22,15 +22,16 @@ flowchart TD
     B -->|screen only| C[SEC Spinoff Seeker\nregistry and ranked screen]
     C --> D[Agent team: saved filings and facts]
     B -->|ticker| D
-    D --> E[Research Analyst, Financial Analyst, Investment Advisor]
-    E --> F[Strategy Manager review]
-    F --> G[Verifier: verified_report.md]
+    D --> T[Guidance monitor: saved current and historical releases]
+    T --> E[Research Analyst, Financial Analyst, Investment Advisor]
+    E --> F[Strategy Manager review and deterministic compilation]
+    F --> G[Numeric verification and one semantic review: verified_report.md]
     G --> H[Client valuation skill: worksheet and value range]
     P[LSEG closes reader] --> H
     Q[SEC filing reader and saved tools] --> D
     H --> I[Evidence hook: worksheet]
     I --> J[Worksheet final client decision]
-    J --> K[Peer comparison and guidance monitor]
+    J --> K[Peer comparison and saved guidance context]
     K --> L[Relative value comparison]
     L --> M[Bull / Base / Bear thesis matrix]
     M --> N[Evidence hook: final report]
@@ -44,16 +45,18 @@ saves a filing packet; the worksheet reads those saved files and does not
 recompute team results. The hook is the **guard**. It refuses a number that
 lacks saved filing, fact, calculation, settings, or market-data support.
 
-The peer-relative valuation, earnings-versus-filed-projection monitor,
-relative-value comparison, Bull / Base / Bear thesis matrix, and external
-analyst-consensus context are
-post-report additions. They cannot change the core report, worksheet
-arithmetic, verifier marks, or final client view. If evidence is unavailable,
+The guidance monitor runs once during the agent-team workflow, before the
+report is compiled and verified. Its saved comparisons can inform the company
+analysis. The peer-relative valuation, relative-value comparison, Bull / Base /
+Bear thesis matrix, and external analyst-consensus context are later additions.
+They do not change worksheet arithmetic or the final client view. Guidance and
+other context do not replace the worksheet recommendation. If evidence is unavailable,
 they say `not established` or `not computed`.
 The role instructions require an evidence chain: business mechanism, cited
 filing evidence, investor implication, and a measurable monitor. The Strategy
-Manager rejects a generic list of figures or an unsupported causal statement
-before the Verifier marks the remaining numerical claims.
+Manager is instructed to identify generic figures and unsupported causal
+statements. The source gate and Verifier check the compiled report; their
+checks do not remove the need for human review of interpretation.
 
 ## Evidence controls
 
@@ -68,8 +71,8 @@ before the Verifier marks the remaining numerical claims.
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
-| Earnings versus projection | Reads an issuer's explicit reported result versus its own filed guidance midpoint. | `guidance_credibility.md` and JSON. |
-| Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
+| Earnings versus projection | Compares saved guidance and results only when the metric, period, units, currency, and accounting basis can be matched; it also records explicit issuer comparisons. | `guidance_credibility.md` and JSON. |
+| Relative-value comparison | Appears in the final report before the worksheet section. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 | Analyst-consensus context | Saves a labeled public-provider snapshot for a reader's reasonableness check. It does not enter the valuation calculation or alter the final action. | `analyst_consensus.md` and JSON. |
 | Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
 
@@ -105,7 +108,7 @@ pipeline; it is not a separate report generator.
 
 For the UI, open the local address printed by Streamlit, enter a U.S. ticker,
 and select **Run desk**. A successful run prints and saves one timestamped run
-folder. The UI has separate **Final Desk Report** and **Client Brief** tabs.
+folder. The UI has five tabs: **Dashboard**, **Final Desk Report**, **Client Brief**, **Unique Features**, and **Financial Statements**.
 The reviewer can use `client_brief.html` for a readable summary of the
 supported action, operating metrics, verification counts, and add-on signals.
 It is a presentation layer only: `final_desk_report.md` remains the complete
@@ -209,6 +212,20 @@ worksheet as the sole source of the final client action.
 | MRVL live run | Less than the price. | +0.16% next-session LSEG reaction. | The view disagreed with this one-day reaction; one observation is not evidence of accuracy. |
 | CRM live run | Hold; value not computed. | -4.93% next-session LSEG reaction. | The desk preserved the valuation limitation rather than forcing a directional view. |
 
+The two directional observations agreed with **0 of 2** next-session price movements. The other two views were not directional. This is a small-sample comparison, not a test of the long-horizon valuation method.
+
+| Costco historical release | Absolute next-session reaction |
+|---|---:|
+| 2024-09-26 | 1.75% |
+| 2024-12-12 | 0.10% |
+| 2025-03-06 | 6.07% |
+| 2025-05-29 | 3.12% |
+| 2025-09-25 | 2.90% |
+| 2025-12-11 | 0.00% |
+| 2026-03-05 | 1.58% |
+| 2026-05-28 | 3.91% |
+| **Median absolute reaction** | **2.33%** |
+
 The [hit-rate and base-rate table](hit_rate.md) uses the same LSEG daily price
 source as the desk. On 2026-12-08, its four live-run first reactions and eight
 Costco historical reactions were calculated from saved or listed EDGAR Accepted
@@ -257,6 +274,8 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 | Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
 
+The team would not delegate the final audit marks or the accounting meaning of a cited number to an agent without a human checking the saved source and period. The CRM and MRVL Missing items show why the automatic marks alone are not enough.
+
 ## Later diagnostic run: Snowflake
 
 The [non-live SNOW diagnostic run](../runs/SNOW_2026-12-08_14-24-15_EST/final_desk_report.md) on 2026-12-08 used Snowflake's saved earnings release
@@ -291,7 +310,7 @@ context and do not change the worksheet action.
 
 ## Team contributions
 
-Each member must confirm that their own paragraph states their contribution in their own words.
+**Pending:** Each member must confirm that their own paragraph states their contribution in their own words. The saved record does not establish that each member has done so.
 
 **Douglas Buckeridge — desk and project management.** Douglas built and
 maintains the desk workflow, agent-team integration, verification controls, and
