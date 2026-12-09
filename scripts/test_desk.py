@@ -186,6 +186,24 @@ class DeskTests(unittest.TestCase):
             result = desk.write_client_brief(run, 'TEST', worksheet, '')
             self.assertIn('not computed: missing current debt', result.read_text())
 
+    def test_final_report_leads_with_checked_guidance_monitor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp)
+            (run/'verified_report.md').write_text('Team context\n')
+            (run/'worksheet_2026-01-01.md').write_text('- **Recommendation: Hold.** Range remains uncertain.\n')
+            (run/'8-K_exhibit_99_1.txt').write_text('For 2026, net revenue is expected to be $10 million to $12 million.\n')
+            scenario={'period':'2026','metric':'net revenue','target':'$10 million to $12 million',
+                      'source_file':'8-K_exhibit_99_1.txt','line':'1'}
+            (run/'bull_bear_thesis.json').write_text(json.dumps({'annual_guidance_scenario':scenario}))
+            report=desk.final_report(run,'TEST',{}).read_text()
+            lead=report.split('## Client decision',1)[1].split('## Verification record',1)[0]
+            self.assertIn('What could change the view',lead)
+            self.assertIn('$10 million to $12 million',lead)
+            scenario['target']='$90 million to $100 million'
+            (run/'bull_bear_thesis.json').write_text(json.dumps({'annual_guidance_scenario':scenario}))
+            report=desk.final_report(run,'TEST',{}).read_text()
+            self.assertNotIn('$90 million',report)
+
     def test_legacy_run_without_thesis_matrix_replays_with_a_limitation(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

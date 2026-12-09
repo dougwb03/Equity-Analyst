@@ -142,7 +142,7 @@ def guidance_status(run_dir: Path) -> dict[str, Any]:
 
 
 
-def guidance_scenario(run_dir: Path) -> dict[str, str] | None:
+def guidance_scenario(run_dir: Path, prefer_full_year: bool = False) -> dict[str, str] | None:
     """Use an existing current-period revenue target only when its saved line matches."""
     path = run_dir / 'guidance_monitor.json'
     release_path = run_dir / '8-K_exhibit_99_1.txt'
@@ -153,7 +153,10 @@ def guidance_scenario(run_dir: Path) -> dict[str, str] | None:
         release = [' '.join(x.split()) for x in release_path.read_text(encoding='utf-8').splitlines()]
     except (OSError, ValueError):
         return None
-    for row in data.get('guidance_rows') or []:
+    rows=list(data.get('guidance_rows') or [])
+    if prefer_full_year:
+        rows=[row for row in rows if re.search(r'full.year|^20\d{2}$',str(row.get('period','')),re.I)]
+    for row in rows:
         period = ' '.join(str(row.get('period', '')).split())
         metric = str(row.get('metric') or '')
         target = str(row.get('target') or '')
@@ -196,6 +199,7 @@ def build_packet(run_dir: Path, settings: dict[str, Any]) -> dict[str, Any]:
         "worksheet_recommendation": worksheet_recommendation(run_dir),
         "guidance_status": guidance_status(run_dir),
         "guidance_scenario": guidance_scenario(run_dir),
+        "annual_guidance_scenario": guidance_scenario(run_dir, prefer_full_year=True),
         "metrics": metrics,
         "derived": {**derived, "operating_margin_change": margin_change},
         "sources": {
@@ -258,6 +262,20 @@ def render(packet: dict[str, Any]) -> str:
         period = re.sub(r'(?i)^for the |, the company expects:?$', '', outlook['period']).strip()
         lines += ['', f"**Guided operating scenario — {outlook['metric']}, {period}:** {outlook['target']} (basis: {outlook['basis']}; {outlook['source_file']} line {outlook['line']}).",
                   'Bull: reported result above the disclosed range. Base: result within the disclosed range. Bear: result below the disclosed range. Compare the same metric, period, units and accounting basis; these are conditions, not predictions.']
+    case_outlook = packet.get('annual_guidance_scenario') or outlook
+    if case_outlook:
+        period = re.sub(r'(?i)^for the |, the company expects:?$', '', case_outlook['period']).strip()
+        lines += ['', f"**Investment cases — {case_outlook['metric']}, {period}:** Management's saved range is {case_outlook['target']} ({case_outlook['source_file']} line {case_outlook['line']}).",
+                  f"- Bull: revenue exceeds that range and the next annual operating margin exceeds the last reported {fmt_pct(margin)}. Stronger sales with better margins would support cash generation." if margin is not None else '- Bull: revenue exceeds the range and operating profitability improves.',
+                  '- Base: revenue falls within the range. Compare the next annual margin and cash flow with the baselines above.',
+                  f"- Bear: revenue falls below the range and the next annual operating margin falls below {fmt_pct(margin)}. Lower sales and margin would pressure cash generation." if margin is not None else '- Bear: revenue falls below the range and operating profitability weakens.',
+                  'The revenue condition uses the guided period; the margin condition uses the next annual filing. These are conditions, not predictions.']
+    elif growth is not None and margin is not None:
+        lines += ['', '**Investment cases — annual operating evidence:**',
+                  f'- Bull: annual revenue growth exceeds {fmt_pct(growth)} and operating margin exceeds {fmt_pct(margin)}, supporting cash generation.',
+                  f'- Base: revenue growth and margin remain near the reported {fmt_pct(growth)} and {fmt_pct(margin)} baselines.',
+                  f'- Bear: revenue growth falls below {fmt_pct(growth)} and margin falls below {fmt_pct(margin)}, putting pressure on cash generation.',
+                  'These are annual conditions to monitor, not predictions; recent guidance may point to a different outlook.']
     return "\n".join(lines) + "\n"
 
 

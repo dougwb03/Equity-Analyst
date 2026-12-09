@@ -14,6 +14,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CompanyPositionTests(unittest.TestCase):
+    def test_saved_software_company_overview_has_business_revenue_and_recent_results(self):
+        from scripts.company_position import build
+        run=ROOT/'runs/ADBE_2026-12-09_15-42-17_EST'
+        facts=json.loads((run/'facts.json').read_text())
+        overview,market=build(run)
+        self.assertIn('Annual filing, business model:',overview)
+        self.assertIn('subscription revenue',overview)
+        self.assertIn('Adobe Photoshop',overview)
+        self.assertIn('$6.76 billion',overview)
+        self.assertIn('13% year-over-year growth',overview)
+        report=agent_team.source_gate('## Overview\n'+overview+'\n## Market Positioning and Growth Outlook\n'+market,run,facts)
+        self.assertFalse([row for row in agent_team.verification_rows(report,run,facts) if row['mark']!='correct'])
+
     def test_saved_evidence_is_source_gated_and_has_one_demand_score(self):
         runs = {'KO': 'KO_2026-12-09_10-18-35_EST', 'LULU': 'LULU_2026-12-09_13-52-23_EST',
                 'SNOW': 'SNOW_2026-12-09_10-18-35_EST'}

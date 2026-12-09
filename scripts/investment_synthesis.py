@@ -176,7 +176,7 @@ def render(run_dir: Path) -> str:
         lines += ['', '**External analyst context:** ' + label + '. ' + comparison]
     else:
         lines += ['', '**External analyst context:** not established from the saved provider snapshot.']
-    lines += ['', '**Decision priority:** The worksheet valuation and its evidence limits control the action. Operating, peer, guidance and strategic evidence explain the risks and conditions to monitor; they do not validate an illustrative value range.', '']
+    lines += ['', '**Decision priority:** The worksheet controls the action. Compare future revenue, margins and cash flow with the cited operating and guidance evidence; a change in those measures can change the valuation assessment.', '']
     return '\n'.join(lines)
 
 

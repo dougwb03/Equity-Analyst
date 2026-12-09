@@ -511,8 +511,40 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     synthesis_path = run_dir / "investment_synthesis.md"
     synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
     analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
+    monitor = ''
+    thesis_packet = read_packet(run_dir / 'bull_bear_thesis.json')
+    outlook = thesis_packet.get('annual_guidance_scenario') or thesis_packet.get('guidance_scenario') or {}
+    try:
+        source_name = outlook['source_file']
+        source_line = int(outlook['line'])
+        target = str(outlook['target'])
+        metric = str(outlook['metric'])
+        period = str(outlook['period'])
+        saved_lines = (run_dir / '8-K_exhibit_99_1.txt').read_text(encoding='utf-8').splitlines()
+        period_words = re.findall(r'(?:first|second|third|fourth|full.year|20\d{2})', period.lower())
+        nearby = ' '.join(saved_lines[max(0, source_line-13):source_line]).lower()
+        if (source_name == '8-K_exhibit_99_1.txt' and 1 <= source_line <= len(saved_lines)
+                and re.fullmatch(r'(?:net |total |product )?revenue',metric,re.I)
+                and re.fullmatch(r'[\w\s$.,%–—+\-]{1,180}',target)
+                and re.fullmatch(r'[\w\s,.:\-]{1,100}',period)
+                and period_words and all(word in nearby for word in period_words)
+                and target in ' '.join(saved_lines[source_line-1].split())):
+            monitor = (f"- What could change the view: compare reported {metric} for {period} with management's {target} range. "
+                       f"A result above or below that range, together with a change in margins or cash flow, could change the worksheet assessment. "
+                       f"[Source: {source_name}, line {source_line}]")
+    except (KeyError, OSError, TypeError, ValueError):
+        pass
+    if not monitor:
+        from scripts.company_position import annual_fact, comparable
+        facts = read_packet(run_dir / 'facts.json')
+        revenue, operating = annual_fact(facts, 'total_revenue'), annual_fact(facts, 'operating_income')
+        if comparable(revenue, operating) and revenue[0] > 0:
+            from dashboard_view import money
+            monitor = (f"- What could change the view: compare the next annual revenue and operating margin with "
+                       f"the year ended {revenue[1]} baseline of {money(revenue[0])} and {operating[0]/revenue[0]:.1%}. "
+                       f"A sustained improvement or deterioration in both could change the worksheet assessment. {revenue[2]} {operating[2]}")
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
-          "## Client decision", decision, "",
+          "## Client decision", decision, monitor, "",
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(), "", "## Pipeline timing"]

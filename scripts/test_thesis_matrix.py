@@ -29,6 +29,16 @@ def saved_facts(revenue=120.0, prior_revenue=100.0, operating=24.0, prior_operat
 
 
 class ThesisMatrixTests(unittest.TestCase):
+    def test_saved_full_year_guidance_drives_lulu_investment_cases(self):
+        run=Path(__file__).parents[1]/'runs/LULU_2026-12-09_15-36-14_EST'
+        packet=tm.build_packet(run,json.loads(tm.SETTINGS_PATH.read_text()))
+        self.assertEqual(packet['annual_guidance_scenario']['target'],'$10.260 billion to $10.360 billion')
+        self.assertEqual(packet['annual_guidance_scenario']['line'],'61')
+        text=tm.render(packet)
+        self.assertIn('Investment cases — net revenue, 2026',text)
+        self.assertIn('the next annual operating margin',text)
+        self.assertIn('conditions, not predictions',text)
+
     def test_loss_and_incomplete_debt_do_not_create_misleading_ratios(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
