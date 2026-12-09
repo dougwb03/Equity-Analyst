@@ -395,6 +395,20 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     analyst_alignment = str(analyst_context.get("alignment", "not established")).capitalize()
     analyst_recommendation = str(analyst_context.get("recommendation") or "Not established")
     analyst_reason = str(analyst_context.get("reasonableness_check") or analyst_context.get("limitation") or "No external analyst context was available.")
+    company_context = ''
+    team_path = run_dir / 'investment_report.md'
+    if team_path.exists():
+        from dashboard_view import section
+        team = team_path.read_text(encoding='utf-8')
+        overview = section(team, 'Overview')
+        position = section(team, 'Market Positioning and Growth Outlook')
+        if 'Analytical assessments, not issuer-reported facts.' in position:
+            selected = [line for line in position.splitlines() if line.startswith(('**Demand momentum:', '**Expansion capacity:', '**Strategic durability:', '**Guidance revision:', 'Management outlook:')) and 'not scored' not in line]
+            content = overview + '\n\n' + '\n\n'.join(selected)
+            content = sanitize_client_text(content)
+            content = re.sub(r'<!--\s*\[source: line\|file=([^|]+)\|line=(\d+)\]\s*-->', r'(Source: \1, line \2)', content)
+            content = re.sub(r'<!--.*?-->', '', content).replace('**', '')
+            company_context = '<section class="section"><h2>Company overview and demand</h2>' + ''.join('<p>' + html.escape(line.strip()) + '</p>' for line in content.splitlines() if line.strip()) + '</section>'
     created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
     growth_baseline = format_percent(derived.get("revenue_growth"))
     margin_baseline = format_percent(derived.get("operating_margin"))
@@ -435,6 +449,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 </style></head><body><main>
 <header><div class="eyebrow">Team Ledger · client brief</div><h1>{text(ticker)} investment brief</h1><p>Readable companion to the saved, verified Markdown report · {text(created)}</p></header>
 <section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
+{company_context}
 <section class="section"><h2>Operating snapshot</h2><div class="grid">{cards}</div></section>
 <section class="section"><h2>Special-feature investor signals</h2>
 <div class="signal"><span class="label">Relative value</span><strong>{text(relative_summary)}</strong><br><span class="note">A relative P/E comparison is context only. It does not replace the filing-sourced worksheet action.</span></div>
@@ -521,7 +536,6 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     # an honest limitation or the external provider becomes unavailable.
     print(f"Final desk report: {report}")
     _,timings["peer-relative valuation"]=execute_add_on([sys.executable,str(RELATIVE),"--run-dir",str(run_dir)],"peer-relative valuation",run_dir,"peer_relative_valuation.md","Peer-relative valuation")
-    _,timings["guidance credibility monitor"]=execute_add_on([sys.executable,str(GUIDANCE),"--run-dir",str(run_dir)],"guidance credibility monitor",run_dir,"guidance_credibility.md","Guidance credibility monitor")
     _,timings["relative value test"]=execute_add_on([sys.executable,str(RELATIVE_VALUE),"--run-dir",str(run_dir)],"relative value test",run_dir,"relative_value.md","Relative value analysis",required_section=True)
     _,timings["bull/base/bear thesis matrix"]=execute_add_on([sys.executable,str(BULL_BEAR),"--run-dir",str(run_dir)],"bull/base/bear thesis matrix",run_dir,"bull_bear_thesis.md","Filing-bounded Bull / Base / Bear thesis matrix",required_section=True)
     _,timings["analyst-consensus context"]=execute_add_on([sys.executable,str(ANALYST_CONTEXT),"--run-dir",str(run_dir)],"analyst-consensus context",run_dir,"analyst_consensus.md","External analyst-consensus context",required_section=True)

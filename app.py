@@ -322,6 +322,15 @@ with dashboard_tab:
             st.markdown('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {})))
             for item in recent_context(report.parent):
                 st.caption(item)
+        report_body = report.read_text(encoding='utf-8')
+        positioning = section(report_body, 'Market Positioning and Growth Outlook')
+        overview_text = section(report_body, 'Overview')
+        if 'Analytical assessments, not issuer-reported facts.' in positioning:
+            with st.expander('Company overview and demand', expanded=False):
+                st.markdown(report_for_page(sanitize_client_text(overview_text)), unsafe_allow_html=False)
+                for line in positioning.splitlines():
+                    if line.startswith(('**Demand momentum:', '**Expansion capacity:', '**Strategic durability:', '**Guidance revision:', 'Management outlook:')) and 'not scored' not in line:
+                        st.markdown(report_for_page(sanitize_client_text(line)), unsafe_allow_html=False)
         st.markdown("### Investment snapshot")
         metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
         strengths, risks, catalysts = st.columns(3)

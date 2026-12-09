@@ -510,6 +510,13 @@ def step_7(state: DeskState) -> dict[str, Any]:
             peers.append(peer)
         elif failure is not None:
             excluded.append(failure)
+    # The existing guidance monitor runs once, before compilation, so the
+    # same verifier can inspect the resulting company analysis.
+    try:
+        from scripts.guidance_monitor import build as build_guidance
+        build_guidance(Path(state["run_dir"]))
+    except Exception as error:
+        print(f"Guidance monitor unavailable: {type(error).__name__}")
     return record(state, "07_step_7", {"requested_peers": requested, "peer_selection": selected}, {"peer_data": peers, "peer_selection": selected, "excluded_peers": excluded}) | {"peer_data": peers}
 
 
@@ -881,6 +888,8 @@ def compile_node(state: DeskState) -> dict[str, Any]:
     body, repaired = guaranteed_report(manager_body, state["role_outputs"])
     result = {"report_body": body, "manager_output_repaired": repaired}
     header = "Filings read: " + "; ".join(f"{form} ({item.accession})" for form, item in state["filings"].items()) + "\n"
+    from scripts.company_position import replace_sections
+    body = replace_sections(body, Path(state["run_dir"]))
     report = canonical_source_markup(header + body.strip() + "\n", state["facts"])
     report = attach_deterministic_sources(report, Path(state["run_dir"]), state["facts"])
     report = source_gate(report, Path(state["run_dir"]), state["facts"])
@@ -1062,6 +1071,7 @@ def report_claim_numbers(line: str) -> list[str]:
         period_context = content[max(0, match.start() - 35):min(len(content), match.end() + 24)].lower()
         if token.isdigit() and 1900 <= int(token) <= 2100 and (
             re.search(r"(?:fiscal|calendar)\s+(?:year\s+)?$", before) or
+            re.search(r"\bquarter\s+(?:of\s+)?$", before) or
             re.search(r"\b(?:fiscal|calendar)\s+(?:year\s+)?" + re.escape(token) + r"\b", period_context) or
             re.search(r"\b(?:year|quarter)\s+(?:ended|ending)\b", period_context)
         ):
@@ -1837,7 +1847,7 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         return ("correct", "exact XBRL fact match") if display_match(quoted, expected, number) else ("wrong", f"facts value is {expected}")
     if fields.get("kind") == "line":
         file = fields.get("file", ""); line_number = fields.get("line", "")
-        if file not in {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "recent_material_event_8-K.txt", "conference_call.txt"}:
+        if file not in {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "recent_material_event_8-K.txt", "conference_call.txt"} and not re.fullmatch(r"guidance_history/\d{10}-\d{2}-\d{6}_99_1\.txt", file):
             return "unsupported", "source is not a saved filing text"
         target = run_dir / file
         if not target.exists() or not line_number.isdigit(): return "unsupported", "missing filing file or line"
@@ -2133,7 +2143,7 @@ def cited_filing_texts(report: str, run_dir: Path) -> dict[str, str]:
     texts: dict[str, str] = {}
     allowed = {"10-K.txt", "10-Q.txt", "8-K.txt", "8-K_exhibit_99_1.txt", "recent_material_event_8-K.txt", "conference_call.txt"}
     for name, numbers in requested.items():
-        if name not in allowed or not (run_dir / name).exists():
+        if (name not in allowed and not re.fullmatch(r"guidance_history/\d{10}-\d{2}-\d{6}_99_1\.txt", name)) or not (run_dir / name).exists():
             continue
         lines = (run_dir / name).read_text(encoding="utf-8").splitlines()
         excerpts: list[str] = []
