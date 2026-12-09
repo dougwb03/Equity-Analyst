@@ -4,7 +4,7 @@
 2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/runs/live>
 3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/audits.md>
 4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/product_manual.md>
-5. We presented in Session 13. <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/submission/numeric_verification_checkpoint.md>
+5. We presented in Session 13.
 
 This is a learning exercise, not financial advice.
 
