@@ -4,7 +4,7 @@
 **Client:** An investor seeking absolute return.  
 **Status:** Submission record for the current desk snapshot. This manual reports only what
 the saved runs and files establish. It does not claim an investment method is
-validated. The current snapshot has not yet passed a new independent fresh-clone ready check.
+validated. Alex Lisitsas independently ran TOL from a fresh clone in VS Code on his Windows machine on 2026-12-09; the UI produced a report without help.
 
 ## Question and decision
 
@@ -310,7 +310,7 @@ context and do not change the worksheet action.
 
 ## Team contributions
 
-**Pending:** Each member must confirm that their own paragraph states their contribution in their own words. The saved record does not establish that each member has done so.
+All three members confirmed their respective role paragraphs.
 
 **Douglas Buckeridge — desk and project management.** Douglas built and
 maintains the desk workflow, agent-team integration, verification controls, and
@@ -339,7 +339,7 @@ finalized.
 
 From a fresh clone, install `requirements.txt`, create a local `.env` with the
 user’s own approved credentials, open LSEG Workspace Desktop, and follow the
-repository README. Credentials are never committed. The ready check in `audits.md` records the earlier run; a fresh-clone check of the current snapshot remains to be done.
+repository README. Credentials are never committed. The ready checks in `audits.md` record both runs. Alex Lisitsas independently ran TOL from a fresh clone in VS Code on his Windows machine on 2026-12-09; the UI produced a report without help.
 
 This is a learning exercise, not financial advice.
 
