@@ -1,0 +1,19 @@
+{
+  "ticker": "LULU",
+  "worksheet_action": "Hold",
+  "provider": "Yahoo Finance public provider snapshot",
+  "observed_at_utc": "2026-12-09T15:21:08+00:00",
+  "status": "available",
+  "limitation": "This external snapshot is context only. It is not SEC/LSEG filing evidence and cannot change the worksheet action.",
+  "worksheet_basis": {
+    "cash_flow_anchor": "921,675,000",
+    "price": "96.12",
+    "strength": "Confirmed: positive operating income; positive net income; positive cash-flow proxy; cash conversion at or above 0.90x. Weaknesses: none established. Cautions: none established."
+  },
+  "recommendation": "hold",
+  "mean_recommendation": 3.24324,
+  "analyst_opinions": 29.0,
+  "mean_target_price": 98.67586,
+  "alignment": "broadly aligned",
+  "reasonableness_check": "The external snapshot is neutral and the desk preserves Hold under its independent policy."
+}

@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,6 +13,45 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_saved_ko_automatic_scenarios_and_filing_table_tampering(self):
+        import sys
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/KO_2026-12-08_23-11-10_EST'
+        if not source.exists():
+            self.skipTest('saved KO evidence is not available')
+        if str(repo) not in sys.path: sys.path.insert(0, str(repo))
+        spec = importlib.util.spec_from_file_location('automatic_worksheet', repo/'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
+        settings = json.loads((repo/'worksheet_settings.json').read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = root/'run'; run.mkdir()
+            for path in source.iterdir():
+                if path.is_file(): shutil.copy2(path, run/path.name)
+            sheet = w.build_worksheet(run, settings, None, run/'market_data.json', {}, repo/'worksheet_persona.md', 'unused', 'Judgment only.')
+            packet = json.loads((run/'forecast_valuation.json').read_text())
+            self.assertEqual(packet['scenario_basis'], 'automatic')
+            self.assertAlmostEqual(packet['low'], 24.2546, places=4)
+            self.assertAlmostEqual(packet['mid'], 35.2167, places=4)
+            self.assertAlmostEqual(packet['high'], 54.4275, places=4)
+            self.assertEqual(packet['interim_operating_evidence']['revenue'], 39_232_000_000)
+            self.assertEqual(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'), [])
+            packet['discount_sensitivity']['lower_rate']['per_share'] += 1
+            (run/'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'))
+            packet['discount_sensitivity']['lower_rate']['per_share'] -= 1
+            packet['scenario_assumptions']['base']['discount_rate'] = .09
+            (run/'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'))
+            packet['scenario_assumptions']['base']['discount_rate'] = .1
+            (run/'forecast_valuation.json').write_text(json.dumps(packet))
+            release = run/'8-K_exhibit_99_1.txt'; release_original = release.read_text()
+            release.write_text(release_original.replace('39,232\n$\n36,119', '39,233\n$\n36,119', 1))
+            self.assertTrue(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'))
+            release.write_text(release_original)
+            table = run/'10-K.txt'; original = table.read_text()
+            table.write_text(original.replace('34,286\n$\n13,999\n$\n20,287', '34,287\n$\n13,999\n$\n20,287', 1))
+            self.assertTrue(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'))
+
     def fixture(self, root):
         run = root / "run"; run.mkdir()
         (run / "facts.json").write_text(json.dumps({"concepts": {"income": {"current": {"val": 100}}}}))
@@ -19,6 +59,47 @@ class WorksheetHookTests(unittest.TestCase):
         (root / "settings.json").write_text(json.dumps({"client_purchase_size": 1000, "valuation": {"method": "owner_cash_flow_multiple", "low_rate": 4, "mid_rate": 6}}))
         (root / "market.json").write_text(json.dumps({"rows": [{"date": "2026-01-02", "close": 10, "volume": 200}]}))
         return run
+
+    def test_component_scenarios_run_in_worksheet_and_are_independently_verified(self):
+        import sys
+        repo = Path(__file__).resolve().parents[2]
+        if str(repo) not in sys.path: sys.path.insert(0, str(repo))
+        spec = importlib.util.spec_from_file_location('component_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            legacy = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+            def case(rate, margin, multiple):
+                return {'growth_rates': [.03, .02], 'operating_margin': margin, 'working_capital_per_incremental_revenue': .1, 'tax_rate': .21, 'discount_rate': rate, 'terminal_growth': .02, 'terminal_return_on_capital': .15, 'required_cash_fraction': .1, 'awards_fraction_revenue': .01, 'residual_book_multiple': multiple, 'public_gain_tax_rate': .2}
+            scenarios = {'low': case(.12, .18, .8), 'base': case(.10, .2, 1), 'high': case(.08, .22, 1.2)}
+            settings = {'client_purchase_size':1000, 'valuation':{'method':'forecast_dcf','forecast':legacy,'component_scenarios':scenarios}, 'decision_policy':{'buy_min_margin_of_safety':.15,'sell_min_overvaluation':.2,'cash_conversion_floor':.9,'debt_to_free_cash_flow_warning':4}, 'conviction':{'high_if_all_of':['owner_cash_flow','low_value_per_share','price','liquidity']}}
+            (root/'settings.json').write_text(json.dumps(settings))
+            vals = {'total_revenue':(1000,800),'operating_income':(200,None),'net_income':(150,None),'cash_from_operations':(250,None),'depreciation':(30,None),'capex':(40,None),'stock_compensation':(20,None),'cash_and_equivalents':(100,None),'marketable_securities':(50,None),'long_term_debt':(30,None),'current_debt':(10,None),'short_term_debt':(0,None),'equity_method_investments':(100,None),'public_equity_method_carrying_value':(60,None),'public_equity_method_fair_value':(90,None)}
+            facts = {'concepts': {k:{'label':k,'current':{'val':v,'accn':'0000000000-00-000001'},'prior':{'val':p,'accn':'0000000000-00-000001'} if p is not None else None} for k,(v,p) in vals.items()}}
+            facts['fiscal_year_end'] = '2025-12-31'
+            for key, entry in facts['concepts'].items():
+                entry['current']['end'] = '2025-12-31'
+                if key in ('total_revenue','operating_income','depreciation','capex','stock_compensation'):
+                    entry['current']['start'] = '2025-01-01'
+            facts['concepts']['total_revenue']['prior'].update({'start':'2024-01-01','end':'2024-12-31'})
+            (run/'facts.json').write_text(json.dumps(facts)); (run/'run_manifest.json').write_text(json.dumps({'ticker':'TEST','company':'Test','cik':'1'}))
+            (run/'10-Q.txt').write_text('As of 2026-01-01, there were 100 shares of the registrant common stock outstanding.')
+            (root/'market.json').write_text(json.dumps({'source':'test','rows':[{'date':'2026-01-02','close':10,'volume':200}]}))
+            out = w.build_worksheet(run,settings,None,root/'market.json',{},root/'persona.md','unused','Judgment only.')
+            packet = json.loads((run/'forecast_valuation.json').read_text())
+            self.assertEqual(packet['model'], 'component_scenarios')
+            self.assertIn('Low value per share: 14.8180; mid value per share: 19.8756; high value per share: 28.2264.', out.read_text())
+            self.assertIn('low 48.18%; base 98.76%; high 182.26%', out.read_text())
+            self.assertIn('Implied upside or downside', out.read_text())
+            self.assertIn('Recommendation: Hold', out.read_text())
+            self.assertEqual(checker.verify(out, root/'settings.json', root/'market.json'), [])
+            packet['scenarios']['base']['sum_of_parts']['value'] += 1
+            (run/'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.verify(out, root/'settings.json', root/'market.json'))
+            packet['scenarios']['base']['sum_of_parts']['value'] -= 1
+            packet['scenarios']['base']['rows'][0]['fcff'] += 1
+            (run/'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.verify(out, root/'settings.json', root/'market.json'))
 
     def test_clean_supported_numbers_pass(self):
         with tempfile.TemporaryDirectory() as tmp:

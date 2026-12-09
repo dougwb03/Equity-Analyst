@@ -15,6 +15,10 @@ LABELS = {
     'cash_and_equivalents': r'cash and cash equivalents',
     'short_term_investments': r'short.term investments',
     'long_term_investments': r'long.term investments',
+    'short_term_borrowings': r'(?:short.term (?:debt|borrowings)|loans and notes payable)',
+    'current_long_term_debt': r'(?:current (?:portion|maturities) of long.term debt|long.term debt,? current)',
+    'noncurrent_long_term_debt': r'(?:long.term debt,? (?:net of|excluding) current (?:portion|maturities)|long.term debt,? non.current)',
+    'equity_method_investments': r'(?:equity.method investments|investments accounted for by the equity method)',
     'convertible_current': r'convertible senior notes,?\s*(?:net,?\s*)?current',
     'convertible_noncurrent': r'convertible senior notes,?\s*(?:net,?\s*)?non.current',
 }
@@ -27,7 +31,9 @@ def extract_release_balance(path: Path) -> dict:
         preceding = [str(s).strip() for s in table.find_all_previous(string=True, limit=8)]
         if not any(re.fullmatch(r'(?:condensed\s+)?consolidated balance sheets?', s, re.I) for s in preceding):
             continue
-        units = [s for s in preceding if re.fullmatch(r'\(in (?:thousands|millions)\)', s, re.I)]
+        units = [s for s in preceding if re.fullmatch(
+            r'(?:\(in (?:thousands|millions)\)|(?:unaudited;\s*)?expressed in (?:thousands|millions))',
+            s, re.I)]
         if len(units) != 1:
             continue
         rows = []

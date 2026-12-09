@@ -132,6 +132,30 @@ class DeskTests(unittest.TestCase):
         self.assertIn(decision, section)
         self.assertEqual(amended.count(decision), 1)
 
+    def test_checked_valuation_is_shown_inside_existing_section(self):
+        report = '## Overview\nContext\n\n## Valuation Insights\nFinancial facts.\n\n## Investment Recommendation\nView.\n'
+        worksheet = ('## Price, value, and liquidity\n'
+                     '- Low value per share: 10; mid value per share: 20; high value per share: 30.\n'
+                     '- Discount-rate sensitivity, all other base assumptions held fixed: test.\n'
+                     '- Automatic scenario basis: assumptions are illustrative.\n'
+                     '- Price: 15.\n\n## View\n')
+        amended = desk.add_worksheet_valuation(report, worksheet)
+        section = amended.split('## Valuation Insights', 1)[1].split('## Investment Recommendation', 1)[0]
+        self.assertIn('Low value per share: 10', section)
+        self.assertIn('Discount-rate sensitivity', section)
+        self.assertIn('not a validated investment target', section)
+        self.assertIn('Financial facts.', section)
+        missing = desk.add_worksheet_valuation(report, '## Price, value, and liquidity\n- not computed: missing debt.\n\n## View\n')
+        self.assertIn('not computed: missing debt', missing.split('## Valuation Insights',1)[1].split('## Investment Recommendation',1)[0])
+
+    def test_client_brief_shows_specific_worksheet_valuation_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            worksheet = ('## Price, value, and liquidity\n- not computed: missing current debt.\n'
+                         '## Recommendation\n- **Recommendation: Hold.** Data limit.\n')
+            result = desk.write_client_brief(run, 'TEST', worksheet, '')
+            self.assertIn('not computed: missing current debt', result.read_text())
+
     def test_legacy_run_without_thesis_matrix_replays_with_a_limitation(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

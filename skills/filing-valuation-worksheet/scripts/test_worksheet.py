@@ -104,6 +104,8 @@ class WorksheetTests(unittest.TestCase):
         self.assertFalse(worksheet.annual_facts_match_selection(facts, selection))
         facts['concepts']['total_revenue']['current']['accn'] = '0000000000-00-000001'
         self.assertTrue(worksheet.annual_facts_match_selection(facts, selection))
+        facts['concepts']['equity_method_investments'] = {'current': {'accn': '0000000000-00-000002', 'val': 50}}
+        self.assertFalse(worksheet.annual_facts_match_selection(facts, selection))
 
     def test_extracts_number_of_shares_outstanding_of_registrant_common_stock(self):
         text = "The number of shares outstanding of the Registrant’s Common Stock as of February 18, 2026 was\n4,300,723,069\n."

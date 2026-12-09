@@ -2,6 +2,7 @@
   "client_purchase_size": 100000,
   "valuation": {
     "method": "forecast_dcf",
+    "automatic_component_scenarios": true,
     "forecast": {
       "discount_rate": 0.1,
       "terminal_growth": 0.025,

@@ -1,0 +1,191 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "31",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "2026",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "13,328",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "790",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "2000",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "$1.3",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L12 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=12",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "29.16%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=4683946000;3626396000 | result=0.2916256250006894 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "12",
+      "number": "125%",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "12",
+      "number": "31",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "12",
+      "number": "2026",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "13",
+      "number": "13,328",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "13",
+      "number": "31",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "13",
+      "number": "2026",
+      "mark": "correct",
+      "detail": "10-K.txt:L2097 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=2097",
+      "correction": ""
+    },
+    {
+      "line": "16",
+      "number": "-30.64%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=-1435165000;4683946000 | result=-0.3064008423666712 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "22",
+      "number": "4,683,946,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-02-01:2026-01-31 | value=4683946000",
+      "correction": ""
+    },
+    {
+      "line": "23",
+      "number": "-1,435,165,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-02-01:2026-01-31 | value=-1435165000",
+      "correction": ""
+    },
+    {
+      "line": "24",
+      "number": "-1,331,616,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetIncomeLoss | period=2025-02-01:2026-01-31 | value=-1331616000",
+      "correction": ""
+    },
+    {
+      "line": "25",
+      "number": "1,221,942,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-01:2026-01-31 | value=1221942000",
+      "correction": ""
+    },
+    {
+      "line": "26",
+      "number": "101,628,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-01:2026-01-31 | value=101628000",
+      "correction": ""
+    },
+    {
+      "line": "27",
+      "number": "29.16%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=4683946000;3626396000 | result=0.2916256250006894 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "28",
+      "number": "-30.64%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=-1435165000;4683946000 | result=-0.3064008423666712 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "29",
+      "number": "1,120,314,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1221942000;101628000 | result=1120314000 | definition=cash from operations - capital spending",
+      "correction": ""
+    },
+    {
+      "line": "53",
+      "number": "1,120,314,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1221942000;101628000 | result=1120314000 | definition=cash from operations - capital spending",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "**Semantic model review completed.** The review below may identify unresolved issues; completion does not mean every claim is supported.\n\nThe following **Insight** lines have been semantically verified:\n\n*   **Annual revenue changed 29.16% from the prior year; compare the next annual result on the same basis.**: This statement is correct based on the provided data, where total revenue increased from $3,626,396,000 (2025) to $4,683,946,000 (2026). The percent change in revenue was indeed 29.16% ((revenue - prior revenue) / prior revenue).\n*   **Annual operating margin was -30.64%; compare the next result on the same accounting basis.**: This statement is correct based on the provided data, where the operating income was -$1,435,165,000 and total revenue was $4,683,946,000. The operating margin was indeed -30.64% (operating income / revenue).\n*   **Annual operating cash flow exceeded capital spending; monitor whether the cash-flow proxy remains positive in the next filing.**: This statement is correct based on the provided data, where cash from operations was $1,221,942,000 and additions to property and equipment were $101,628,000. The free-cash-flow proxy (cash from operations - capital spending) was indeed 1,120,314,000.\n*   **The company's expansion into new product categories, such as transactions and collaborations, may pose significant growth opportunities.**: This statement is correct based on the text in \"10-K.txt:L2101\".\n*   **Snowflake's increasing dependence on public clouds for its architecture may lead to changes in the market or regulatory environment that could impact the company's operations.**: This statement is correct based on the text in \"10-K.txt:L2126\".\n*   **The annual filing reports a net loss; the next comparable result can show whether profitability changes.**: This statement is correct based on the provided data, where net income was -$1,331,616,000.\n\nNo corrections are suggested based on the provided information.",
+  "semantic_status": "completed",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/SNOW_2026-12-09_10-18-35_EST/verified_report.md"
+}

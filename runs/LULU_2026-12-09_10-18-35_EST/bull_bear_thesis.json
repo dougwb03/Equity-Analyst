@@ -1,0 +1,83 @@
+{
+  "method": "saved annual SEC facts plus saved worksheet and guidance-monitor artifacts; no forecast or valuation calculation",
+  "settings": {
+    "cash_conversion_floor": 1.0,
+    "operating_margin_warning_change": -0.02,
+    "debt_to_free_cash_flow_warning": 4.0,
+    "purpose": "Monitor thresholds for the Filing-Bounded Bull / Base / Bear Thesis Matrix. They are not forecasts, price targets, or inputs to the worksheet Buy/Hold/Sell decision."
+  },
+  "worksheet_recommendation": "**Recommendation: Hold.** The desk makes an explicit Hold decision because the saved packet does not establish a filing-supported forecast range. A Buy or Sell would require the missing input rather than an assumption. Reassess when the required input is saved; this is a valuation-data limit, not a negative operating judgment.",
+  "guidance_status": {
+    "status": "guidance language disclosed; comparable result-versus-guidance check not established",
+    "reason": "saved issuer Exhibit 99.1"
+  },
+  "metrics": {
+    "total_revenue": {
+      "current": 11102600000.0,
+      "prior": 10588126000.0,
+      "source": "0001397187-26-000020"
+    },
+    "operating_income": {
+      "current": 2210615000.0,
+      "prior": 2505697000.0,
+      "source": "0001397187-26-000020"
+    },
+    "net_income": {
+      "current": 1579183000.0,
+      "prior": 1814616000.0,
+      "source": "0001397187-26-000020"
+    },
+    "cash_from_operations": {
+      "current": 1602477000.0,
+      "prior": 2272713000.0,
+      "source": "0001397187-26-000020"
+    },
+    "capex": {
+      "current": 680802000.0,
+      "prior": 689232000.0,
+      "source": "0001397187-26-000020"
+    },
+    "long_term_debt": {
+      "current": null,
+      "prior": null,
+      "source": null
+    },
+    "current_debt": {
+      "current": null,
+      "prior": null,
+      "source": null
+    },
+    "short_term_debt": {
+      "current": null,
+      "prior": null,
+      "source": null
+    },
+    "derived": {
+      "revenue_growth": 0.04858971266492295,
+      "operating_margin": 0.19910786662583538,
+      "prior_operating_margin": 0.23665160388155562,
+      "cash_conversion": 1.0147506653757037,
+      "free_cash_flow_proxy": 921675000.0,
+      "free_cash_flow_proxy_growth": -0.41794375808740364,
+      "total_debt": null,
+      "debt_to_free_cash_flow": null
+    }
+  },
+  "derived": {
+    "revenue_growth": 0.04858971266492295,
+    "operating_margin": 0.19910786662583538,
+    "prior_operating_margin": 0.23665160388155562,
+    "cash_conversion": 1.0147506653757037,
+    "free_cash_flow_proxy": 921675000.0,
+    "free_cash_flow_proxy_growth": -0.41794375808740364,
+    "total_debt": null,
+    "debt_to_free_cash_flow": null,
+    "operating_margin_change": -0.037543737255720244
+  },
+  "sources": {
+    "revenue": "10-K 0001397187-26-000020",
+    "operating": "10-K 0001397187-26-000020",
+    "cash": "10-K 0001397187-26-000020",
+    "debt": "saved SEC facts; accession not established"
+  }
+}

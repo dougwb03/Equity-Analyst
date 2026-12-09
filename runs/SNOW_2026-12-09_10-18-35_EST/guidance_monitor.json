@@ -1,0 +1,104 @@
+{
+  "current_accession": "0001640147-26-000046",
+  "current_guidance_excerpts": [
+    "Financial Outlook: Our guidance includes GAAP and non-GAAP financial measures.",
+    "Our guidance includes GAAP and non-GAAP financial measures. For the fourth quarter of fiscal 2027, the company expects:",
+    "For the fourth quarter of fiscal 2027, the company expects: \u2022"
+  ],
+  "outlook_block": "Our guidance includes GAAP and non-GAAP financial measures.\nFor the fourth quarter of fiscal 2027, the company expects:\n\u2022\nProduct revenue of $1,719 million to $1,724 million, representing 40% to 41% year-over-year growth\n\u2022\nNon-GAAP operating margin\n(2)\nof 15.5%\n\u2022\nNon-GAAP weighted-average shares used in computing non-GAAP net income per share attributable to common stockholders\u2014diluted\n(2),(3)\nof 391 million\nFor the full-year of fiscal 2027, the company expects:\n\u2022\nProduct revenue\n(4)\nof $6,232 million, representing 39% year-over-year growth, up from previous guidance of $6,070 million, or 36% year-over-year growth\n\u2022\nNon-GAAP product gross margin\n(2)\nof 73.5%\n\u2022\nNon-GAAP operating margin\n(2)\nof 15.0%, up from previous guidance of 14.5%\n\u2022\nNon-GAAP adjusted free cash flow margin\n(2)\nof 23.0%\n\u2022\nNon-GAAP weighted-average shares used in computing non-GAAP net income per share attributable to common stockholders\u2014diluted\n(2),(3)\nof 383 million",
+  "guidance_rows": [
+    {
+      "period": "For the fourth quarter of fiscal 2027, the company expects:",
+      "disclosure": "Product revenue of $1,719 million to $1,724 million, representing 40% to 41% year-over-year growth",
+      "line": "41"
+    },
+    {
+      "period": "For the fourth quarter of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP operating margin of 15.5%",
+      "line": "41"
+    },
+    {
+      "period": "For the fourth quarter of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP weighted-average shares used in computing non-GAAP net income per share attributable to common stockholders\u2014diluted of 391 million",
+      "line": "41"
+    },
+    {
+      "period": "For the full-year of fiscal 2027, the company expects:",
+      "disclosure": "Product revenue of $6,232 million, representing 39% year-over-year growth, up from previous guidance of $6,070 million, or 36% year-over-year growth",
+      "line": "41"
+    },
+    {
+      "period": "For the full-year of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP product gross margin of 73.5%",
+      "line": "41"
+    },
+    {
+      "period": "For the full-year of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP operating margin of 15.0%, up from previous guidance of 14.5%",
+      "line": "41"
+    },
+    {
+      "period": "For the full-year of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP adjusted free cash flow margin of 23.0%",
+      "line": "41"
+    },
+    {
+      "period": "For the full-year of fiscal 2027, the company expects:",
+      "disclosure": "Non-GAAP weighted-average shares used in computing non-GAAP net income per share attributable to common stockholders\u2014diluted of 383 million",
+      "line": "41"
+    }
+  ],
+  "management_quotes": [
+    {
+      "quote": "Snowflake accelerated for the fourth straight quarter, growing product revenue 45% year-over-year to $1.68 billion, up from 29% a year ago,",
+      "speaker": "Sridhar Ramaswamy, CEO of Snowflake",
+      "line": "20"
+    }
+  ],
+  "result_vs_guidance": [],
+  "history": [
+    {
+      "accession": "0001640147-26-000033",
+      "filed": "2026-09-02",
+      "path": "0001640147-26-000033_99_1.txt",
+      "guidance_excerpts": [
+        "\u201cQ2 marks our third consecutive quarter of product revenue growth acceleration, driven by strength in both our core data platform and a meaningful step-up in AI revenue,\u201d said Brian Robins, CFO of Snowflake. \u201cImportantly, we delivered this accelerating growth while expanding operating margin. Balancing growth with discipline remains a top priority, and we are raising our full-year product revenue growth guidance to 36% year-over-year.\u201d Snowflake Business Highlights:",
+        "Financial Outlook: Our guidance includes GAAP and non-GAAP financial measures.",
+        "Our guidance includes GAAP and non-GAAP financial measures. For the third quarter of fiscal 2027, the company expects:"
+      ]
+    },
+    {
+      "accession": "0001640147-26-000027",
+      "filed": "2026-05-27",
+      "path": "0001640147-26-000027_99_1.txt",
+      "guidance_excerpts": [
+        "\u201cAI continues to accelerate our core data platform business as customers move to Snowflake with increasing urgency,\u201d said Brian Robins, CFO of Snowflake. \u201cWe now have 779 customers spending more than $1 million on a trailing 12-month basis, 46 of which crossed the threshold in Q1, compared to 26 a year ago. Given the strong momentum across both our core platform business and AI business, we are raising our full-year product revenue guidance.\u201d Snowflake Business Highlights:",
+        "Financial Outlook: Our guidance includes GAAP and non-GAAP financial measures.",
+        "Our guidance includes GAAP and non-GAAP financial measures. For the second quarter of fiscal 2027, the company expects:"
+      ]
+    },
+    {
+      "accession": "0001628280-26-011631",
+      "filed": "2026-02-25",
+      "path": "0001628280-26-011631_99_1.txt",
+      "guidance_excerpts": [
+        "Financial Outlook: Our guidance includes GAAP and non-GAAP financial measures.",
+        "Our guidance includes GAAP and non-GAAP financial measures. The following table summarizes our guidance for the first quarter and full-year of fiscal 2027:",
+        "The following table summarizes our guidance for the first quarter and full-year of fiscal 2027: First Quarter Fiscal 2027 Guidance"
+      ]
+    },
+    {
+      "accession": "0001640147-25-000207",
+      "filed": "2025-12-03",
+      "path": "0001640147-25-000207_99_1.txt",
+      "guidance_excerpts": [
+        "Financial Outlook: Our guidance includes GAAP and non-GAAP financial measures.",
+        "Our guidance includes GAAP and non-GAAP financial measures. The following table summarizes our guidance for the fourth quarter of fiscal 2026:",
+        "The following table summarizes our guidance for the fourth quarter of fiscal 2026: Fourth Quarter Fiscal 2026"
+      ]
+    }
+  ],
+  "errors": [],
+  "guidance_action": "raised or increased",
+  "guidance_signal": "supportive disclosure context: management explicitly raised or increased its outlook; confirm the next reported metric before treating it as durable"
+}

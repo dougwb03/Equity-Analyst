@@ -1,0 +1,470 @@
+{
+  "task": "Write deterministic, filing-cited financial analysis.",
+  "context": {
+    "step_4_facts": [
+      {
+        "key": "total_revenue",
+        "label": "Total revenue",
+        "period": "current",
+        "value": 11102600000,
+        "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+      },
+      {
+        "key": "total_revenue",
+        "label": "Total revenue",
+        "period": "prior",
+        "value": 10588126000,
+        "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+      },
+      {
+        "key": "operating_income",
+        "label": "Operating income",
+        "period": "current",
+        "value": 2210615000,
+        "tag": "us-gaap:OperatingIncomeLoss",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "operating_income",
+        "label": "Operating income",
+        "period": "prior",
+        "value": 2505697000,
+        "tag": "us-gaap:OperatingIncomeLoss",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "net_income",
+        "label": "Net income",
+        "period": "current",
+        "value": 1579183000,
+        "tag": "us-gaap:NetIncomeLoss",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "net_income",
+        "label": "Net income",
+        "period": "prior",
+        "value": 1814616000,
+        "tag": "us-gaap:NetIncomeLoss",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "diluted_eps",
+        "label": "Diluted EPS",
+        "period": "current",
+        "value": 13.26,
+        "tag": "us-gaap:EarningsPerShareDiluted",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "diluted_eps",
+        "label": "Diluted EPS",
+        "period": "prior",
+        "value": 14.64,
+        "tag": "us-gaap:EarningsPerShareDiluted",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "stockholders_equity",
+        "label": "Stockholders' equity",
+        "period": "current",
+        "value": 4961840000,
+        "tag": "us-gaap:StockholdersEquity",
+        "filing": "0001397187-26-000020",
+        "start": null,
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "stockholders_equity",
+        "label": "Stockholders' equity",
+        "period": "prior",
+        "value": 4324047000,
+        "tag": "us-gaap:StockholdersEquity",
+        "filing": "0001397187-26-000020",
+        "start": null,
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "cash_from_operations",
+        "label": "Cash from operations",
+        "period": "current",
+        "value": 1602477000,
+        "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "cash_from_operations",
+        "label": "Cash from operations",
+        "period": "prior",
+        "value": 2272713000,
+        "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "depreciation",
+        "label": "Depreciation and amortization",
+        "period": "current",
+        "value": 496228000,
+        "tag": "us-gaap:DepreciationDepletionAndAmortization",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "depreciation",
+        "label": "Depreciation and amortization",
+        "period": "prior",
+        "value": 446524000,
+        "tag": "us-gaap:DepreciationDepletionAndAmortization",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "capex",
+        "label": "Additions to property and equipment",
+        "period": "current",
+        "value": 680802000,
+        "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "capex",
+        "label": "Additions to property and equipment",
+        "period": "prior",
+        "value": 689232000,
+        "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "stock_compensation",
+        "label": "Stock-based compensation",
+        "period": "current",
+        "value": 62203000,
+        "tag": "us-gaap:ShareBasedCompensation",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "stock_compensation",
+        "label": "Stock-based compensation",
+        "period": "prior",
+        "value": 90011000,
+        "tag": "us-gaap:ShareBasedCompensation",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      },
+      {
+        "key": "weighted_average_shares",
+        "label": "Basic weighted-average shares",
+        "period": "current",
+        "value": 118981000,
+        "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+        "filing": "0001397187-26-000020",
+        "start": "2025-02-03",
+        "end": "2026-02-01",
+        "definition": null
+      },
+      {
+        "key": "weighted_average_shares",
+        "label": "Basic weighted-average shares",
+        "period": "prior",
+        "value": 123735000,
+        "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+        "filing": "0001397187-26-000020",
+        "start": "2024-01-29",
+        "end": "2025-02-02",
+        "definition": null
+      }
+    ],
+    "step_5_ratios": [
+      {
+        "name": "Revenue growth",
+        "value": 0.04858971266492295,
+        "arithmetic": "(revenue - prior revenue) / prior revenue",
+        "inputs": [
+          {
+            "key": "total_revenue",
+            "label": "Total revenue",
+            "period": "current",
+            "value": 11102600000,
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+          },
+          {
+            "key": "total_revenue",
+            "label": "Total revenue",
+            "period": "prior",
+            "value": 10588126000,
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+          }
+        ]
+      },
+      {
+        "name": "Operating margin",
+        "value": 0.19910786662583538,
+        "arithmetic": "operating income / revenue",
+        "inputs": [
+          {
+            "key": "total_revenue",
+            "label": "Total revenue",
+            "period": "current",
+            "value": 11102600000,
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+          },
+          {
+            "key": "total_revenue",
+            "label": "Total revenue",
+            "period": "prior",
+            "value": 10588126000,
+            "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": "Net revenue; the consolidated statement does not report a separate total-revenue line"
+          },
+          {
+            "key": "operating_income",
+            "label": "Operating income",
+            "period": "current",
+            "value": 2210615000,
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "operating_income",
+            "label": "Operating income",
+            "period": "prior",
+            "value": 2505697000,
+            "tag": "us-gaap:OperatingIncomeLoss",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": null
+          }
+        ]
+      },
+      {
+        "name": "Return on average equity",
+        "value": 0.3401253967445436,
+        "arithmetic": "net income / ((current equity + prior equity) / 2)",
+        "inputs": [
+          {
+            "key": "net_income",
+            "label": "Net income",
+            "period": "current",
+            "value": 1579183000,
+            "tag": "us-gaap:NetIncomeLoss",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "net_income",
+            "label": "Net income",
+            "period": "prior",
+            "value": 1814616000,
+            "tag": "us-gaap:NetIncomeLoss",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": null
+          },
+          {
+            "key": "stockholders_equity",
+            "label": "Stockholders' equity",
+            "period": "current",
+            "value": 4961840000,
+            "tag": "us-gaap:StockholdersEquity",
+            "filing": "0001397187-26-000020",
+            "start": null,
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "stockholders_equity",
+            "label": "Stockholders' equity",
+            "period": "prior",
+            "value": 4324047000,
+            "tag": "us-gaap:StockholdersEquity",
+            "filing": "0001397187-26-000020",
+            "start": null,
+            "end": "2025-02-02",
+            "definition": null
+          }
+        ]
+      },
+      {
+        "name": "Debt to equity",
+        "value": null,
+        "arithmetic": "() / stockholders' equity",
+        "inputs": [
+          {
+            "key": "stockholders_equity",
+            "label": "Stockholders' equity",
+            "period": "current",
+            "value": 4961840000,
+            "tag": "us-gaap:StockholdersEquity",
+            "filing": "0001397187-26-000020",
+            "start": null,
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "stockholders_equity",
+            "label": "Stockholders' equity",
+            "period": "prior",
+            "value": 4324047000,
+            "tag": "us-gaap:StockholdersEquity",
+            "filing": "0001397187-26-000020",
+            "start": null,
+            "end": "2025-02-02",
+            "definition": null
+          }
+        ]
+      },
+      {
+        "name": "Free cash flow",
+        "value": 921675000.0,
+        "arithmetic": "cash from operations - additions to property and equipment",
+        "inputs": [
+          {
+            "key": "cash_from_operations",
+            "label": "Cash from operations",
+            "period": "current",
+            "value": 1602477000,
+            "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "cash_from_operations",
+            "label": "Cash from operations",
+            "period": "prior",
+            "value": 2272713000,
+            "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": null
+          },
+          {
+            "key": "capex",
+            "label": "Additions to property and equipment",
+            "period": "current",
+            "value": 680802000,
+            "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "capex",
+            "label": "Additions to property and equipment",
+            "period": "prior",
+            "value": 689232000,
+            "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": null
+          }
+        ]
+      },
+      {
+        "name": "P/E",
+        "value": null,
+        "arithmetic": "price / diluted EPS",
+        "inputs": [
+          {
+            "key": "diluted_eps",
+            "label": "Diluted EPS",
+            "period": "current",
+            "value": 13.26,
+            "tag": "us-gaap:EarningsPerShareDiluted",
+            "filing": "0001397187-26-000020",
+            "start": "2025-02-03",
+            "end": "2026-02-01",
+            "definition": null
+          },
+          {
+            "key": "diluted_eps",
+            "label": "Diluted EPS",
+            "period": "prior",
+            "value": 14.64,
+            "tag": "us-gaap:EarningsPerShareDiluted",
+            "filing": "0001397187-26-000020",
+            "start": "2024-01-29",
+            "end": "2025-02-02",
+            "definition": null
+          }
+        ]
+      }
+    ]
+  },
+  "expected_output": "The code creates the Valuation Insights section; no model arithmetic is used."
+}

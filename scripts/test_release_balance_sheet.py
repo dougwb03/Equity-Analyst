@@ -5,6 +5,33 @@ from scripts.release_balance_sheet import extract_release_balance
 
 
 class ReleaseBalanceTests(unittest.TestCase):
+    def test_explicit_debt_lines_are_separate_and_absence_is_not_zero(self):
+        html = '''<p>Condensed Consolidated Balance Sheets</p><p>(in millions)</p><table>
+        <tr><td>October 31, 2026</td><td>January 31, 2026</td></tr>
+        <tr><td>Cash and cash equivalents</td><td>50</td><td>40</td></tr>
+        <tr><td>Short-term borrowings</td><td>3</td><td>2</td></tr>
+        <tr><td>Current maturities of long-term debt</td><td>4</td><td>5</td></tr>
+        <tr><td>Long-term debt, net of current maturities</td><td>20</td><td>21</td></tr></table>'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'release.html'; path.write_text(html)
+            packet = extract_release_balance(path)
+        self.assertEqual(packet['amounts']['short_term_borrowings']['value'], 3_000_000)
+        self.assertEqual(packet['amounts']['current_long_term_debt']['value'], 4_000_000)
+        self.assertEqual(packet['amounts']['noncurrent_long_term_debt']['value'], 20_000_000)
+        self.assertNotIn('short_term_investments', packet['amounts'])
+
+    def test_unaudited_expressed_units_and_three_comparative_columns(self):
+        html = '''<p>Condensed Consolidated Balance Sheets</p>
+        <p>Unaudited; Expressed in thousands</p><table>
+        <tr><td>November 1, 2026</td><td>February 1, 2026</td><td>November 2, 2025</td></tr>
+        <tr><td>Cash and cash equivalents</td><td>$</td><td>1,159,872</td><td>$</td><td>1,807,202</td><td>$</td><td>1,035,862</td></tr></table>'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'release.html'; path.write_text(html)
+            packet = extract_release_balance(path)
+        self.assertEqual(packet['period_end'], '2026-11-01')
+        self.assertEqual(packet['amounts']['cash_and_equivalents']['value'], 1_159_872_000)
+        self.assertNotIn('short_term_investments', packet['amounts'])
+
     def test_columns_and_units_are_preserved_without_inventing_zero(self):
         html = '''<p>Condensed Consolidated Balance Sheets</p><p>(in thousands)</p>
         <table><tr><td>October 31, 2026</td><td>January 31, 2026</td></tr>

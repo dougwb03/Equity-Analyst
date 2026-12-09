@@ -1,0 +1,414 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "Filings read: 8-K (0001628280-26-067403); 10-K (0001628280-26-010047); 10-Q (0001628280-26-050503)\n## Overview\n\nThe company owns or licenses numerous beverage brands, which are grouped into categories such as Trademark Coca-Cola, sparkling flavors, water, sports, coffee and tea, juice, value-added dairy and plant-based beverages, and emerging beverages. The company's operating structure includes four geographic operating segments: EMEA, Latin America, North America, and Asia Pacific.\n\nThe reported change in the Company's operating results is a 7% growth in net revenues, driven by a 7% increase in concentrate sales and 1% growth in price/mix. The principal driver of this growth is the company's ability to connect with consumers by providing them with a wide variety of beverage options to meet their desires, needs, and lifestyles. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=23] -->\n\nA material limit or risk for the Company is its exposure to interest rate volatility, which could impact its debt issuances and refinancings. The Company estimates that a 1 percentage point increase in interest rates would have increased interest expense by $120 million in 2025. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=987] --> <!-- [source: line|file=10-K.txt|line=4338] -->\n\n**Insight: Annual revenue changed 1.87% from the prior year; compare the next annual result on the same basis.** <!-- [source: ratio|operation=percent_change|inputs=47941000000;47061000000|result=0.018699135164998618|definition=(revenue - prior revenue) / prior revenue] -->\n\n## Market Positioning and Growth Outlook\n\nDemand momentum: **4/5** - Unit case volume grew 5% globally, with growth across all global beverage categories. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=9] -->\nExpansion capacity: **4/5** The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted. \nStrategic durability: **4/5** - The Company's portfolio of brands is diverse and extensive, with leading positions in many markets.\n\n**Insight: Annual operating margin was 28.71%; compare the next result on the same accounting basis.** <!-- [source: ratio|operation=divide|inputs=13762000000;47941000000|result=0.28706117936630443|definition=operating income / revenue] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 47,941,000,000. <!-- [source: xbrl|tag=us-gaap:Revenues|period=2025-01-01:2025-12-31|value=47941000000] -->\n- Operating income: 13,762,000,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-01-01:2025-12-31|value=13762000000] -->\n- Net income: 13,107,000,000. <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-01-01:2025-12-31|value=13107000000] -->\n- Cash from operations: 7,408,000,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-01-01:2025-12-31|value=7408000000] -->\n- Capital spending: 2,112,000,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-01-01:2025-12-31|value=2112000000] -->\n- Revenue growth: 1.87%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=47941000000;47061000000|result=0.018699135164998618|definition=(revenue - prior revenue) / prior revenue] -->\n- Operating margin: 28.71%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=13762000000;47941000000|result=0.28706117936630443|definition=operating income / revenue] -->\n- Free cash flow proxy: 5,296,000,000; cash from operations - capital spending. <!-- [source: ratio|operation=subtract|inputs=7408000000;2112000000|result=5296000000|definition=cash from operations - capital spending] -->\n- Cash conversion: 56.52%; cash from operations / net income. <!-- [source: ratio|operation=divide|inputs=7408000000;13107000000|result=0.5651941710536355|definition=cash from operations / net income] -->\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Cash conversion was 56.52%; operating cash flow was below reported net income before capital spending. Earnings converted less fully to operating cash, which can constrain internally funded investment; working-capital timing may affect the comparison.** <!-- [source: ratio|operation=divide|inputs=7408000000;13107000000|result=0.5651941710536355|definition=cash from operations / net income] -->\n\n## Future Developments and Strategic Recommendations\n\nA specific filed action that management is taking is the implementation of an incidence-based concentrate pricing model in most markets. This action must produce continued growth in unit case volume and net revenues for the thesis to hold. A relevant company-specific risk to execution is interest rate volatility, which could impact the Company's debt issuances and refinancings.\n\n**Insight: The annual filing reports net income; the next comparable result can show whether profitability changes.** <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-01-01:2025-12-31|value=13107000000] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view.\n\n**Main support:** The Company's diverse portfolio of brands is a key driver of its growth. The implementation of an incidence-based concentrate pricing model in most markets must produce continued growth in unit case volume and net revenues for the thesis to hold.\n\n**Main risk:** The Company's exposure to interest rate volatility is a material risk that could impact its debt issuances and refinancings. This risk must be managed carefully to maintain the Company's financial stability.\n\n**Monitor:** Cash conversion was below reported net income before capital spending, which can constrain internally funded investment. Working-capital timing may affect this comparison.\n\n**Valuation limit:** The Company's financial facts and ratios must be carefully evaluated in conjunction with the worksheet's filing-time price to determine a fair valuation.\n\n**Insight: The annual free-cash-flow proxy is an execution monitor; it does not establish a share value.** <!-- [source: ratio|operation=subtract|inputs=7408000000;2112000000|result=5296000000|definition=cash from operations - capital spending] -->",
+    "filing_texts": {
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L7: Coca-Cola Reports Third Quarter 2026\n8-K_exhibit_99_1.txt:L8: Results and Raises Full Year Guidance\n8-K_exhibit_99_1.txt:L9: Global Unit Case Volume Grew 5%\n8-K_exhibit_99_1.txt:L10: Net Revenues Grew 7%;\n8-K_exhibit_99_1.txt:L11: Organic Revenues (Non-GAAP) Grew 7%\n8-K_exhibit_99_1.txt:L21: \u2022\n8-K_exhibit_99_1.txt:L22: Revenues:\n8-K_exhibit_99_1.txt:L23: Net revenues grew 7% to $13.4 billion, and organic revenues (non-GAAP) grew 7%, driven by a 7% increase in concentrate sales and 1% growth in price/mix. Concentrate sales were 2 points ahead of unit case volume due to the timing of concentrate shipments.\n8-K_exhibit_99_1.txt:L24: \u2022\n8-K_exhibit_99_1.txt:L25: Operating margin:\n8-K_exhibit_99_1.txt:L985: Note:  Certain growth rates may not recalculate using the rounded dollar amounts provided.\n8-K_exhibit_99_1.txt:L986: 1\n8-K_exhibit_99_1.txt:L987: During the three months ended October\u00a02, 2026, intersegment revenues were $122\u00a0million for EMEA, $2\u00a0million for North America, $65\u00a0million for Asia Pacific and $3\u00a0million for Bottling Investments. During the three months ended September\u00a026, 2025, intersegment revenues were $178\u00a0million for EMEA, $1\u00a0million for Latin America, $4\u00a0million for North America, $68\u00a0million for Asia Pacific and $2\u00a0million for Bottling Investments.\n8-K_exhibit_99_1.txt:L988: Nine Months Ended\n8-K_exhibit_99_1.txt:L989: Net Operating Revenues",
+      "10-K.txt": "10-K.txt:L4336: Interest Rates\n10-K.txt:L4337: The Company is subject to interest rate volatility with regard to existing and future issuances of debt. We monitor our mix of fixed-rate and variable-rate debt as well as our mix of short-term debt and long-term debt. From time to time, we enter into interest rate swap agreements to manage our exposure to interest rate fluctuations.\n10-K.txt:L4338: Based on the Company\u2019s variable-rate debt and derivative instruments outstanding as of December\u00a031, 2025, we estimate that a 1\u00a0percentage point increase in interest rates would have increased interest expense by $120 million in 2025. However, this increase in interest expense would have been partially offset by the increase in interest income due to higher interest rates.\n10-K.txt:L4339: The Company is subject to interest rate risk related to its investments in highly liquid debt securities. These investments are primarily managed by external managers within the guidelines of the Company\u2019s investment policy. Our policy requires these\n10-K.txt:L4340: 58"
+    },
+    "facts": {
+      "fiscal_year_end": "2025-12-31",
+      "prior_fiscal_year_end": "2024-12-31",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:Revenues",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 47941000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 47061000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          },
+          "reported_label": "Net Operating Revenues",
+          "definition": "Net operating revenues; the consolidated statement does not report a separate total-revenue line",
+          "filing": "0001628280-26-010047"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 13762000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 9992000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 13107000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 10631000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 3.04,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 2.46,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2025-12-31",
+            "val": 32169000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 24856000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligations",
+          "current": {
+            "end": "2025-12-31",
+            "val": 42119000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 42375000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent",
+          "current": {
+            "end": "2025-12-31",
+            "val": 1822000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 648000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 7408000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 6805000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "depreciation": {
+          "label": "Depreciation and amortization",
+          "tag": "us-gaap:DepreciationDepletionAndAmortization",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 1050000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 1075000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 2112000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 2064000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "cash_and_equivalents": {
+          "label": "Cash and cash equivalents",
+          "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "current": {
+            "end": "2025-12-31",
+            "val": 10270000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 10828000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          }
+        },
+        "marketable_securities": {
+          "label": "Short-term investments",
+          "tag": "us-gaap:OtherShortTermInvestments",
+          "current": {
+            "end": "2025-12-31",
+            "val": 3602000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 2020000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "equity_method_investments": {
+          "label": "Equity-method investments",
+          "tag": "us-gaap:EquityMethodInvestments",
+          "current": {
+            "end": "2025-12-31",
+            "val": 20235000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 18087000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "short_term_debt": {
+          "label": "Short-term borrowings",
+          "tag": "us-gaap:NotesAndLoansPayable",
+          "current": {
+            "end": "2025-12-31",
+            "val": 1551000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20"
+          },
+          "prior": {
+            "end": "2024-12-31",
+            "val": 1499000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "stock_compensation": {
+          "label": "Stock-based compensation",
+          "tag": "us-gaap:ShareBasedCompensation",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 279000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 286000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        },
+        "weighted_average_shares": {
+          "label": "Basic weighted-average shares",
+          "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+          "current": {
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "val": 4303000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-01-01",
+            "end": "2024-12-31",
+            "val": 4309000000,
+            "accn": "0001628280-26-010047",
+            "fy": 2025,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-02-20",
+            "frame": "CY2024"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

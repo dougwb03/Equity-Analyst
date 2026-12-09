@@ -1,0 +1,66 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "saved filing-named or catalog peer selection",
+    "excluded": []
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "KO",
+    "price": 92.7,
+    "price_date": "2026-10-26",
+    "selection": "target filing-time regular-way close",
+    "p_e": 30.49342105263158,
+    "revenue_growth": 0.018699135164998618,
+    "operating_margin": 0.28706117936630443,
+    "eps": 3.04,
+    "fiscal_year_end": "2025-12-31",
+    "filing": "0001628280-26-010047"
+  },
+  "peers": [
+    {
+      "ticker": "KDP",
+      "price": 34.99,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": 22.869281045751634,
+      "revenue_growth": 0.08155820467721972,
+      "operating_margin": 0.215322532072517,
+      "eps": 1.53,
+      "fiscal_year_end": "2025-12-31",
+      "filing": "0001418135-26-000016"
+    },
+    {
+      "ticker": "MNST",
+      "price": 46.44,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": null,
+      "revenue_growth": 0.10698854045979898,
+      "operating_margin": 0.29168723791625206,
+      "eps": null,
+      "fiscal_year_end": null,
+      "filing": null
+    },
+    {
+      "ticker": "PEP",
+      "price": 135.46,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages and snacks; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": 22.576666666666668,
+      "revenue_growth": 0.022546650118666578,
+      "operating_margin": 0.12241682193239287,
+      "eps": 6.0,
+      "fiscal_year_end": "2025-12-27",
+      "filing": "0000077476-26-000007"
+    }
+  ],
+  "result": {
+    "status": "computed",
+    "eligible_peer_count": 2,
+    "peer_median_p_e": 22.72297385620915,
+    "implied_price": 69.07784052287582,
+    "difference_pct": -25.482372682981858,
+    "comparison": "indicated below the filing-time price"
+  }
+}

@@ -1,0 +1,865 @@
+{
+  "status": "computed",
+  "model": "component_scenarios",
+  "inputs": {
+    "total_revenue": 47941000000.0,
+    "operating_income": 13762000000.0,
+    "depreciation": 1050000000.0,
+    "capex": 2112000000.0,
+    "stock_compensation": 279000000.0,
+    "cash_and_equivalents": 10270000000.0,
+    "marketable_securities": 3602000000.0,
+    "long_term_debt": 42119000000.0,
+    "current_debt": 1822000000.0,
+    "short_term_debt": 1551000000.0,
+    "prior_revenue": 47061000000.0,
+    "shares": 4300723069
+  },
+  "low": 24.254571034691157,
+  "mid": 35.21671156328286,
+  "high": 54.427524800542884,
+  "scenarios": {
+    "low": {
+      "inputs": {
+        "discount_rate": 0.12000000000000001,
+        "terminal_growth": 0.025,
+        "terminal_return_on_capital": 0.15,
+        "nonoperating_assets": 47078600000.0,
+        "debt_and_other_claims": 45492000000.0,
+        "outstanding_awards_value": 0.0,
+        "shares": 4300723069
+      },
+      "rows": [
+        {
+          "revenue": 49016950898.91001,
+          "ebit": 14486128347.224258,
+          "tax_rate": 0.21,
+          "depreciation": 1073565391.7076304,
+          "capex": 2159400102.177634,
+          "working_capital_investment": 107595089.89100114,
+          "year": 1,
+          "cash_tax": 3042086952.917094,
+          "fcff": 10250611593.94616,
+          "present_value": 9152331780.30907
+        },
+        {
+          "revenue": 50148380876.48999,
+          "ebit": 14820503284.272516,
+          "tax_rate": 0.21,
+          "depreciation": 1098345881.8196218,
+          "capex": 2209244288.0028963,
+          "working_capital_investment": 113142997.7579979,
+          "year": 2,
+          "cash_tax": 3112305689.6972284,
+          "fcff": 10484156190.634016,
+          "present_value": 8357905126.462065
+        },
+        {
+          "revenue": 51337981465.4737,
+          "ebit": 15172069558.753592,
+          "tax_rate": 0.21,
+          "depreciation": 1124400420.0735776,
+          "capex": 2261651130.662282,
+          "working_capital_investment": 118960058.89837113,
+          "year": 3,
+          "cash_tax": 3186134607.338254,
+          "fcff": 10729724181.928263,
+          "present_value": 7637205737.1824465
+        },
+        {
+          "revenue": 52588616151.93062,
+          "ebit": 15541673425.401045,
+          "tax_rate": 0.21,
+          "depreciation": 1151791722.315495,
+          "capex": 2316746778.60031,
+          "working_capital_investment": 125063468.6456917,
+          "year": 4,
+          "cash_tax": 3263751419.3342195,
+          "fcff": 10987903481.13632,
+          "present_value": 6983011306.029509
+        },
+        {
+          "revenue": 53903331555.72888,
+          "ebit": 15930215261.03607,
+          "tax_rate": 0.21,
+          "depreciation": 1180586515.3733823,
+          "capex": 2374665448.0653176,
+          "working_capital_investment": 131471540.37982637,
+          "year": 5,
+          "cash_tax": 3345345204.8175745,
+          "fcff": 11259319583.146734,
+          "present_value": 6388840308.5958
+        }
+      ],
+      "terminal_nopat": 12899491807.623957,
+      "terminal_reinvestment": 2149915301.27066,
+      "terminal_fcff": 10749576506.353296,
+      "terminal_value": 113153436908.98207,
+      "terminal_present_value": 64206298919.01658,
+      "enterprise_value": 102725593177.59546,
+      "equity_value": 104312193177.59546,
+      "per_share": 24.254571034691157,
+      "equity_value_limit": null,
+      "bridge_detail": {
+        "cash_and_investments": 13872000000.0,
+        "required_operating_cash": 1387200000.0,
+        "equity_method_earnings": 0,
+        "equity_method_multiple": 0,
+        "equity_method_other_value": 34593800000.0,
+        "equity_method_value": 34593800000.0
+      },
+      "sum_of_parts": {
+        "public_fair_value": 34286000000,
+        "public_gain_tax_proxy": 4057400000.0,
+        "residual_carrying_value": 6236000000,
+        "residual_value": 4365200000.0,
+        "value": 34593800000.0
+      }
+    },
+    "base": {
+      "inputs": {
+        "discount_rate": 0.1,
+        "terminal_growth": 0.025,
+        "terminal_return_on_capital": 0.15,
+        "nonoperating_assets": 48949400000.0,
+        "debt_and_other_claims": 45492000000.0,
+        "outstanding_awards_value": 0.0,
+        "shares": 4300723069
+      },
+      "rows": [
+        {
+          "revenue": 50455180898.91001,
+          "ebit": 15920276444.525461,
+          "tax_rate": 0.21,
+          "depreciation": 1105065391.7076304,
+          "capex": 2222760102.177634,
+          "working_capital_investment": 251418089.89100114,
+          "year": 1,
+          "cash_tax": 3343258053.3503466,
+          "fcff": 11207905590.81411,
+          "present_value": 10189005082.55828
+        },
+        {
+          "revenue": 52755050279.44094,
+          "ebit": 16645961214.097715,
+          "tax_rate": 0.21,
+          "depreciation": 1155436949.4464653,
+          "capex": 2324078892.60089,
+          "working_capital_investment": 229986938.05309296,
+          "year": 2,
+          "cash_tax": 3495651854.9605203,
+          "fcff": 11751680477.929676,
+          "present_value": 9712132626.38816
+        },
+        {
+          "revenue": 54797811030.88307,
+          "ebit": 17290519717.18075,
+          "tax_rate": 0.21,
+          "depreciation": 1200177334.2739456,
+          "capex": 2414070980.9395933,
+          "working_capital_investment": 204276075.1442131,
+          "year": 3,
+          "cash_tax": 3631009140.607958,
+          "fcff": 12241340854.762934,
+          "present_value": 9197100567.06456
+        },
+        {
+          "revenue": 56543713542.26839,
+          "ebit": 17841409638.319572,
+          "tax_rate": 0.21,
+          "depreciation": 1238415953.3464425,
+          "capex": 2490985231.8739877,
+          "working_capital_investment": 174590251.1385315,
+          "year": 4,
+          "cash_tax": 3746696024.04711,
+          "fcff": 12667554084.606388,
+          "present_value": 8652109886.350922
+        },
+        {
+          "revenue": 57957306380.82509,
+          "ebit": 18287444879.27756,
+          "tax_rate": 0.21,
+          "depreciation": 1269376352.1801035,
+          "capex": 2553259862.670837,
+          "working_capital_investment": 141359283.85567018,
+          "year": 5,
+          "cash_tax": 3840363424.648288,
+          "fcff": 13021838660.282867,
+          "present_value": 8085537289.605692
+        }
+      ],
+      "terminal_nopat": 14808258490.995005,
+      "terminal_reinvestment": 2468043081.8325014,
+      "terminal_fcff": 12340215409.162502,
+      "terminal_value": 164536205455.5,
+      "terminal_present_value": 102164038382.56201,
+      "enterprise_value": 147999923834.52963,
+      "equity_value": 151457323834.52963,
+      "per_share": 35.21671156328286,
+      "equity_value_limit": null,
+      "bridge_detail": {
+        "cash_and_investments": 13872000000.0,
+        "required_operating_cash": 1387200000.0,
+        "equity_method_earnings": 0,
+        "equity_method_multiple": 0,
+        "equity_method_other_value": 36464600000.0,
+        "equity_method_value": 36464600000.0
+      },
+      "sum_of_parts": {
+        "public_fair_value": 34286000000,
+        "public_gain_tax_proxy": 4057400000.0,
+        "residual_carrying_value": 6236000000,
+        "residual_value": 6236000000.0,
+        "value": 36464600000.0
+      }
+    },
+    "high": {
+      "inputs": {
+        "discount_rate": 0.08,
+        "terminal_growth": 0.025,
+        "terminal_return_on_capital": 0.15,
+        "nonoperating_assets": 50820200000.0,
+        "debt_and_other_claims": 45492000000.0,
+        "outstanding_awards_value": 0.0,
+        "shares": 4300723069
+      },
+      "rows": [
+        {
+          "revenue": 51893410898.91001,
+          "ebit": 17411953741.826664,
+          "tax_rate": 0.21,
+          "depreciation": 1136565391.7076304,
+          "capex": 2286120102.177634,
+          "working_capital_investment": 395241089.89100116,
+          "year": 1,
+          "cash_tax": 3656510285.7835994,
+          "fcff": 12210647655.68206,
+          "present_value": 11306155236.742647
+        },
+        {
+          "revenue": 55426440032.391884,
+          "ebit": 18597401735.610485,
+          "tax_rate": 0.21,
+          "depreciation": 1213945517.0733082,
+          "capex": 2441764697.198883,
+          "working_capital_investment": 353302913.34818727,
+          "year": 2,
+          "cash_tax": 3905454364.478202,
+          "fcff": 13110825277.658522,
+          "present_value": 11240419476.730556
+        },
+        {
+          "revenue": 58404037910.11274,
+          "ebit": 19596484193.49004,
+          "tax_rate": 0.21,
+          "depreciation": 1279160630.8925216,
+          "capex": 2572940240.423815,
+          "working_capital_investment": 297759787.7720856,
+          "year": 3,
+          "cash_tax": 4115261680.6329083,
+          "fcff": 13889683115.553753,
+          "present_value": 11026078274.680046
+        },
+        {
+          "revenue": 60702868006.40264,
+          "ebit": 20367817636.475563,
+          "tax_rate": 0.21,
+          "depreciation": 1329509426.309897,
+          "capex": 2674213246.063336,
+          "working_capital_investment": 229883009.62899017,
+          "year": 4,
+          "cash_tax": 4277241703.6598682,
+          "fcff": 14515989103.433266,
+          "present_value": 10669685333.891472
+        },
+        {
+          "revenue": 62220439706.5627,
+          "ebit": 20877013077.387447,
+          "tax_rate": 0.21,
+          "depreciation": 1362747161.9676442,
+          "capex": 2741068577.2149186,
+          "working_capital_investment": 151757170.01600572,
+          "year": 5,
+          "cash_tax": 4384172746.251364,
+          "fcff": 14962761745.872805,
+          "present_value": 10183404225.460451
+        }
+      ],
+      "terminal_nopat": 16905161339.414486,
+      "terminal_reinvestment": 2817526889.902415,
+      "terminal_fcff": 14087634449.512072,
+      "terminal_value": 256138808172.94675,
+      "terminal_present_value": 174323768950.75925,
+      "enterprise_value": 228749511498.2644,
+      "equity_value": 234077711498.2644,
+      "per_share": 54.427524800542884,
+      "equity_value_limit": null,
+      "bridge_detail": {
+        "cash_and_investments": 13872000000.0,
+        "required_operating_cash": 1387200000.0,
+        "equity_method_earnings": 0,
+        "equity_method_multiple": 0,
+        "equity_method_other_value": 38335400000.0,
+        "equity_method_value": 38335400000.0
+      },
+      "sum_of_parts": {
+        "public_fair_value": 34286000000,
+        "public_gain_tax_proxy": 4057400000.0,
+        "residual_carrying_value": 6236000000,
+        "residual_value": 8106800000.0,
+        "value": 38335400000.0
+      }
+    }
+  },
+  "discount_sensitivity": {
+    "lower_rate": {
+      "inputs": {
+        "discount_rate": 0.09000000000000001,
+        "terminal_growth": 0.025,
+        "terminal_return_on_capital": 0.15,
+        "nonoperating_assets": 48949400000.0,
+        "debt_and_other_claims": 45492000000.0,
+        "outstanding_awards_value": 0.0,
+        "shares": 4300723069
+      },
+      "rows": [
+        {
+          "revenue": 50455180898.91001,
+          "ebit": 15920276444.525461,
+          "tax_rate": 0.21,
+          "depreciation": 1105065391.7076304,
+          "capex": 2222760102.177634,
+          "working_capital_investment": 251418089.89100114,
+          "year": 1,
+          "cash_tax": 3343258053.3503466,
+          "fcff": 11207905590.81411,
+          "present_value": 10282482193.40744
+        },
+        {
+          "revenue": 52755050279.44094,
+          "ebit": 16645961214.097715,
+          "tax_rate": 0.21,
+          "depreciation": 1155436949.4464653,
+          "capex": 2324078892.60089,
+          "working_capital_investment": 229986938.05309296,
+          "year": 2,
+          "cash_tax": 3495651854.9605203,
+          "fcff": 11751680477.929676,
+          "present_value": 9891154345.534615
+        },
+        {
+          "revenue": 54797811030.88307,
+          "ebit": 17290519717.18075,
+          "tax_rate": 0.21,
+          "depreciation": 1200177334.2739456,
+          "capex": 2414070980.9395933,
+          "working_capital_investment": 204276075.1442131,
+          "year": 3,
+          "cash_tax": 3631009140.607958,
+          "fcff": 12241340854.762934,
+          "present_value": 9452561181.844524
+        },
+        {
+          "revenue": 56543713542.26839,
+          "ebit": 17841409638.319572,
+          "tax_rate": 0.21,
+          "depreciation": 1238415953.3464425,
+          "capex": 2490985231.8739877,
+          "working_capital_investment": 174590251.1385315,
+          "year": 4,
+          "cash_tax": 3746696024.04711,
+          "fcff": 12667554084.606388,
+          "present_value": 8974014676.06707
+        },
+        {
+          "revenue": 57957306380.82509,
+          "ebit": 18287444879.27756,
+          "tax_rate": 0.21,
+          "depreciation": 1269376352.1801035,
+          "capex": 2553259862.670837,
+          "working_capital_investment": 141359283.85567018,
+          "year": 5,
+          "cash_tax": 3840363424.648288,
+          "fcff": 13021838660.282867,
+          "present_value": 8463301652.631031
+        }
+      ],
+      "terminal_nopat": 14808258490.995005,
+      "terminal_reinvestment": 2468043081.8325014,
+      "terminal_fcff": 12340215409.162502,
+      "terminal_value": 189849467833.26926,
+      "terminal_present_value": 123389127816.87979,
+      "enterprise_value": 170452641866.36447,
+      "equity_value": 173910041866.36447,
+      "per_share": 40.437396009039446,
+      "equity_value_limit": null
+    },
+    "higher_rate": {
+      "inputs": {
+        "discount_rate": 0.11,
+        "terminal_growth": 0.025,
+        "terminal_return_on_capital": 0.15,
+        "nonoperating_assets": 48949400000.0,
+        "debt_and_other_claims": 45492000000.0,
+        "outstanding_awards_value": 0.0,
+        "shares": 4300723069
+      },
+      "rows": [
+        {
+          "revenue": 50455180898.91001,
+          "ebit": 15920276444.525461,
+          "tax_rate": 0.21,
+          "depreciation": 1105065391.7076304,
+          "capex": 2222760102.177634,
+          "working_capital_investment": 251418089.89100114,
+          "year": 1,
+          "cash_tax": 3343258053.3503466,
+          "fcff": 11207905590.81411,
+          "present_value": 10097212243.976675
+        },
+        {
+          "revenue": 52755050279.44094,
+          "ebit": 16645961214.097715,
+          "tax_rate": 0.21,
+          "depreciation": 1155436949.4464653,
+          "capex": 2324078892.60089,
+          "working_capital_investment": 229986938.05309296,
+          "year": 2,
+          "cash_tax": 3495651854.9605203,
+          "fcff": 11751680477.929676,
+          "present_value": 9537927504.20394
+        },
+        {
+          "revenue": 54797811030.88307,
+          "ebit": 17290519717.18075,
+          "tax_rate": 0.21,
+          "depreciation": 1200177334.2739456,
+          "capex": 2414070980.9395933,
+          "working_capital_investment": 204276075.1442131,
+          "year": 3,
+          "cash_tax": 3631009140.607958,
+          "fcff": 12241340854.762934,
+          "present_value": 8950762928.569864
+        },
+        {
+          "revenue": 56543713542.26839,
+          "ebit": 17841409638.319572,
+          "tax_rate": 0.21,
+          "depreciation": 1238415953.3464425,
+          "capex": 2490985231.8739877,
+          "working_capital_investment": 174590251.1385315,
+          "year": 4,
+          "cash_tax": 3746696024.04711,
+          "fcff": 12667554084.606388,
+          "present_value": 8344510242.187242
+        },
+        {
+          "revenue": 57957306380.82509,
+          "ebit": 18287444879.27756,
+          "tax_rate": 0.21,
+          "depreciation": 1269376352.1801035,
+          "capex": 2553259862.670837,
+          "working_capital_investment": 141359283.85567018,
+          "year": 5,
+          "cash_tax": 3840363424.648288,
+          "fcff": 13021838660.282867,
+          "present_value": 7727827446.709148
+        }
+      ],
+      "terminal_nopat": 14808258490.995005,
+      "terminal_reinvestment": 2468043081.8325014,
+      "terminal_fcff": 12340215409.162502,
+      "terminal_value": 145179004813.6765,
+      "terminal_present_value": 86156673212.8962,
+      "enterprise_value": 130814913578.54306,
+      "equity_value": 134272313578.54306,
+      "per_share": 31.22086947341251,
+      "equity_value_limit": null
+    }
+  },
+  "excluded_valuation_filings": [],
+  "assumptions": {
+    "discount_rate": 0.1,
+    "terminal_growth": 0.025,
+    "tax_rate": 0.21,
+    "reinvestment_rate": 0.5,
+    "growth_cap": 0.4,
+    "forecast_years": 5,
+    "discount_spread": 0.02
+  },
+  "scenario_assumptions": {
+    "low": {
+      "growth_rates": [
+        0.02244323019774333,
+        0.023082422648307496,
+        0.023721615098871666,
+        0.024360807549435835,
+        0.025
+      ],
+      "operating_margin": 0.2955330366652077,
+      "working_capital_per_incremental_revenue": 0.1,
+      "tax_rate": 0.21,
+      "discount_rate": 0.12000000000000001,
+      "terminal_growth": 0.025,
+      "terminal_return_on_capital": 0.15,
+      "required_cash_fraction": 0.1,
+      "awards_fraction_revenue": 0.0,
+      "residual_book_multiple": 0.7,
+      "public_gain_tax_rate": 0.2
+    },
+    "base": {
+      "growth_rates": [
+        0.05244323019774333,
+        0.045582422648307495,
+        0.03872161509887166,
+        0.031860807549435835,
+        0.025
+      ],
+      "operating_margin": 0.3155330366652077,
+      "working_capital_per_incremental_revenue": 0.1,
+      "tax_rate": 0.21,
+      "discount_rate": 0.1,
+      "terminal_growth": 0.025,
+      "terminal_return_on_capital": 0.15,
+      "required_cash_fraction": 0.1,
+      "awards_fraction_revenue": 0.0,
+      "residual_book_multiple": 1.0,
+      "public_gain_tax_rate": 0.2
+    },
+    "high": {
+      "growth_rates": [
+        0.08244323019774333,
+        0.0680824226483075,
+        0.05372161509887166,
+        0.039360807549435835,
+        0.025
+      ],
+      "operating_margin": 0.33553303666520773,
+      "working_capital_per_incremental_revenue": 0.1,
+      "tax_rate": 0.21,
+      "discount_rate": 0.08,
+      "terminal_growth": 0.025,
+      "terminal_return_on_capital": 0.15,
+      "required_cash_fraction": 0.1,
+      "awards_fraction_revenue": 0.0,
+      "residual_book_multiple": 1.3,
+      "public_gain_tax_rate": 0.2
+    }
+  },
+  "scenario_basis": "automatic",
+  "interim_operating_evidence": {
+    "period_end": "2026-10-02",
+    "prior_period_end": "2025-09-26",
+    "revenue": 39232000000,
+    "prior_revenue": 36119000000,
+    "operating_income": 13496000000,
+    "prior_operating_income": 11921000000,
+    "source": "8-K_exhibit_99_1.txt",
+    "basis": "reported GAAP nine-month consolidated results"
+  },
+  "input_sources": {
+    "total_revenue": {
+      "tag": "us-gaap:Revenues",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 47941000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 47061000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "operating_income": {
+      "tag": "us-gaap:OperatingIncomeLoss",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 13762000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 9992000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "long_term_debt": {
+      "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligations",
+      "current": {
+        "end": "2025-12-31",
+        "val": 42119000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 42375000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "current_debt": {
+      "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent",
+      "current": {
+        "end": "2025-12-31",
+        "val": 1822000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 648000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "depreciation": {
+      "tag": "us-gaap:DepreciationDepletionAndAmortization",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 1050000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 1075000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "capex": {
+      "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 2112000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 2064000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "cash_and_equivalents": {
+      "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+      "current": {
+        "end": "2025-12-31",
+        "val": 10270000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 10828000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      }
+    },
+    "marketable_securities": {
+      "tag": "us-gaap:OtherShortTermInvestments",
+      "current": {
+        "end": "2025-12-31",
+        "val": 3602000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 2020000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "equity_method_investments": {
+      "tag": "us-gaap:EquityMethodInvestments",
+      "current": {
+        "end": "2025-12-31",
+        "val": 20235000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 18087000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "short_term_debt": {
+      "tag": "us-gaap:NotesAndLoansPayable",
+      "current": {
+        "end": "2025-12-31",
+        "val": 1551000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 1499000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "stock_compensation": {
+      "tag": "us-gaap:ShareBasedCompensation",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 279000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 286000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "weighted_average_shares": {
+      "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 4303000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 4309000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "public_equity_method_fair_value": {
+      "tag": "filing:equity_method_public_total",
+      "current": {
+        "val": 34286000000,
+        "end": "2025-12-31",
+        "accn": "0001628280-26-010047"
+      },
+      "prior": null
+    },
+    "public_equity_method_carrying_value": {
+      "tag": "filing:equity_method_public_total",
+      "current": {
+        "val": 13999000000,
+        "end": "2025-12-31",
+        "accn": "0001628280-26-010047"
+      },
+      "prior": null
+    }
+  },
+  "shares_source": {
+    "filing": "10-K.txt",
+    "section": "Cover page"
+  }
+}

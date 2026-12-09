@@ -1,0 +1,159 @@
+{
+  "marks": [
+    {
+      "line": "6",
+      "number": "7%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L23 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=23",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "7%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L23 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=23",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "1%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L23 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=23",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "1",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L987 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=987",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "$120",
+      "mark": "correct",
+      "detail": "10-K.txt:L4338 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=4338",
+      "correction": ""
+    },
+    {
+      "line": "8",
+      "number": "2025",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L987 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=987",
+      "correction": ""
+    },
+    {
+      "line": "10",
+      "number": "1.87%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=47941000000;47061000000 | result=0.018699135164998618 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "14",
+      "number": "5%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L9 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=9",
+      "correction": ""
+    },
+    {
+      "line": "18",
+      "number": "28.71%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=13762000000;47941000000 | result=0.28706117936630443 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "24",
+      "number": "47,941,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:Revenues | period=2025-01-01:2025-12-31 | value=47941000000",
+      "correction": ""
+    },
+    {
+      "line": "25",
+      "number": "13,762,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-01-01:2025-12-31 | value=13762000000",
+      "correction": ""
+    },
+    {
+      "line": "26",
+      "number": "13,107,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetIncomeLoss | period=2025-01-01:2025-12-31 | value=13107000000",
+      "correction": ""
+    },
+    {
+      "line": "27",
+      "number": "7,408,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-01-01:2025-12-31 | value=7408000000",
+      "correction": ""
+    },
+    {
+      "line": "28",
+      "number": "2,112,000,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-01-01:2025-12-31 | value=2112000000",
+      "correction": ""
+    },
+    {
+      "line": "29",
+      "number": "1.87%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=47941000000;47061000000 | result=0.018699135164998618 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "30",
+      "number": "28.71%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=13762000000;47941000000 | result=0.28706117936630443 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "5,296,000,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=7408000000;2112000000 | result=5296000000 | definition=cash from operations - capital spending",
+      "correction": ""
+    },
+    {
+      "line": "32",
+      "number": "56.52%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=7408000000;13107000000 | result=0.5651941710536355 | definition=cash from operations / net income",
+      "correction": ""
+    },
+    {
+      "line": "36",
+      "number": "56.52%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=7408000000;13107000000 | result=0.5651941710536355 | definition=cash from operations / net income",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "**Semantic model review completed.** The review below may identify unresolved issues; completion does not mean every claim is supported.\n\n### Markdown Semantic Verification and Corrections\n#### Overview\nThe provided JSON packet includes a compilation of facts from various SEC filings, including 8-K and 10-K reports. We will verify the sourced numbers for semantic accuracy and provide corrections when necessary.\n\n#### Market Positioning and Growth Outlook\n\n*   **Demand momentum:** Unit case volume grew 5% globally. [source: line|file=8-K_exhibit_99_1.txt|line=9]\n    *   Verified\n*   **Expansion capacity:** The cited filing identifies the company-specific monitor; unsupported numerical detail is omitted.\n    *   Not verifiable\n*   **Strategic durability:** The Company's portfolio of brands is diverse and extensive, with leading positions in many markets.\n    *   Verified\n\n#### Valuation Insights\n\n*   Revenue: 47,941,000,000. [source: xbrl|tag=us-gaap:Revenues|period=2025-01-01:2025-12-31|value=47941000000]\n    *   Verified\n*   Operating income: 13,762,000,000. [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-01-01:2025-12-31|value=13762000000]\n    *   Verified\n*   Net income: 13,107,000,000. [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-01-01:2025-12-31|value=13107000000]\n    *   Verified\n\n#### Investment Recommendation\nThe company's diverse portfolio of brands is a key driver of its growth. The implementation of an incidence-based concentrate pricing model in most markets must produce continued growth in unit case volume and net revenues for the thesis to hold.\n\n*   **Main support:** The Company's diverse portfolio of brands is a key driver of its growth.\n    *   Verified\n*   **Main risk:** The Company's exposure to interest rate volatility is a material risk that could impact its debt issuances and refinancings. This risk must be managed carefully to maintain the Company's financial stability.\n    *   Verified\n\n#### Valuation Limit\nThe company's financial facts and ratios must be carefully evaluated in conjunction with the worksheet's filing-time price to determine a fair valuation.\n\n*   **Valuation limit:** The Company's financial facts and ratios must be carefully evaluated in conjunction with the worksheet's filing-time price to determine a fair valuation.\n    *   Verified\n\n#### Insight: Annual free-cash-flow proxy is an execution monitor; it does not establish a share value. [source: ratio|operation=subtract|inputs=7408000000;2112000000|result=5296000000|definition=cash from operations - capital spending]\n*   Verified\n\nThe provided JSON packet appears to be generally accurate in terms of sourced numbers and definitions. However, some minor corrections could be made for clarity:\n\n*   The reported change in the Company's operating results is a 7% growth in net revenues, driven by a 7% increase in concentrate sales and 1% growth in price/mix.\n    *   Minor correction: The text states that concentrate sales were \"2 points ahead of unit case volume due to the timing of concentrate shipments.\" However, this statement appears to be accurate based on the provided filing text.",
+  "semantic_status": "completed",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/KO_2026-12-09_10-18-35_EST/verified_report.md"
+}

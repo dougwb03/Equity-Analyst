@@ -1,0 +1,327 @@
+KO 8-K
+false
+0000021344
+0000021344
+2026-11-17
+2026-11-17
+0000021344
+ko:CommonStock0.25ParValueMember
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.875NotesDue2026Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.750NotesDue2026Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.125NotesDue2027Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.125NotesDue2029Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.125NotesDue20291Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.400NotesDue2030Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.250NotesDue2031Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec3.125NotesDue2032Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.375NotesDue2033Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.500NotesDue2033Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.625NotesDue2035Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.100NotesDue2036Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.950NotesDue2036Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec3.375NotesDue2037Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec0.800NotesDue2040Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec1.000NotesDue2041Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec3.500NotesDue2044Member
+2026-11-17
+2026-11-17
+0000021344
+ko:Sec3.750NotesDue2053Member
+2026-11-17
+2026-11-17
+iso4217:USD
+xbrli:shares
+iso4217:USD
+xbrli:shares
+UNITED STATES
+SECURITIES AND EXCHANGE COMMISSION
+WASHINGTON, D.C. 20549
+FORM
+8-K
+CURRENT
+REPORT
+Pursuant
+to Section 13 or 15(d) of the Securities Exchange Act of 1934
+Date of Report
+(Date of earliest event reported):
+November 23,
+2026 (
+November 17, 2026
+)
+COCA COLA CO
+(Exact name of
+Registrant as specified in its charter)
+Delaware
+001-02217
+58-0628465
+(State
+    or other jurisdiction of incorporation)
+(Commission
+    File Number)
+(I.R.S.
+    Employer Identification No.)
+One
+    Coca-Cola Plaza
+Atlanta
+,
+Georgia
+30313
+(Address
+    of principal executive offices)
+(Zip
+    Code)
+Registrant’s
+telephone number, including area code:
+(404)
+676-2121
+Check the appropriate
+box below if the Form 8-K filing is intended to simultaneously satisfy the filing obligation of the Registrant under any of the following
+provisions:
+☐
+Written communications pursuant
+to Rule 425 under the Securities Act (17 CFR 230.425)
+☐
+Soliciting material pursuant to Rule 14a-12 under the Exchange Act (17
+CFR 240.14a-12)
+☐
+Pre-commencement communications pursuant to Rule 14d-2(b) under the Exchange
+Act (17 CFR 240.14d-2(b))
+☐
+Pre-commencement communications pursuant to Rule 13e-4(c) under the Exchange Act (17 CFR 240.13e-4(c))
+Securities registered
+pursuant to Section 12(b) of the Act:
+Title
+    of each class
+Trading
+    Symbol(s)
+Name
+    of each exchange on which registered
+Common
+    Stock, $0.25 Par Value
+KO
+New
+    York Stock Exchange
+1.875%
+    Notes Due 2026
+KO26
+New
+    York Stock Exchange
+0.750%
+    Notes Due 2026
+KO26C
+New
+    York Stock Exchange
+1.125%
+    Notes Due 2027
+KO27
+New
+    York Stock Exchange
+0.125%
+    Notes Due 2029
+KO29A
+New
+    York Stock Exchange
+0.125%
+    Notes Due 2029
+KO29B
+New
+    York Stock Exchange
+0.400%
+    Notes Due 2030
+KO30B
+New
+    York Stock Exchange
+1.250%
+    Notes Due 2031
+KO31
+New
+    York Stock Exchange
+3.125% Notes Due 2032
+KO32
+New York Stock Exchange
+0.375%
+    Notes Due 2033
+KO33
+New
+    York Stock Exchange
+0.500%
+    Notes Due 2033
+KO33A
+New
+    York Stock Exchange
+1.625%
+    Notes Due 2035
+KO35
+New
+    York Stock Exchange
+1.100%
+    Notes Due 2036
+KO36
+New
+    York Stock Exchange
+0.950%
+    Notes Due 2036
+KO36A
+New
+    York Stock Exchange
+3.375% Notes Due 2037
+KO37
+New York Stock Exchange
+0.800%
+    Notes Due 2040
+KO40B
+New
+    York Stock Exchange
+1.000%
+    Notes Due 2041
+KO41
+New
+    York Stock Exchange
+3.500% Notes Due 2044
+KO44
+New York Stock Exchange
+3.750% Notes Due 2053
+KO53
+New York Stock Exchange
+Indicate by check
+mark whether the Registrant is an emerging growth company as defined in Rule 405 of the Securities Act of 1933 (§230.405 of this
+chapter) or Rule 12b-2 of the Securities Exchange Act of 1934 (§240.12b-2 of this chapter).
+Emerging growth
+company
+☐
+If an emerging growth
+company, indicate by check mark if the Registrant has elected not to use the extended transition period for complying with any new or
+revised financial accounting standards provided pursuant to Section 13(a) of the Exchange Act.
+☐
+Item
+                                            5.02.
+Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory
+Arrangements of Certain Officers.
+On November 23, 2026, The Coca-Cola Company (the “Company”)
+announced that David V. Elkins will succeed John Murphy as Executive Vice President and Chief Financial Officer, effective April 2, 2027.
+Mr. Murphy will continue to serve as President of the Company. Mr. Murphy intends to retire at a later date in 2027.
+Mr. Elkins, age 58, has served as Executive Vice President
+and Chief Financial Officer of Bristol Myers Squibb Company (“BMS”) since 2019. He joined BMS in connection with its acquisition
+of Celgene Corporation, where he served as Executive Vice President and Chief Financial Officer. Before joining Celgene Corporation, Mr.
+Elkins held senior finance positions at Johnson & Johnson. His prior experience also includes roles at Becton, Dickinson and Company
+and AstraZeneca PLC. He began his career in finance at The Boeing Company.
+In connection with Mr. Elkins’ appointment, the
+Company provided Mr. Elkins a letter setting forth the primary compensation elements that will be effective upon the commencement of his
+employment and the Company and Mr. Elkins separately entered into a deferred cash agreement providing for the replacement of certain compensation
+he will forfeit from BMS.
+Pursuant to Mr. Elkins’ letter, his base salary
+will be $1,180,000. Mr. Elkins will be eligible to participate in the Company’s annual and long-term incentive programs, and his
+target annual incentive will be 135% of his annual base salary.
+Following the commencement of Mr. Elkins’ employment,
+the Company will present to the Talent and Compensation Committee of the Company’s Board of Directors for approval one-time awards
+intended to replace equity that Mr. Elkins will forfeit from BMS upon joining the Company, which one-time awards consist of (i) restricted
+stock units with an approximate grant-date value of $5,400,000, expected to vest in two equal installments in February 2028 and February
+2029, and (ii) deferred cash in the aggregate amount of $5,400,000, expected to be paid in two equal installments in February 2028 and
+February 2029, in each case subject to continued employment through the vesting or payment dates, as applicable, as well as the other terms
+and conditions of the applicable agreement.
+Pursuant to the deferred cash agreement, Mr. Elkins
+will also be eligible to receive a one-time cash payment in 2028, intended to replace the annual incentive he forfeits for the portion
+of 2027 during which he was employed by BMS. The amount of the payment will be based on BMS’s 2027 performance and prorated for
+the portion of 2027 during which Mr. Elkins was employed by BMS, subject to the terms and conditions of the deferred cash agreement.
+The letter also provides that Mr. Elkins may receive
+a one-time cash payment of $300,000 if he does not receive certain one-time contributions from BMS under its retirement and deferred compensation
+programs. In addition, the letter provides for make-whole compensation if, as a result of his employment with the Company, Mr. Elkins
+forfeits his 2026 annual incentive award or certain BMS equity scheduled to vest in March 2027.
+Mr. Elkins will be subject to the Company’s share
+ownership guidelines, and he will receive certain additional benefits described in his letter.
+The foregoing descriptions of Mr. Elkins’ letter
+and deferred cash agreement are qualified in their entirety by the terms of such letter and agreement, copies of which are attached hereto
+as Exhibits 10.1 and 10.2, respectively, and incorporated herein by reference. Details regarding the Company’s annual and long-term
+incentive programs are included in the Compensation Discussion and Analysis section of the Company’s definitive proxy statement
+for the 2026 Annual Meeting of Shareowners filed with the Securities and Exchange Commission on March 16, 2026.
+There are no arrangements or understandings between
+Mr. Elkins and any other person pursuant to which he was selected as an officer of the Company. Mr. Elkins does not have any family relationship
+with any director or executive officer of the Company and is not a party to any transaction requiring disclosure under Item 404(a) of
+Regulation S-K.
+A copy of the Company’s press release announcing
+these changes is furnished to this report as Exhibit 99.1.
+Item
+                                            9.01(d).
+Financial
+                                            Statements and Exhibits.
+EXHIBIT INDEX
+Exhibit
+                                            No.
+Description
+Exhibit 10.1
+Letter, dated November 13, 2026, from The Coca-Cola Company to David V. Elkins.
+Exhibit 10.2
+Deferred Cash Agreement, dated November 14, 2026, between The Coca-Cola Company and David V. Elkins.
+Exhibit
+    99.1
+Press Release of The Coca-Cola Company, dated November 23, 2026.
+Exhibit
+    104
+Cover Page Interactive Data File (the cover page XBRL tags are embedded
+within the iXBRL document).
+SIGNATURES
+Pursuant to the requirements of the Securities Exchange Act of 1934, the
+Registrant has duly caused this report to be signed on its behalf by the undersigned hereunto duly authorized.
+THE
+    COCA-COLA COMPANY
+(REGISTRANT)
+Date:
+    November 23, 2026
+By:
+/s/
+    Monica
+Howard Douglas
+Monica
+Howard Douglas
+Executive Vice President and Global General Counsel

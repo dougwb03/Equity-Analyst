@@ -1,0 +1,20 @@
+{
+  "ticker": "KO",
+  "worksheet_action": "Hold",
+  "provider": "Yahoo Finance public provider snapshot",
+  "observed_at_utc": "2026-12-09T15:21:13+00:00",
+  "status": "available",
+  "limitation": "This external snapshot is context only. It is not SEC/LSEG filing evidence and cannot change the worksheet action.",
+  "worksheet_basis": {
+    "cash_flow_anchor": "5,296,000,000",
+    "low_value": "24.2546",
+    "price": "92.7",
+    "strength": "Confirmed: positive operating income; positive net income; positive cash-flow proxy. Weaknesses: debt to cash-flow proxy above 4.00x. Cautions: cash conversion below 0.90x; requires normalization before it can support Sell."
+  },
+  "recommendation": "buy",
+  "mean_recommendation": 1.76923,
+  "analyst_opinions": 25.0,
+  "mean_target_price": 100.64,
+  "alignment": "different",
+  "reasonableness_check": "The external snapshot differs from the desk action. The report should compare the stated valuation and financial-strength assumptions rather than treat either view as proof."
+}

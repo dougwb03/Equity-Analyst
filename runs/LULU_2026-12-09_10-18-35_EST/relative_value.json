@@ -1,0 +1,66 @@
+{
+  "financial_and_price_sources": "saved SEC EDGAR facts and saved LSEG Data Library market-data rows",
+  "peer_discovery": {
+    "source": "saved filing-named or catalog peer selection",
+    "excluded": []
+  },
+  "source_packet": "peer_relative_valuation.json",
+  "target": {
+    "ticker": "LULU",
+    "price": 96.12,
+    "price_date": "2026-12-08",
+    "selection": "target filing-time regular-way close",
+    "p_e": 7.248868778280544,
+    "revenue_growth": 0.04858971266492295,
+    "operating_margin": 0.19910786662583538,
+    "eps": 13.26,
+    "fiscal_year_end": "2026-02-01",
+    "filing": "0001397187-26-000020"
+  },
+  "peers": [
+    {
+      "ticker": "NKE",
+      "price": 34.38,
+      "price_date": "2026-12-08",
+      "selection": "catalog peer for athletic apparel and footwear; target saved 10-K industry anchors matched: athletic, activewear, yoga",
+      "p_e": 16.371428571428574,
+      "revenue_growth": 0.0019218726381480921,
+      "operating_margin": null,
+      "eps": 2.1,
+      "fiscal_year_end": "2026-05-31",
+      "filing": "0000320187-26-000088"
+    },
+    {
+      "ticker": "DECK",
+      "price": 75.75,
+      "price_date": "2026-12-08",
+      "selection": "catalog peer for footwear and apparel; target saved 10-K industry anchors matched: athletic, activewear, footwear",
+      "p_e": 10.790598290598291,
+      "revenue_growth": 0.09761770470706504,
+      "operating_margin": 0.23078119312259424,
+      "eps": 7.02,
+      "fiscal_year_end": "2026-03-31",
+      "filing": "0001628280-26-037664"
+    },
+    {
+      "ticker": "UA",
+      "price": 4.35,
+      "price_date": "2026-12-08",
+      "selection": "catalog peer for athletic apparel; target saved 10-K industry anchors matched: athletic, activewear",
+      "p_e": null,
+      "revenue_growth": -0.038328450460952186,
+      "operating_margin": -0.0328433040631286,
+      "eps": -1.16,
+      "fiscal_year_end": "2026-03-31",
+      "filing": "0001336917-26-000073"
+    }
+  ],
+  "result": {
+    "status": "computed",
+    "eligible_peer_count": 2,
+    "peer_median_p_e": 13.581013431013432,
+    "implied_price": 180.0842380952381,
+    "difference_pct": 87.35355607078455,
+    "comparison": "indicated above the filing-time price"
+  }
+}

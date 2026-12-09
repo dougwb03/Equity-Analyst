@@ -1,0 +1,41 @@
+{
+  "status": "extracted",
+  "period_end": "2026-10-31",
+  "comparison_period_end": "2026-01-31",
+  "source": "8-K_exhibit_99_1.html",
+  "currency": "not independently established",
+  "amounts": {
+    "cash_and_equivalents": {
+      "value": 4850102000.0,
+      "period_end": "2026-10-31",
+      "source_row": "Cash and cash equivalents | $ | 4,850,102 | $ | 2,828,163",
+      "scale": 1000
+    },
+    "short_term_investments": {
+      "value": 542410000.0,
+      "period_end": "2026-10-31",
+      "source_row": "Short-term investments | 542,410 | 1,201,523",
+      "scale": 1000
+    },
+    "long_term_investments": {
+      "value": 2168843000.0,
+      "period_end": "2026-10-31",
+      "source_row": "Long-term investments | 2,168,843 | 755,013",
+      "scale": 1000
+    },
+    "convertible_current": {
+      "value": 884756000.0,
+      "period_end": "2026-10-31",
+      "source_row": "Convertible senior notes, net, current | 884,756 | \u2014",
+      "scale": 1000
+    },
+    "convertible_noncurrent": {
+      "value": 5386516000.0,
+      "period_end": "2026-10-31",
+      "source_row": "Convertible senior notes, net, non-current | 5,386,516 | 2,279,827",
+      "scale": 1000
+    }
+  },
+  "filing_accession": "0001640147-26-000046",
+  "accepted": "2026-12-02 16:06:39"
+}

@@ -251,6 +251,30 @@ def add_current_decision(team_report: str, decision: str) -> str:
     separator = "\n\n" if suffix and not suffix.startswith("\n\n") else ""
     return team_report[:match.end()] + section + separator + suffix
 
+
+def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
+    """Copy checked valuation statements into the existing financial section."""
+    heading = re.search(r'(?m)^## Valuation Insights\s*$', team_report)
+    if not heading:
+        return team_report
+    next_heading = re.search(r'(?m)^## (?!Valuation Insights\s*$)', team_report[heading.end():])
+    end = heading.end() + next_heading.start() if next_heading else len(team_report)
+    match = re.search(r'(?ms)^## Price, value, and liquidity\s*\n(.*?)(?=^## |\Z)', worksheet_text)
+    if not match:
+        return team_report
+    prefixes = ('- Component forecast:', '- Forecast model:', '- Low value per share:',
+                '- Scenario assumptions ', '- Automatic scenario basis:', '- Terminal value is ',
+                '- Discount-rate sensitivity,', '- Implied upside or downside ', '- Price:',
+                '- Forecast inputs,', '- not computed:')
+    selected = [line for line in match.group(1).splitlines() if line.startswith(prefixes)]
+    if not selected:
+        return team_report
+    insertion = ('\n\n**Checked worksheet valuation**\n\n'
+                 'The worksheet scenarios are illustrative and are not a validated investment target. '
+                 'The worksheet is the source for these figures and the final decision.\n\n'
+                 + '\n'.join(selected) + '\n\n')
+    return team_report[:end].rstrip() + insertion + team_report[end:].lstrip('\n')
+
 def add_on_investment_discussion(run_dir: Path) -> list[str]:
     """State what the two optional add-ons add without changing the rating."""
     peer_path, guidance_path = run_dir / "peer_relative_valuation.json", run_dir / "guidance_monitor.json"
@@ -307,6 +331,10 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     decision_match = re.search(r"Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)$", decision_line)
     action = decision_match.group(1) if decision_match else "Hold"
     rationale = decision_match.group(2) if decision_match else "See the saved worksheet for the supported decision."
+    value_section = re.search(r'(?ms)^## Price, value, and liquidity\s*\n(.*?)(?=^## |\Z)', worksheet_text)
+    value_lines = value_section.group(1).splitlines() if value_section else []
+    valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- not computed:', '- Discount-rate sensitivity,'))]
+    valuation_summary = ' '.join(valuation_summary) if valuation_summary else 'The worksheet does not provide a valuation range.'
     decision_class = {"Buy": "buy", "Hold": "hold", "Sell": "sell"}.get(action, "hold")
     thesis = read_packet(run_dir / "bull_bear_thesis.json")
     guidance = read_packet(run_dir / "guidance_monitor.json")
@@ -370,7 +398,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 .note{{color:var(--muted);font-size:.92rem}} footer{{color:var(--muted);font-size:.82rem;margin-top:20px}} code{{background:#edf3f9;padding:2px 5px;border-radius:4px}} @media(max-width:600px){{main{{padding:14px}}header{{padding:22px}}}}
 </style></head><body><main>
 <header><div class="eyebrow">Team Ledger · client brief</div><h1>{text(ticker)} investment brief</h1><p>Readable companion to the saved, verified Markdown report · {text(created)}</p></header>
-<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p class="note">This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
+<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
 <section class="section"><h2>Operating snapshot</h2><div class="grid">{cards}</div></section>
 <section class="section"><h2>Special-feature investor signals</h2>
 <div class="signal"><span class="label">Relative value</span><strong>{text(relative_summary)}</strong><br><span class="note">A relative P/E comparison is context only. It does not replace the filing-sourced worksheet action.</span></div>
@@ -406,6 +434,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = client_team_report(team_report)
+    team_report = add_worksheet_valuation(team_report, body)
     team_report = add_current_decision(team_report, decision)
     evidence = verifier_evidence(verified.read_text(encoding="utf-8"))
     relative = run_dir / "relative_value.md"

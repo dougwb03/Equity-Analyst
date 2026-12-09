@@ -1,0 +1,17 @@
+{
+  "status": "extracted",
+  "period_end": "2026-11-01",
+  "comparison_period_end": "2026-02-01",
+  "source": "8-K_exhibit_99_1.html",
+  "currency": "not independently established",
+  "amounts": {
+    "cash_and_equivalents": {
+      "value": 1159872000.0,
+      "period_end": "2026-11-01",
+      "source_row": "Cash and cash equivalents | $ | 1,159,872 | $ | 1,807,202 | $ | 1,035,862",
+      "scale": 1000
+    }
+  },
+  "filing_accession": "0001397187-26-000149",
+  "accepted": "2026-12-08 16:08:38"
+}

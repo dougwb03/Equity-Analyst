@@ -1,0 +1,102 @@
+snow-20261127
+0001640147
+false
+0001640147
+2026-11-27
+2026-11-27
+0001640147
+dei:FormerAddressMember
+2026-11-27
+2026-11-27
+UNITED STATES
+SECURITIES AND EXCHANGE COMMISSION
+Washington, D.C. 20549
+FORM
+8-K
+CURRENT REPORT
+Pursuant to Section 13 or 15(d) of The Securities Exchange Act of 1934
+Date of Report (Date of earliest event reported):
+November 27, 2026
+SNOWFLAKE INC.
+(Exact name of registrant as specified in its charter)
+Delaware
+001-39504
+46-0636374
+(State or other jurisdiction of incorporation or organization)
+(Commission File Number)
+(IRS Employer Identification No.)
+135 Constitution Drive
+94025
+Menlo Park,
+California
+(Address of Principal Executive Offices)
+(Zip Code)
+(
+844
+)
+766-9355
+(Registrant's telephone number, including area code)
+Not Applicable
+(Former name or former address, if changed since last report)
+Check the appropriate box below if the Form 8-K filing is intended to simultaneously satisfy the filing obligation of the registrant under any of the following provisions (see General Instruction A.2. below):
+☐
+Written communications pursuant to Rule 425 under the Securities Act (17 CFR 230.425)
+☐
+Soliciting material pursuant to Rule 14a-12 under the Exchange Act (17 CFR 240.14a-12)
+☐
+Pre-commencement communications pursuant to Rule 14d-2(b) under the Exchange Act (17 CFR 240.14d-2(b))
+☐
+Pre-commencement communications pursuant to Rule 13e-4(c) under the Exchange Act (17 CFR 240.13e-4(c))
+Securities registered pursuant to Section 12(b) of the Act:
+Title of each class
+Trading Symbol(s)
+Name of each exchange on which registered
+Common Stock, $0.0001 par value
+SNOW
+The New York Stock Exchange
+Indicate by check mark whether the registrant is an emerging growth company as defined in Rule 405 of the Securities Act of 1933 (§230.405 of this chapter) or Rule 12b-2 of the Securities Exchange Act of 1934 (§240.12b-2 of this chapter).
+Emerging growth company
+☐
+If an emerging growth company, indicate by check mark if the registrant has elected not to use the extended transition period for complying with any new or revised financial accounting standards provided pursuant to Section 13(a) of the Exchange Act.
+☐
+Item 5.02    Departure of Directors or Certain Officers; Election of Directors; Appointment of Certain Officers; Compensatory Arrangements of Certain Officers.
+On November 27, 2026, Brian Robins notified Snowflake Inc. (the “
+Company
+”) that he would step down as the Company’s Chief Financial Officer and principal financial officer, effective as of December 1, 2026. In addition, on December 1, 2026, Brad Floering was appointed by the Company’s Board of Directors (the “
+Board
+”) to succeed Mr. Robins as the Company’s new Chief Financial Officer and principal financial officer, effective as of December 1, 2026.
+Mr. Floering, age 45, has served as the Company’s Senior Vice President of Finance since September 2025. Mr. Floering joined the Company in 2017 and has held several finance leadership roles, most recently Senior Vice President of Finance. In those roles, he built and scaled the Company's financial planning and analysis function, including financial forecasting, strategic planning, pricing and financial operations. Before joining the Company, Mr. Floering served as Vice President of Finance and Operations at Stitch Labs. Earlier in his career, he held roles in investment banking and financial advisory at Montgomery & Co. and Telos Advisors. Mr. Floering holds a Bachelor of Business Administration from the University of Michigan's Ross School of Business.
+The Company entered into an offer letter with Mr. Floering, dated December 1, 2026, in connection with his appointment as Chief Financial Officer. The offer letter provides for at-will employment and, among other things: (i) an annual base salary of $500,000, (ii) an annual incentive bonus under the Company’s Cash Incentive Bonus Plan with a target amount equal to 100% of Mr. Floering’s annual base salary, subject to the achievement of performance goals as determined from time to time by the compensation committee of the Board (the “
+Compensation Committee
+”), and (iii) the following equity awards with respect to shares of the Company’s common stock, each to be granted pursuant to the Company’s 2020 Equity Incentive Plan (as amended from time to time, the “
+Plan
+”) upon subsequent approval by the Compensation Committee or the Board, with vesting subject to Mr. Floering’s Continuous Service (as defined in the Plan) through each applicable vesting date:
+(1) a new hire restricted stock unit award, valued at $10,000,000, 1/12th of which will vest on each of the Company’s twelve (12) quarterly vest dates over a three-year period (which are on March 15, June 15, September 15, and December 15 of each year) to occur after the date of grant; and
+(2) a corporate performance restricted stock unit award, valued at $10,000,000 which will be subject to the methodology, metrics, targets, vesting, and other terms approved by the Compensation Committee or the Board for members of the Company’s executive leadership team, and will be granted at the same time that corporate performance restricted stock unit awards for fiscal year 2028 are granted to the Company’s executive leadership team, which is anticipated to be in March 2027.
+Mr. Floering will also participate in the Company’s Severance and Change in Control Plan (the “
+Severance Plan
+”) as a “Tier 2 Covered Employee,” as further described in the section titled “Executive Compensation—Potential Payments Upon Termination or Change in Control” in the Company’s Definitive Proxy Statement on Schedule 14A filed with the SEC on May 18, 2026 (File No. 001-39504) and the Company’s Current Report on Form 8-K filed with the SEC on August 23, 2023 (File No. 001-39504), to which the Severance Plan is attached as Exhibit 10.7. In addition, Mr. Floering entered into the Company’s standard form of Employee Proprietary Information and Inventions Assignment Agreement. The foregoing description of Mr. Floering’s offer letter does not purport to be complete and is qualified in its entirety by reference to the offer letter, which is filed as Exhibit 10.01 hereto and is incorporated herein by reference. Mr. Floering is also expected to enter into the Company’s standard form of indemnification agreement, which has been filed as Exhibit 10.10 to the Company’s Registration Statement on Form S-1, filed with the SEC on August 24, 2020 (File No. 333-248280).
+Other than the offer letter, there is no arrangement or understanding between Mr. Floering and the Company or any other person pursuant to which Mr. Floering was appointed as the Company’s Chief Financial Officer and principal financial officer that would require disclosure under Item 401(b) of Regulation S-K. Additionally, there are no family relationships between Mr. Floering and any of the Company’s directors or executive officers that would require disclosure under Item 401(d) of Regulation S-K. There are no transactions involving the Company and Mr. Floering that would be required to be disclosed pursuant to Item 404(a) of Regulation S-K.
+Item 7.01    Regulation FD Disclosure.
+A copy of the press release announcing Mr. Floering’s appointment as Chief Financial Officer of the Company is attached hereto as Exhibit 99.1 and is incorporated herein by reference.
+The information contained in this Item 7.01 of this Current Report on Form 8-K, including the accompanying Exhibit 99.1 hereto, shall not be deemed “filed” for purposes of Section 18 of the Securities Exchange Act of 1934, as amended (the “
+Exchange Act
+”), or otherwise subject to the liabilities of that section, nor shall it be deemed incorporated by reference in any filing made by the Company under the Securities Act of 1933, as amended, or the Exchange Act, regardless of any general incorporation language in such filings, unless expressly incorporated by specific reference in such filings.
+Item 9.01    Financial Statements and Exhibits.
+(d) Exhibits.
+Exhibit No.
+Description
+10.1
+Offer Letter by and between Snowflake Inc. and Brad Floering, dated December 1, 2026.
+99.1
+Press release issued by Snowflake Inc., dated December 2, 2026.
+104
+Cover Page Interactive Data File – the cover page XBRL tags are embedded within the Inline XBRL document.
+SIGNATURES
+Pursuant to the requirements of the Securities Exchange Act of 1934, as amended, the Registrant has duly caused this report to be signed on its behalf by the undersigned hereunto duly authorized.
+Snowflake Inc.
+Dated: December 2, 2026
+By:
+/s/ Sridhar Ramaswamy
+Sridhar Ramaswamy
+Chief Executive Officer

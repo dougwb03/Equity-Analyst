@@ -1,0 +1,19 @@
+{
+  "ticker": "SNOW",
+  "worksheet_action": "Hold",
+  "provider": "Yahoo Finance public provider snapshot",
+  "observed_at_utc": "2026-12-09T15:21:07+00:00",
+  "status": "available",
+  "limitation": "This external snapshot is context only. It is not SEC/LSEG filing evidence and cannot change the worksheet action.",
+  "worksheet_basis": {
+    "cash_flow_anchor": "1,120,314,000",
+    "price": "298.75",
+    "strength": "Confirmed: positive cash-flow proxy. Weaknesses: operating loss; net loss. Cautions: none established."
+  },
+  "recommendation": "strong_buy",
+  "mean_recommendation": 1.38,
+  "analyst_opinions": 47.0,
+  "mean_target_price": 430.14914,
+  "alignment": "different",
+  "reasonableness_check": "The external snapshot differs from the desk action. The report should compare the stated valuation and financial-strength assumptions rather than treat either view as proof."
+}

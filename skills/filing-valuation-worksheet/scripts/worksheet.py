@@ -195,7 +195,8 @@ def annual_facts_match_selection(facts: dict[str, Any], selected: dict[str, Any]
     if not accession:
         return False
     relevant = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation',
-                'cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt')
+                'cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt',
+                'equity_method_investments', 'public_equity_method_carrying_value', 'public_equity_method_fair_value')
     for key in relevant:
         current = ((facts.get('concepts', {}).get(key) or {}).get('current') or {})
         if current.get('val') is not None and current.get('accn') != accession:
@@ -204,6 +205,158 @@ def annual_facts_match_selection(facts: dict[str, Any], selected: dict[str, Any]
     if previous.get('val') is not None and previous.get('accn') != accession:
         return False
     return True
+
+
+def public_equity_method_facts(facts: dict, annual_text: str) -> dict:
+    """Map a uniquely identified, date-matched public-investment totals table."""
+    result = {**facts, 'concepts': dict(facts.get('concepts', {}))}
+    equity = (result['concepts'].get('equity_method_investments') or {}).get('current') or {}
+    if not equity.get('val') or not equity.get('accn') or not facts.get('fiscal_year_end'):
+        return result
+    pattern = (r'table presents the difference between calculated fair value[^\n]*publicly traded[^\n]*equity method\s*\(in millions\):'
+               r'\s*([A-Za-z]+\s+\d{1,2},\s+\d{4})\s*Fair Value\s*Carrying Value\s*Difference'
+               r'(?:(?!\nTotal\s*\n).){0,4000}\nTotal\s*\n\$?\s*([\d,]+)\s*\n\$?\s*([\d,]+)\s*\n\$?\s*([\d,]+)')
+    matches = list(re.finditer(pattern, annual_text, re.I | re.S))
+    if len(matches) != 1:
+        return result
+    match = matches[0]
+    try:
+        date = dt.datetime.strptime(match[1], '%B %d, %Y').date().isoformat()
+        fair, book, difference = (int(match[n].replace(',', '')) * 1_000_000 for n in (2, 3, 4))
+    except ValueError:
+        return result
+    if date != facts['fiscal_year_end'] or fair - book != difference or book > equity['val']:
+        return result
+    for key, label, value in (('public_equity_method_fair_value', 'Public equity-method fair value', fair),
+                              ('public_equity_method_carrying_value', 'Public equity-method carrying value', book)):
+        result['concepts'][key] = {'label': label, 'tag': 'filing:equity_method_public_total',
+            'current': {'val': value, 'end': date, 'accn': equity['accn']}, 'prior': None}
+    return result
+
+
+def interim_operating_evidence(text: str, accepted: str, fiscal_year_end: str) -> dict | None:
+    """Read a uniquely identified nine-month consolidated GAAP comparison."""
+    pattern = (r'Consolidated Statements of Income\s*\(In millions except per share data\)\s*'
+               r'Nine Months Ended\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*'
+               r'([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*% Change\s*'
+               r'Net Operating Revenues\s*\$\s*([\d,]+)\s*\$\s*([\d,]+)'
+               r'(?:(?!Consolidated Statements of Income).){0,1500}?'
+               r'Operating Income\s*([\d,]+)\s*([\d,]+)')
+    matches = list(re.finditer(pattern, text, re.I | re.S))
+    if len(matches) != 1:
+        return None
+    m = matches[0]
+    try:
+        current, previous = [dt.datetime.strptime(re.sub(r'\s+', ' ', m[i]), '%B %d, %Y').date() for i in (1, 2)]
+        cutoff = dt.datetime.fromisoformat(str(accepted).replace('Z', '+00:00')).date()
+        annual_end = dt.date.fromisoformat(fiscal_year_end)
+        values = [int(m[i].replace(',', '')) * 1_000_000 for i in (3, 4, 5, 6)]
+    except (ValueError, TypeError):
+        return None
+    if current > cutoff or not 1 <= (current-annual_end).days <= 380 or not 350 <= (current-previous).days <= 380 or min(values) <= 0:
+        return None
+    return {'period_end': current.isoformat(), 'prior_period_end': previous.isoformat(),
+            'revenue': values[0], 'prior_revenue': values[1], 'operating_income': values[2],
+            'prior_operating_income': values[3], 'source': '8-K_exhibit_99_1.txt', 'basis': 'reported GAAP nine-month consolidated results'}
+
+
+def automatic_component_assumptions(facts: dict, forecast: dict, interim: dict | None = None) -> dict | None:
+    """Create bounded, transparent illustrations from annual revenue and EBIT."""
+    concepts = facts.get('concepts', {})
+    def val(k, period='current'):
+        return ((concepts.get(k) or {}).get(period) or {}).get('val')
+    revenue, prior, operating = val('total_revenue'), val('total_revenue', 'prior'), val('operating_income')
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in (revenue, prior, operating)) or min(revenue, prior) <= 0 or operating <= 0:
+        return None
+    growth = revenue / prior - 1
+    margin = operating / revenue
+    if interim:
+        growth = (growth + interim['revenue'] / interim['prior_revenue'] - 1) / 2
+        margin = (margin + interim['operating_income'] / interim['revenue']) / 2
+    growth = max(-.10, min(.15, growth))
+    terminal = float(forecast['terminal_growth']); rate = float(forecast['discount_rate'])
+    years = int(forecast['forecast_years']); spread = float(forecast.get('discount_spread', .02))
+    if not 2 <= years <= 20 or not 0 <= terminal < rate-spread or margin <= .02:
+        return None
+    cases = {}
+    for label, offset, discount, book in (('low', -.03, rate+spread, .7), ('base', 0, rate, 1.), ('high', .03, rate-spread, 1.3)):
+        initial = max(-.10, min(.15, growth+offset))
+        cases[label] = {'growth_rates': [initial + (terminal-initial)*i/(years-1) for i in range(years)],
+                        'operating_margin': margin+offset*2/3, 'working_capital_per_incremental_revenue': .1,
+                        'tax_rate': float(forecast['tax_rate']), 'discount_rate': discount, 'terminal_growth': terminal,
+                        'terminal_return_on_capital': .15, 'required_cash_fraction': .1,
+                        'awards_fraction_revenue': 0., 'residual_book_multiple': book, 'public_gain_tax_rate': .2}
+    return cases
+
+
+def component_forecast(facts: dict, shares: float | None, config: dict, legacy_config: dict) -> dict:
+    """Run explicitly configured component scenarios after the filing safeguards."""
+    from scripts.forecast_valuation import filing_forecast
+    from scripts.scenario_dcf import scenario_dcf, equity_method_sum_of_parts
+    from scripts.component_dcf import component_dcf
+    # Reuse the existing period, overlap, debt, and loss safeguards. Remove only
+    # the equity-method block, which is handled separately below.
+    checked = dict(facts)
+    checked['concepts'] = dict(facts.get('concepts', {}))
+    checked['concepts'].pop('equity_method_investments', None)
+    guard = filing_forecast(checked, shares, legacy_config)
+    if guard['status'] != 'computed':
+        return guard
+    concepts = facts.get('concepts', {})
+    def value(key):
+        return ((concepts.get(key) or {}).get('current') or {}).get('val')
+    equity = value('equity_method_investments')
+    if equity is None:
+        return {'status': 'not computed', 'reason': 'equity-method investment balance is not established', 'inputs': guard['inputs']}
+    public_book = value('public_equity_method_carrying_value')
+    public_fair = value('public_equity_method_fair_value')
+    if equity and (public_book is None or public_fair is None):
+        return {'status': 'not computed', 'reason': 'equity-method public fair value and carrying value are not established', 'inputs': guard['inputs']}
+    if not equity:
+        public_book = public_fair = 0
+    end = facts.get('fiscal_year_end')
+    if not end:
+        return {'status': 'not computed', 'reason': 'annual fiscal period is not established', 'inputs': guard['inputs']}
+    if end and any(((concepts.get(k) or {}).get('current') or {}).get('end') != end for k in
+                   (('equity_method_investments', 'public_equity_method_carrying_value', 'public_equity_method_fair_value') if equity else ('equity_method_investments',))):
+        return {'status': 'not computed', 'reason': 'equity-method investment dates do not match the balance sheet', 'inputs': guard['inputs']}
+    i = guard['inputs']; revenue = i['total_revenue']
+    cash = i['cash_and_equivalents'] + i['marketable_securities']
+    debt = i['long_term_debt'] + i['current_debt'] + i['short_term_debt']
+    cases = {}
+    try:
+        for label in ('low', 'base', 'high'):
+            a = config[label]
+            sop = equity_method_sum_of_parts(total_carrying_value=equity, public_carrying_value=public_book,
+                public_fair_value=public_fair, residual_book_multiple=a['residual_book_multiple'],
+                public_gain_tax_rate=a['public_gain_tax_rate'])
+            result = scenario_dcf(revenue=revenue, operating_margin=a['operating_margin'],
+                depreciation_margin=i['depreciation']/revenue, capex_margin=i['capex']/revenue,
+                growth_rates=a['growth_rates'], working_capital_per_incremental_revenue=a['working_capital_per_incremental_revenue'],
+                tax_rate=a['tax_rate'], discount_rate=a['discount_rate'], terminal_growth=a['terminal_growth'],
+                terminal_return_on_capital=a['terminal_return_on_capital'], cash_and_investments=cash,
+                required_operating_cash=cash*a['required_cash_fraction'], ordinary_claims=debt,
+                equity_method_earnings=0, equity_method_multiple=0, equity_method_other_value=sop['value'],
+                outstanding_awards_value=revenue*a['awards_fraction_revenue'], shares=shares)
+            result['sum_of_parts'] = sop
+            cases[label] = result
+        numbers = [cases[k]['per_share'] for k in ('low', 'base', 'high')]
+        if not numbers[0] <= numbers[1] <= numbers[2]:
+            raise ValueError('scenario values are not ordered')
+        base = cases['base']; base_inputs = base['inputs']
+        sensitivity = {}
+        for label, delta in (('lower_rate', -.01), ('higher_rate', .01)):
+            rate = base_inputs['discount_rate'] + delta
+            if rate <= base_inputs['terminal_growth']:
+                continue
+            sensitivity[label] = component_dcf(annual_forecasts=base['rows'], discount_rate=rate,
+                terminal_growth=base_inputs['terminal_growth'], terminal_return_on_capital=base_inputs['terminal_return_on_capital'],
+                nonoperating_assets=base_inputs['nonoperating_assets'], debt_and_other_claims=base_inputs['debt_and_other_claims'],
+                outstanding_awards_value=base_inputs['outstanding_awards_value'], shares=shares)
+    except (KeyError, TypeError, ValueError, ZeroDivisionError, OverflowError) as exc:
+        return {'status': 'not computed', 'reason': 'invalid scenario assumptions or bridge: ' + str(exc), 'inputs': i}
+    return {'status': 'computed', 'model': 'component_scenarios', 'inputs': i,
+            'low': numbers[0], 'mid': numbers[1], 'high': numbers[2], 'scenarios': cases, 'discount_sensitivity': sensitivity}
 
 
 def valuation_filing_texts(texts: dict[str, str], selected: dict[str, Any]) -> tuple[dict[str, str], list[str]]:
@@ -756,14 +909,30 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
             except (KeyError, TypeError, ValueError):
                 balance_evidence = {'status': 'not extracted', 'reason': 'release accession or acceptance time is missing'}
             (run_dir / 'release_balance_evidence.json').write_text(json.dumps(balance_evidence, indent=2) + '\n', encoding='utf-8')
-        forecast = filing_forecast(facts, shares, settings["valuation"]["forecast"], reference_price=None if price is None else price["value"])
+        scenario_settings = settings["valuation"].get("component_scenarios")
+        automatic = bool(settings['valuation'].get('automatic_component_scenarios')) and scenario_settings is None
+        interim = None
+        if automatic:
+            facts = public_equity_method_facts(facts, valuation_texts.get('10-K.txt', ''))
+            interim = interim_operating_evidence(valuation_texts.get('8-K_exhibit_99_1.txt', ''), (selection.get('8-K') or {}).get('accepted', ''), facts.get('fiscal_year_end', ''))
+            scenario_settings = automatic_component_assumptions(facts, settings['valuation']['forecast'], interim)
+        if scenario_settings is not None:
+            forecast = component_forecast(facts, shares, scenario_settings, settings["valuation"]["forecast"])
+        else:
+            forecast = filing_forecast(facts, shares, settings["valuation"]["forecast"], reference_price=None if price is None else price["value"])
+            if automatic and forecast.get('status') == 'computed':
+                forecast = {'status': 'not computed', 'reason': 'annual operating evidence does not support automatic scenarios', 'inputs': forecast.get('inputs', {})}
         if "10-K" in excluded_valuation_filings or not annual_facts_match_selection(facts, selection):
             forecast = {"status": "not computed", "reason": "annual facts or their filing acceptance do not match the selected pre-release annual filing", "inputs": forecast.get("inputs", {})}
         forecast["excluded_valuation_filings"] = excluded_valuation_filings
         forecast["assumptions"] = dict(settings["valuation"]["forecast"])
+        if forecast.get('model') == 'component_scenarios':
+            forecast['scenario_assumptions'] = scenario_settings
+            forecast['scenario_basis'] = 'automatic' if automatic else 'configured'
+            forecast['interim_operating_evidence'] = interim
         forecast["input_sources"] = {key: {"tag": entry.get("tag"), "current": entry.get("current"), "prior": entry.get("prior")}
                                      for key, entry in facts.get("concepts", {}).items()
-                                     if key in ("total_revenue", "operating_income", "depreciation", "capex", "stock_compensation", "cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt", "weighted_average_shares")}
+                                     if key in ("total_revenue", "operating_income", "depreciation", "capex", "stock_compensation", "cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt", "weighted_average_shares", "equity_method_investments", "public_equity_method_carrying_value", "public_equity_method_fair_value")}
         forecast["shares_source"] = shares_source
         (run_dir / "forecast_valuation.json").write_text(json.dumps(forecast, indent=2) + "\n", encoding="utf-8")
         value = {"low": forecast.get("low"), "mid": forecast.get("mid"), "high": forecast.get("high"),
@@ -830,7 +999,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     lines += ["", "## Price, value, and liquidity",
               f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}." if forecast is not None else f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
               "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
-              ("- Forecast model: annual GAAP operating income less assumed taxes, plus depreciation, less capital spending; this approximates cash flow before incremental reinvestment. Revenue growth fades toward a terminal assumption. Cash and separately identified short-term investments less current, short-term, and long-term debt are added once. Long-term investments are excluded and operating cash requirements are not established. GAAP operating income retains the cost of future equity compensation; it is not added back or charged again as perpetual dilution. Outstanding awards and options are not separately valued and may reduce value per share. The model assumes reported capital spending represents maintenance and uses a separate reinvestment assumption for growth and working capital. It excludes non-operating assets and liabilities not mapped here. Rates and scenario assumptions are in worksheet settings, not management guidance. Convertible securities require review to prevent debt and conversion dilution being counted together." if forecast is not None else "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting."),
+              (("- Component forecast: unlevered operating profit less assumed tax, plus depreciation, less capital spending and working-capital investment. Terminal reinvestment depends on assumed growth and return on capital. Excess cash and a separate equity-method sum of parts are added; debt and an assumed award claim are deducted. Scenario inputs are assumptions, not reported facts; see worksheet settings and forecast_valuation.json. Equity-method quoted values are as of the filing date, and the tax adjustment is a proxy." if (automatic or scenario_settings is not None) else "- Forecast model: annual GAAP operating income less assumed taxes, plus depreciation, less capital spending; this approximates cash flow before incremental reinvestment. Revenue growth fades toward a terminal assumption. Cash and separately identified short-term investments less current, short-term, and long-term debt are added once. Long-term investments are excluded and operating cash requirements are not established. GAAP operating income retains the cost of future equity compensation; it is not added back or charged again as perpetual dilution. Outstanding awards and options are not separately valued and may reduce value per share. The model assumes reported capital spending represents maintenance and uses a separate reinvestment assumption for growth and working capital. It excludes non-operating assets and liabilities not mapped here. Rates and scenario assumptions are in worksheet settings, not management guidance. Convertible securities require review to prevent debt and conversion dilution being counted together.") if forecast is not None else "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting."),
               ("- Decision standard: the current forecast is illustrative and does not support a Buy or Sell until its company-specific assumptions and equity bridge are validated. Hold is a valuation-method or data limit, not an affirmative investment judgment. External analyst consensus is context only." if forecast is not None else "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and a structural filing-derived financial weakness; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only.")]
     if forecast is not None and excluded_valuation_filings:
         lines.append("- Valuation timing limit: " + ", ".join(excluded_valuation_filings) + " excluded because the filing was accepted after the earnings-release cutoff or its acceptance time was unavailable. The team report may discuss a later filing; those facts are not valuation inputs.")
@@ -844,6 +1013,19 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         if forecast is not None:
             lines += [f"- Low value per share: {value['low']:.4f}; mid value per share: {value['mid']:.4f}; high value per share: {value['high']:.4f}.",
                       "- Forecast inputs, source facts, annual projections, scenario assumptions and per-share calculations: forecast_valuation.json; model settings: worksheet_settings.json."]
+            if forecast.get('model') == 'component_scenarios':
+                lines.append('- Scenario assumptions (model inputs, not reported facts): ' + json.dumps(scenario_settings, sort_keys=True) + '.')
+                base_case = forecast['scenarios']['base']
+                if base_case['enterprise_value'] > 0:
+                    terminal_share = base_case['terminal_present_value'] / base_case['enterprise_value'] * 100
+                    lines.append(f'- Terminal value is {terminal_share:.2f}% of base enterprise value. The scenario range changes growth, operating margin, discount rate and residual investment value together; it is not a one-variable sensitivity.')
+                sensitivity = forecast['discount_sensitivity']
+                if 'lower_rate' in sensitivity and 'higher_rate' in sensitivity:
+                    lines.append(f"- Discount-rate sensitivity, all other base assumptions held fixed: {sensitivity['lower_rate']['inputs']['discount_rate']*100:.2f}% gives {sensitivity['lower_rate']['per_share']:.4f} per share; {sensitivity['higher_rate']['inputs']['discount_rate']*100:.2f}% gives {sensitivity['higher_rate']['per_share']:.4f} per share.")
+                if automatic:
+                    lines.append('- Automatic scenario basis: revenue growth and operating margin use the latest annual filing and, where an eligible comparable consolidated interim statement is mapped, an equally weighted interim measure. Growth is capped and fades to the assumed terminal rate. Discount rates, margin spreads, working-capital investment, terminal return on capital, cash reserve and investment adjustments are modelling assumptions. These are illustrations, not validated company-specific forecasts; annual operating and investment values may be stale at the reference price. Management guidance, contingent tax exposures, outstanding awards and other assets and claims are not modeled. Compensation remains in operating expense; the separate award claim is assumed zero and is not evidence that outstanding awards have no value. Review the balance sheet, guidance and capital structure before relying on the values.')
+                if price is not None and price['value'] > 0:
+                    lines.append(f"- Implied upside or downside versus the reference price: low {(value['low']/price['value']-1)*100:.2f}%; base {(value['mid']/price['value']-1)*100:.2f}%; high {(value['high']/price['value']-1)*100:.2f}%.")
             if forecast.get("implied_cash_margin") is not None:
                 lines.append(f"- Reverse check: the reference price implies a pre-incremental-reinvestment operating cash-flow margin of {forecast['implied_cash_margin'] * 100:.2f}% under the base growth, discount and balance-sheet assumptions. This is a hurdle, not a forecast; it keeps share compensation in operating expense.")
         else:

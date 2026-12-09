@@ -1,0 +1,73 @@
+{
+  "target": {
+    "ticker": "KO",
+    "price": 92.7,
+    "price_date": "2026-10-26",
+    "selection": "target filing-time regular-way close",
+    "p_e": 30.49342105263158,
+    "revenue_growth": 0.018699135164998618,
+    "operating_margin": 0.28706117936630443,
+    "eps": 3.04,
+    "fiscal_year_end": "2025-12-31",
+    "filing": "0001628280-26-010047"
+  },
+  "peers": [
+    {
+      "ticker": "KDP",
+      "price": 34.99,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": 22.869281045751634,
+      "revenue_growth": 0.08155820467721972,
+      "operating_margin": 0.215322532072517,
+      "eps": 1.53,
+      "fiscal_year_end": "2025-12-31",
+      "filing": "0001418135-26-000016"
+    },
+    {
+      "ticker": "MNST",
+      "price": 46.44,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": null,
+      "revenue_growth": 0.10698854045979898,
+      "operating_margin": 0.29168723791625206,
+      "eps": null,
+      "fiscal_year_end": null,
+      "filing": null
+    },
+    {
+      "ticker": "PEP",
+      "price": 135.46,
+      "price_date": "2026-10-26",
+      "selection": "catalog peer for nonalcoholic beverages and snacks; target saved 10-K industry anchors matched: beverage, bottling, concentrate",
+      "p_e": 22.576666666666668,
+      "revenue_growth": 0.022546650118666578,
+      "operating_margin": 0.12241682193239287,
+      "eps": 6.0,
+      "fiscal_year_end": "2025-12-27",
+      "filing": "0000077476-26-000007"
+    }
+  ],
+  "excluded_peers": [],
+  "peer_selection": [
+    {
+      "ticker": "KDP",
+      "basis": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate"
+    },
+    {
+      "ticker": "MNST",
+      "basis": "catalog peer for nonalcoholic beverages; target saved 10-K industry anchors matched: beverage, bottling, concentrate"
+    },
+    {
+      "ticker": "PEP",
+      "basis": "catalog peer for nonalcoholic beverages and snacks; target saved 10-K industry anchors matched: beverage, bottling, concentrate"
+    }
+  ],
+  "feature_limit": null,
+  "classification": "trades at a peer P/E premium; overvaluation is not established",
+  "reason": "the higher P/E may reflect reported growth or margin differences, so the premium alone is not a conclusion",
+  "peer_median_p_e": 22.72297385620915,
+  "peer_median_growth": 0.05205242739794315,
+  "peer_median_margin": 0.16886967700245492
+}

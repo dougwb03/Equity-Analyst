@@ -1,0 +1,403 @@
+{
+  "fiscal_year_end": "2025-12-31",
+  "prior_fiscal_year_end": "2024-12-31",
+  "concepts": {
+    "total_revenue": {
+      "label": "Total revenue",
+      "tag": "us-gaap:Revenues",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 47941000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 47061000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      },
+      "reported_label": "Net Operating Revenues",
+      "definition": "Net operating revenues; the consolidated statement does not report a separate total-revenue line",
+      "filing": "0001628280-26-010047"
+    },
+    "operating_income": {
+      "label": "Operating income",
+      "tag": "us-gaap:OperatingIncomeLoss",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 13762000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 9992000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "net_income": {
+      "label": "Net income",
+      "tag": "us-gaap:NetIncomeLoss",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 13107000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 10631000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "diluted_eps": {
+      "label": "Diluted EPS",
+      "tag": "us-gaap:EarningsPerShareDiluted",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 3.04,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 2.46,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "stockholders_equity": {
+      "label": "Stockholders' equity",
+      "tag": "us-gaap:StockholdersEquity",
+      "current": {
+        "end": "2025-12-31",
+        "val": 32169000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 24856000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "long_term_debt": {
+      "label": "Long-term debt",
+      "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligations",
+      "current": {
+        "end": "2025-12-31",
+        "val": 42119000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 42375000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "current_debt": {
+      "label": "Current portion of long-term debt",
+      "tag": "us-gaap:LongTermDebtAndCapitalLeaseObligationsCurrent",
+      "current": {
+        "end": "2025-12-31",
+        "val": 1822000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 648000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "cash_from_operations": {
+      "label": "Cash from operations",
+      "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 7408000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 6805000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "depreciation": {
+      "label": "Depreciation and amortization",
+      "tag": "us-gaap:DepreciationDepletionAndAmortization",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 1050000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 1075000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "capex": {
+      "label": "Additions to property and equipment",
+      "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 2112000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 2064000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "cash_and_equivalents": {
+      "label": "Cash and cash equivalents",
+      "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+      "current": {
+        "end": "2025-12-31",
+        "val": 10270000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 10828000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      }
+    },
+    "marketable_securities": {
+      "label": "Short-term investments",
+      "tag": "us-gaap:OtherShortTermInvestments",
+      "current": {
+        "end": "2025-12-31",
+        "val": 3602000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 2020000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "equity_method_investments": {
+      "label": "Equity-method investments",
+      "tag": "us-gaap:EquityMethodInvestments",
+      "current": {
+        "end": "2025-12-31",
+        "val": 20235000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 18087000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "short_term_debt": {
+      "label": "Short-term borrowings",
+      "tag": "us-gaap:NotesAndLoansPayable",
+      "current": {
+        "end": "2025-12-31",
+        "val": 1551000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20"
+      },
+      "prior": {
+        "end": "2024-12-31",
+        "val": 1499000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024Q4I"
+      }
+    },
+    "stock_compensation": {
+      "label": "Stock-based compensation",
+      "tag": "us-gaap:ShareBasedCompensation",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 279000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 286000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    },
+    "weighted_average_shares": {
+      "label": "Basic weighted-average shares",
+      "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+      "current": {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "val": 4303000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2025"
+      },
+      "prior": {
+        "start": "2024-01-01",
+        "end": "2024-12-31",
+        "val": 4309000000,
+        "accn": "0001628280-26-010047",
+        "fy": 2025,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2026-02-20",
+        "frame": "CY2024"
+      }
+    }
+  }
+}

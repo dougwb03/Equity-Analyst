@@ -1,0 +1,127 @@
+{
+  "marks": [
+    {
+      "line": "4",
+      "number": "2025",
+      "mark": "correct",
+      "detail": "10-K.txt:L1420 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=1420",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "71%",
+      "mark": "correct",
+      "detail": "10-K.txt:L1420 contains the formatted number",
+      "source": "kind=line | file=10-K.txt | line=1420",
+      "correction": ""
+    },
+    {
+      "line": "4",
+      "number": "16%",
+      "mark": "correct",
+      "detail": "8-K_exhibit_99_1.txt:L15 contains the formatted number",
+      "source": "kind=line | file=8-K_exhibit_99_1.txt | line=15",
+      "correction": ""
+    },
+    {
+      "line": "6",
+      "number": "4.86%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=11102600000;10588126000 | result=0.04858971266492295 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "20",
+      "number": "19.91%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=2210615000;11102600000 | result=0.19910786662583538 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "26",
+      "number": "11,102,600,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax | period=2025-02-03:2026-02-01 | value=11102600000",
+      "correction": ""
+    },
+    {
+      "line": "27",
+      "number": "2,210,615,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:OperatingIncomeLoss | period=2025-02-03:2026-02-01 | value=2210615000",
+      "correction": ""
+    },
+    {
+      "line": "28",
+      "number": "1,579,183,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetIncomeLoss | period=2025-02-03:2026-02-01 | value=1579183000",
+      "correction": ""
+    },
+    {
+      "line": "29",
+      "number": "1,602,477,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:NetCashProvidedByUsedInOperatingActivities | period=2025-02-03:2026-02-01 | value=1602477000",
+      "correction": ""
+    },
+    {
+      "line": "30",
+      "number": "680,802,000",
+      "mark": "correct",
+      "detail": "exact XBRL fact match",
+      "source": "kind=xbrl | tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment | period=2025-02-03:2026-02-01 | value=680802000",
+      "correction": ""
+    },
+    {
+      "line": "31",
+      "number": "4.86%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=percent_change | inputs=11102600000;10588126000 | result=0.04858971266492295 | definition=(revenue - prior revenue) / prior revenue",
+      "correction": ""
+    },
+    {
+      "line": "32",
+      "number": "19.91%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=2210615000;11102600000 | result=0.19910786662583538 | definition=operating income / revenue",
+      "correction": ""
+    },
+    {
+      "line": "33",
+      "number": "921,675,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1602477000;680802000 | result=921675000 | definition=cash from operations - capital spending",
+      "correction": ""
+    },
+    {
+      "line": "34",
+      "number": "101.48%",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=divide | inputs=1602477000;1579183000 | result=1.0147506653757037 | definition=cash from operations / net income",
+      "correction": ""
+    },
+    {
+      "line": "62",
+      "number": "921,675,000",
+      "mark": "correct",
+      "detail": "ratio recomputed",
+      "source": "kind=ratio | operation=subtract | inputs=1602477000;680802000 | result=921675000 | definition=cash from operations - capital spending",
+      "correction": ""
+    }
+  ],
+  "semantic_check": "**Semantic model review completed.** The review below may identify unresolved issues; completion does not mean every claim is supported.\n\n### Semantic Verification and Corrections\n\n**Insight: Annual revenue changed 4.86% from the prior year; compare the next annual result on the same basis.**\n\nThe sourced number 4.86% is correct, but it's a percentage change in revenue over the prior period, not an absolute value.\n\n*   The Insight statement is correct.\n*   No correction needed.\n\n**Insight: Annual operating margin was 19.91%; compare the next result on the same accounting basis.**\n\nThe sourced number 19.91% is correct, representing the annual operating margin.\n\n*   The Insight statement is correct.\n*   No correction needed.\n\n### Market Positioning and Growth Outlook\n\n**Expansion capacity:** The company has expanded its retail locations, with plans to continue investing in digital and omni-channel capabilities.\n\nThe sourced information supports this Insight. However, it's essential to note that the expansion of retail locations might not directly impact revenue growth or profitability.\n\n*   **Insight statement is correct.**\n\n### Valuation Insights\n\n- Revenue: 11,102,600,000.\n    *   The sourced number 11,102,600,000 is correct for revenue in CY2025 (fiscal year end).\n    *   No correction needed.\n\n- Operating income: 2,210,615,000.\n    *   The sourced number 2,210,615,000 is correct for operating income in CY2025.\n    *   No correction needed.\n\n- Net income: 1,579,183,000.\n    *   The sourced number 1,579,183,000 is correct for net income in CY2025.\n    *   No correction needed.\n\n### Future Developments and Strategic Recommendations\n\n**Insight: The annual filing reports net income; the next comparable result can show whether profitability changes.**\n\nThe sourced number 1579183000 is correct for net income in CY2025 (fiscal year end).\n\n*   **Insight statement is correct.**\n\n### Investment Recommendation",
+  "semantic_status": "completed",
+  "verified_report": "/Users/douglasbuckeridge/Documents/Mastering AI For Finance/fin67110-fall2026/runs/LULU_2026-12-09_10-18-35_EST/verified_report.md"
+}

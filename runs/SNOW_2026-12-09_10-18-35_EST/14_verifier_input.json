@@ -1,0 +1,380 @@
+{
+  "task": "Verify the compiled report.",
+  "context": {
+    "compiled_report": "Filings read: 8-K (0001640147-26-000046); 10-K (0001640147-26-000008); 10-Q (0001640147-26-000037)\n## Overview\n\nSnowflake is a cloud computing platform that provides data and artificial intelligence (AI) at its core. The company's vision is to create a data-connected world where organizations have seamless access to explore, share, and unlock the value of their data. Snowflake's platform is built on a cloud-native architecture that leverages the scalability and performance of the public cloud. As of January 31, 2026, Snowflake had 13,328 total customers, with 790 being part of the Forbes Global 2000 list. <!-- [source: line|file=10-K.txt|line=2097] -->\n\nHowever, Snowflake also reported a net loss of $1.3 billion for the same period. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-02-01:2026-01-31|value=4683946000] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=20] --> <!-- [source: line|file=8-K_exhibit_99_1.txt|line=12] -->\n\n**Insight: Annual revenue changed 29.16% from the prior year; compare the next annual result on the same basis.** <!-- [source: ratio|operation=percent_change|inputs=4683946000;3626396000|result=0.2916256250006894|definition=(revenue - prior revenue) / prior revenue] -->\n\n## Market Positioning and Growth Outlook\n\n*   Demand momentum: 5/5 \u2014 As evidenced by the 125% net revenue retention rate as of January 31, 2026, Snowflake's customers are expanding their usage significantly. This strong customer retention is a key indicator of Snowflake's success in maintaining its position in the cloud computing market. <!-- [source: 10-K.txt:L2097] --> <!-- [source: line|file=10-K.txt|line=2097] -->\n*   Expansion capacity: 4/5 \u2014 With 13,328 total customers as of January 31, 2026, and a growing customer base, Snowflake is increasing its expansion capacity. <!-- [source: line|file=10-K.txt|line=2097] -->\n*   Strategic durability: 4/5 \u2014 Snowflake's industry-vertical focus allows it to go to market with tailored business solutions.\n\n**Insight: Annual operating margin was -30.64%; compare the next result on the same accounting basis.** <!-- [source: ratio|operation=divide|inputs=-1435165000;4683946000|result=-0.3064008423666712|definition=operating income / revenue] -->\n\n## Valuation Insights\n\nFinancial facts and ratios below are produced from saved SEC facts and deterministic calculations. The filing-time price and the final client recommendation remain the worksheet's responsibility.\n\n- Revenue: 4,683,946,000. <!-- [source: xbrl|tag=us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax|period=2025-02-01:2026-01-31|value=4683946000] -->\n- Operating income: -1,435,165,000. <!-- [source: xbrl|tag=us-gaap:OperatingIncomeLoss|period=2025-02-01:2026-01-31|value=-1435165000] -->\n- Net income: -1,331,616,000. <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-02-01:2026-01-31|value=-1331616000] -->\n- Cash from operations: 1,221,942,000. <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=1221942000] -->\n- Capital spending: 101,628,000. <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-01:2026-01-31|value=101628000] -->\n- Revenue growth: 29.16%; (revenue - prior revenue) / prior revenue. <!-- [source: ratio|operation=percent_change|inputs=4683946000;3626396000|result=0.2916256250006894|definition=(revenue - prior revenue) / prior revenue] -->\n- Operating margin: -30.64%; operating income / revenue. <!-- [source: ratio|operation=divide|inputs=-1435165000;4683946000|result=-0.3064008423666712|definition=operating income / revenue] -->\n- Free cash flow proxy: 1,120,314,000; cash from operations - capital spending. <!-- [source: ratio|operation=subtract|inputs=1221942000;101628000|result=1120314000|definition=cash from operations - capital spending] -->\n- Cash conversion: not meaningful when net income is not positive; compare operating cash flow and capital spending directly.\n\nValuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: Annual operating cash flow exceeded capital spending; monitor whether the cash-flow proxy remains positive in the next filing.** <!-- [source: xbrl|tag=us-gaap:NetCashProvidedByUsedInOperatingActivities|period=2025-02-01:2026-01-31|value=1221942000] --> <!-- [source: xbrl|tag=us-gaap:PaymentsToAcquirePropertyPlantAndEquipment|period=2025-02-01:2026-01-31|value=101628000] -->\n\n## Future Developments and Strategic Recommendations\n\nSnowflake plans to continue expanding its platform's product features and use cases. The company has announced several new products and services, including Snowpark Container Services and Snowflake Postgres. These initiatives are expected to drive growth and improve customer engagement. The most relevant company-specific risk to execution is the competitive landscape, as Snowflake faces competition from other cloud computing providers. Additionally, the company's dependence on public clouds for its architecture may pose a risk if there are changes in the market or regulatory environment. * **Insight:** The company's expansion into new product categories, such as transactions and collaborations, may pose significant growth opportunities. <!-- [source: 10-K.txt:L2101] -->\n* **Insight:** Snowflake's increasing dependence on public clouds for its architecture may lead to changes in the market or regulatory environment that could impact the company's operations. <!-- [source: 10-K.txt:L2126] -->\n\n**Insight: The annual filing reports a net loss; the next comparable result can show whether profitability changes.** <!-- [source: xbrl|tag=us-gaap:NetIncomeLoss|period=2025-02-01:2026-01-31|value=-1331616000] -->\n\n## Investment Recommendation\n\nFiling-backed investment context, not the final client view. <!-- [source: line|file=10-K.txt|line=2097] -->\n\n**Main risk:** The competitive landscape poses a significant risk to execution, as Snowflake faces competition from other cloud computing providers.\n\n**Monitor:** Net income is not positive, so cash conversion is not a meaningful comparison. Track operating cash flow and capital spending in the next filing. <!-- [source: ratio|operation=subtract|inputs=1221942000;101628000|result=1120314000|definition=cash from operations - capital spending] -->\n\n**Valuation limit:** Not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.\n\n**Insight: The annual free-cash-flow proxy was 1,120,314,000; it does not establish share value.** <!-- [source: ratio|operation=subtract|inputs=1221942000;101628000|result=1120314000|definition=cash from operations - capital spending] -->",
+    "filing_texts": {
+      "10-K.txt": "10-K.txt:L2095: of Contents\n10-K.txt:L2096: Our business benefits from powerful network effects. The AI Data Cloud will continue to grow as organizations move their siloed data from cloud-based repositories and on-premises data centers to the AI Data Cloud. The more customers adopt our platform, the more data can be exchanged with other Snowflake customers, partners, data providers, and data consumers, enhancing the value of our platform for all users. We believe this network effect will help us drive our vision of the AI Data Cloud.\n10-K.txt:L2097: Our platform is used globally by organizations of all sizes across a broad range of industries. As of January\u00a031, 2026, we had 13,328 total customers, increasing from 10,996 customers as of January\u00a031, 2025. As of January\u00a031, 2026, our customers included 790 of the Forbes Global 2000, based on the 2025 Forbes Global 2000 list, and those customers contributed approximately 43% of our revenue for the fiscal year ended January\u00a031, 2026. Our Forbes Global 2000 customer count is subject to adjustments for annual updates to the Global 2000 list by Forbes, as well as acquisitions, consolidations, spin-offs, and other market activity with respect to such customers, and we present our Forbes Global 2000 customer count for historical periods reflecting these adjustments. As our customers experience the benefits of our platform, they typically expand their usage significantly, as evidenced by our net revenue retention rate, which was 125% as of January\u00a031, 2026. The number of customers that contributed more than $1 million in trailing 12-month product revenue increased from 576 to 733 as of January\u00a031, 2025 and 2026, respectively. See the section titled \u201cManagement\u2019s Discussion and Analysis of Financial Condition and Results of Operations\u201d for how we determine our customer count.\n10-K.txt:L2098: For the fiscal years ended January\u00a031, 2026, 2025, and 2024, our revenue was $4.7 billion, $3.6 billion, and $2.8 billion, respectively, representing year-over-year growth of 29% in each period. Our net loss was $1.3 billion, $1.3 billion, and $838.0 million for the fiscal years ended January\u00a031, 2026, 2025, and 2024, respectively.\n10-K.txt:L2099: The Rise of the AI Data Cloud",
+      "8-K_exhibit_99_1.txt": "8-K_exhibit_99_1.txt:L10: Revenue of $1.74\u00a0billion in the third quarter, representing 43% year-over-year growth\n8-K_exhibit_99_1.txt:L11: \u2022\n8-K_exhibit_99_1.txt:L12: Net revenue retention rate of 129%\n8-K_exhibit_99_1.txt:L13: \u2022\n8-K_exhibit_99_1.txt:L14: 906 customers with trailing 12-month product revenue greater than $1 million, representing 32% year-over-year growth\n8-K_exhibit_99_1.txt:L18: Remaining performance obligations of $9.57\u00a0billion, representing 21% year-over-year growth\n8-K_exhibit_99_1.txt:L19: MENLO PARK, Calif. - December 2, 2026 - Snowflake (NYSE: SNOW), the AI Data Cloud company, today announced financial results for its third quarter of fiscal 2027, ended October\u00a031, 2026.\n8-K_exhibit_99_1.txt:L20: \u201cSnowflake accelerated for the fourth straight quarter, growing product revenue 45% year-over-year to $1.68 billion, up from 29% a year ago,\u201d said Sridhar Ramaswamy, CEO of Snowflake. \u201cEnterprises know their AI is only as good as their data, and they\u2019re betting on Snowflake as their foundation. We\u2019re landing new customers, ramping them faster, and expanding relationships with our existing customers. Our first-party AI products, CoCo and CoWork, are bringing entirely new users and workloads to the Snowflake platform, with CoWork now in over 8,500 accounts. The AI flywheel for the data platform is strong, and CoWork opens up big new opportunities to directly engage with business users and the applications that they need.\u201d\n8-K_exhibit_99_1.txt:L21: Snowflake Business Highlights:\n8-K_exhibit_99_1.txt:L22: \u2022"
+    },
+    "facts": {
+      "fiscal_year_end": "2026-01-31",
+      "prior_fiscal_year_end": "2025-01-31",
+      "concepts": {
+        "total_revenue": {
+          "label": "Total revenue",
+          "tag": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 4683946000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 3626396000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          },
+          "reported_label": "Revenue",
+          "definition": "Revenue; the consolidated statement does not report a separate total-revenue line",
+          "filing": "0001640147-26-000008"
+        },
+        "operating_income": {
+          "label": "Operating income",
+          "tag": "us-gaap:OperatingIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -1435165000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -1456010000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "net_income": {
+          "label": "Net income",
+          "tag": "us-gaap:NetIncomeLoss",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -1331616000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -1285640000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          }
+        },
+        "diluted_eps": {
+          "label": "Diluted EPS",
+          "tag": "us-gaap:EarningsPerShareDiluted",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": -3.95,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": -3.86,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "stockholders_equity": {
+          "label": "Stockholders' equity",
+          "tag": "us-gaap:StockholdersEquity",
+          "current": {
+            "end": "2026-01-31",
+            "val": 1924102000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025Q4I"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 2999929000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "long_term_debt": {
+          "label": "Long-term debt",
+          "tag": "us-gaap:ConvertibleDebtNoncurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 2279827000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 2271529000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "current_debt": {
+          "label": "Current portion of long-term debt",
+          "tag": "us-gaap:LongTermDebtAndFinanceLeaseObligationsCurrent",
+          "current": null,
+          "prior": null
+        },
+        "cash_from_operations": {
+          "label": "Cash from operations",
+          "tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 1221942000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 959764000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "depreciation": {
+          "label": "Depreciation and amortization",
+          "tag": "us-gaap:DepreciationDepletionAndAmortization",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 220443000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 182508000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "capex": {
+          "label": "Additions to property and equipment",
+          "tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 101628000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 46279000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "cash_and_equivalents": {
+          "label": "Cash and cash equivalents",
+          "tag": "us-gaap:CashAndCashEquivalentsAtCarryingValue",
+          "current": {
+            "end": "2026-01-31",
+            "val": 2828163000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 2628798000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "marketable_securities": {
+          "label": "Short-term investments",
+          "tag": "us-gaap:AvailableForSaleSecuritiesDebtSecuritiesCurrent",
+          "current": {
+            "end": "2026-01-31",
+            "val": 1201523000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 2008873000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "equity_method_investments": {
+          "label": "Equity-method investments",
+          "tag": "us-gaap:EquityMethodInvestments",
+          "current": {
+            "end": "2026-01-31",
+            "val": 5241000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20"
+          },
+          "prior": {
+            "end": "2025-01-31",
+            "val": 5491000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024Q4I"
+          }
+        },
+        "short_term_debt": {
+          "label": "Short-term borrowings",
+          "tag": "us-gaap:NotesAndLoansPayable",
+          "current": null,
+          "prior": null
+        },
+        "stock_compensation": {
+          "label": "Stock-based compensation",
+          "tag": "us-gaap:ShareBasedCompensation",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 1599547000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 1479314000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        },
+        "weighted_average_shares": {
+          "label": "Basic weighted-average shares",
+          "tag": "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
+          "current": {
+            "start": "2025-02-01",
+            "end": "2026-01-31",
+            "val": 337493000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2025"
+          },
+          "prior": {
+            "start": "2024-02-01",
+            "end": "2025-01-31",
+            "val": 332707000,
+            "accn": "0001640147-26-000008",
+            "fy": 2026,
+            "fp": "FY",
+            "form": "10-K",
+            "filed": "2026-03-20",
+            "frame": "CY2024"
+          }
+        }
+      }
+    }
+  },
+  "expected_output": "Semantic filing verification and corrections."
+}

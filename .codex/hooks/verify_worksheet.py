@@ -172,6 +172,8 @@ def independently_checked_forecast(run_dir: Path, settings: dict, market: dict |
     if not packet_path.exists():
         return set(), ["refused: forecast packet is missing"]
     packet = json.loads(packet_path.read_text())
+    if settings.get('valuation', {}).get('component_scenarios') is not None or settings.get('valuation', {}).get('automatic_component_scenarios'):
+        return independently_checked_component(run_dir, settings, market, packet)
     saved_facts = json.loads((run_dir / "facts.json").read_text())
     facts = saved_facts.get("concepts", {})
     for key, source in packet.get("input_sources", {}).items():
@@ -285,6 +287,205 @@ def independently_checked_forecast(run_dir: Path, settings: dict, market: dict |
         return supported, []
     except (KeyError, ValueError, TypeError, ZeroDivisionError, OverflowError):
         return set(), ["refused: forecast inputs or assumptions are invalid"]
+
+
+def independently_checked_component(run_dir: Path, settings: dict, market: dict | None, packet: dict) -> tuple[set[float], list[str]]:
+    """Check the component model from saved facts and settings, without its calculator."""
+    if packet.get('status') == 'not computed':
+        return set(), []
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('independent_component_dcf', Path(__file__).with_name('verify_component_dcf.py'))
+    checker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checker)
+    try:
+        facts = json.loads((run_dir / 'facts.json').read_text())
+        concepts = facts['concepts']
+        selection = json.loads((run_dir / '02_step_2_output.json').read_text())
+        accn = selection['10-K']['accession']
+        if '10-K' not in as_of_filing_forms(run_dir):
+            raise ValueError('annual filing is not eligible')
+        automatic = bool(settings['valuation'].get('automatic_component_scenarios')) and settings['valuation'].get('component_scenarios') is None
+        if automatic and ((concepts.get('equity_method_investments') or {}).get('current') or {}).get('val'):
+            text = (run_dir / '10-K.txt').read_text(errors='replace')
+            blocks = re.findall(r'table presents the difference between calculated fair value[^\n]*publicly traded[^\n]*equity method\s*\(in millions\):\s*([A-Za-z]+\s+\d{1,2},\s+\d{4})\s*Fair Value\s*Carrying Value\s*Difference((?:(?!\nTotal\s*\n).){0,4000})\nTotal\s*\n\$?\s*([\d,]+)\s*\n\$?\s*([\d,]+)\s*\n\$?\s*([\d,]+)', text, re.I | re.S)
+            if len(blocks) != 1:
+                raise ValueError('public investment table missing or ambiguous')
+            date, _, fair, book, diff = blocks[0]
+            end = dt.datetime.strptime(date, '%B %d, %Y').date().isoformat()
+            fair, book, diff = (int(s.replace(',', '')) * 1_000_000 for s in (fair, book, diff))
+            equity = concepts['equity_method_investments']['current']
+            if end != facts.get('fiscal_year_end') or fair-book != diff or book > equity['val'] or equity.get('accn') != accn:
+                raise ValueError('public investment table not aligned')
+            for key, label, amount in (('public_equity_method_fair_value', 'Public equity-method fair value', fair), ('public_equity_method_carrying_value', 'Public equity-method carrying value', book)):
+                concepts[key] = {'label': label, 'tag': 'filing:equity_method_public_total', 'current': {'val':amount,'end':end,'accn':accn}, 'prior':None}
+        names = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation',
+                 'cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt', 'equity_method_investments')
+        def fact(k):
+            entry = concepts[k]['current']
+            if entry.get('accn') != accn or not isinstance(entry.get('val'), (int, float)) or isinstance(entry['val'], bool) or not math.isfinite(entry['val']):
+                raise ValueError('missing or ineligible fact')
+            return entry['val']
+        v = {k: fact(k) for k in names}
+        public_book = fact('public_equity_method_carrying_value') if v['equity_method_investments'] else 0
+        public_fair = fact('public_equity_method_fair_value') if v['equity_method_investments'] else 0
+        if v['equity_method_investments'] < public_book or min(public_book, public_fair, *[v[k] for k in names[2:]]) < 0:
+            raise ValueError('invalid balance')
+        prior = concepts['total_revenue']['prior']
+        if prior.get('accn') != accn or not isinstance(prior.get('val'), (int, float)) or prior['val'] <= 0:
+            raise ValueError('invalid prior revenue')
+        if any('convertible' in str(concepts[k].get('tag', '')).lower() for k in ('long_term_debt','current_debt','short_term_debt')):
+            raise ValueError('convertible settlement is unresolved')
+        investment_tag = str(concepts['marketable_securities'].get('tag') or '').split(':')[-1]
+        if investment_tag and investment_tag not in {'OtherShortTermInvestments','AvailableForSaleSecuritiesDebtSecuritiesCurrent','ShortTermInvestments'}:
+            raise ValueError('potential investment overlap')
+        end = facts.get('fiscal_year_end')
+        if not end:
+            raise ValueError('annual fiscal period is missing')
+        if end:
+            balance = ('cash_and_equivalents','marketable_securities','long_term_debt','current_debt','short_term_debt','equity_method_investments')
+            balance += ('public_equity_method_carrying_value','public_equity_method_fair_value') if v['equity_method_investments'] else ()
+            if any(concepts[k]['current'].get('end') != end for k in balance):
+                raise ValueError('balance sheet dates differ')
+            flows = ('total_revenue','operating_income','depreciation','capex','stock_compensation')
+            start = concepts['total_revenue']['current']['start']
+            if not 350 <= (dt.date.fromisoformat(end)-dt.date.fromisoformat(start)).days+1 <= 380 or any(concepts[k]['current'].get('start') != start or concepts[k]['current'].get('end') != end for k in flows):
+                raise ValueError('annual flow periods differ')
+            ps, pe = dt.date.fromisoformat(prior['start']), dt.date.fromisoformat(prior['end'])
+            if not 350 <= (pe-ps).days+1 <= 380 or (dt.date.fromisoformat(start)-pe).days != 1:
+                raise ValueError('prior period is not comparable')
+        shares = packet['inputs']['shares']
+        if shares not in filing_share_values(run_dir, as_of_filing_forms(run_dir)) or shares <= 0:
+            raise ValueError('shares are unsupported')
+        if packet.get('model') != 'component_scenarios' or packet.get('status') != 'computed':
+            raise ValueError('component packet not computed')
+        if packet.get('assumptions') != settings['valuation']['forecast']:
+            raise ValueError('legacy assumptions differ')
+        for k in names[:-1]:
+            if packet['inputs'].get(k) != v[k]:
+                raise ValueError('inputs differ from facts')
+        if packet['inputs'].get('prior_revenue') != prior['val']:
+            raise ValueError('prior revenue differs')
+        for k, source in packet.get('input_sources', {}).items():
+            e = concepts.get(k) or {}
+            if source != {'tag': e.get('tag'), 'current': e.get('current'), 'prior': e.get('prior')}:
+                raise ValueError('source differs from facts')
+        revenue = v['total_revenue']
+        if revenue <= 0 or v['operating_income'] - max(v['operating_income'],0)*settings['valuation']['forecast']['tax_rate'] + v['depreciation'] - v['capex'] <= 0:
+            raise ValueError('operating recovery requires review')
+        cash = v['cash_and_equivalents'] + v['marketable_securities']
+        debt = v['long_term_debt'] + v['current_debt'] + v['short_term_debt']
+        assumptions = settings['valuation'].get('component_scenarios')
+        if automatic:
+            config = settings['valuation']['forecast']
+            terminal = float(config['terminal_growth']); rate = float(config['discount_rate'])
+            count = int(config['forecast_years']); spread = float(config.get('discount_spread', .02))
+            growth = revenue/prior['val']-1; margin = v['operating_income']/revenue
+            release_path = run_dir/'8-K_exhibit_99_1.txt'
+            release = release_path.read_text(errors='replace') if release_path.exists() else ''
+            pattern = (r'Consolidated Statements of Income\s*\(In millions except per share data\)\s*Nine Months Ended\s*'
+                       r'([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*% Change\s*'
+                       r'Net Operating Revenues\s*\$\s*([\d,]+)\s*\$\s*([\d,]+)'
+                       r'(?:(?!Consolidated Statements of Income).){0,1500}?Operating Income\s*([\d,]+)\s*([\d,]+)')
+            rows = re.findall(pattern, release, re.I | re.S)
+            interim = None
+            if len(rows) == 1:
+                try:
+                    date, old, rev, old_rev, ebit, old_ebit = rows[0]
+                    date, old = (dt.datetime.strptime(re.sub(r'\s+', ' ', x), '%B %d, %Y').date() for x in (date,old))
+                    cutoff = dt.datetime.fromisoformat(str(selection['8-K']['accepted']).replace('Z','+00:00')).date()
+                    rev, old_rev, ebit, old_ebit = (int(x.replace(',',''))*1_000_000 for x in (rev,old_rev,ebit,old_ebit))
+                    annual_end = dt.date.fromisoformat(facts['fiscal_year_end'])
+                    if date <= cutoff and 1 <= (date-annual_end).days <= 380 and 350 <= (date-old).days <= 380 and min(rev,old_rev,ebit,old_ebit)>0:
+                        interim = {'period_end':date.isoformat(), 'prior_period_end':old.isoformat(), 'revenue':rev,
+                                   'prior_revenue':old_rev, 'operating_income':ebit, 'prior_operating_income':old_ebit,
+                                   'source':'8-K_exhibit_99_1.txt', 'basis':'reported GAAP nine-month consolidated results'}
+                except (ValueError, TypeError, KeyError):
+                    interim = None
+            if packet.get('interim_operating_evidence') != interim:
+                raise ValueError('interim source differs')
+            if interim:
+                growth = (growth + interim['revenue']/interim['prior_revenue']-1)/2
+                margin = (margin + interim['operating_income']/interim['revenue'])/2
+            growth = max(-.10, min(.15, growth))
+            if not 2 <= count <= 20 or not 0 <= terminal < rate-spread or margin <= .02:
+                raise ValueError('automatic scenario inputs invalid')
+            assumptions = {}
+            for label, offset, discount, multiple in (('low',-.03,rate+spread,.7),('base',0,rate,1.),('high',.03,rate-spread,1.3)):
+                initial = max(-.10,min(.15,growth+offset))
+                assumptions[label] = {'growth_rates':[initial+(terminal-initial)*i/(count-1) for i in range(count)],
+                    'operating_margin':margin+offset*2/3,'working_capital_per_incremental_revenue':.1,
+                    'tax_rate':float(config['tax_rate']),'discount_rate':discount,'terminal_growth':terminal,
+                    'terminal_return_on_capital':.15,'required_cash_fraction':.1,'awards_fraction_revenue':0.,
+                    'residual_book_multiple':multiple,'public_gain_tax_rate':.2}
+        if packet.get('scenario_assumptions') != assumptions or packet.get('scenario_basis') != ('automatic' if automatic else 'configured'):
+            raise ValueError('scenario assumptions differ')
+        values = []
+        for label in ('low','base','high'):
+            a, case = assumptions[label], packet['scenarios'][label]
+            if (not 0 <= a['required_cash_fraction'] <= 1 or a['awards_fraction_revenue'] < 0
+                    or a['residual_book_multiple'] < 0 or not 0 <= a['public_gain_tax_rate'] <= 1
+                    or not a['growth_rates'] or any(g <= -1 for g in a['growth_rates'])):
+                raise ValueError('invalid scenario assumptions')
+            if checker.verify_component_dcf(case):
+                raise ValueError('component DCF does not recompute')
+            close = lambda x,y: isinstance(x,(float,int)) and not isinstance(x,bool) and math.isfinite(x) and math.isclose(x,y,rel_tol=1e-10,abs_tol=1e-6)
+            sop_value = public_fair - max(0, public_fair-public_book)*a['public_gain_tax_rate'] + (v['equity_method_investments']-public_book)*a['residual_book_multiple']
+            sop = case['sum_of_parts']
+            if not all(close(sop[k], expected) for k,expected in {'public_fair_value':public_fair,'public_gain_tax_proxy':max(0,public_fair-public_book)*a['public_gain_tax_rate'],'residual_carrying_value':v['equity_method_investments']-public_book,'residual_value':(v['equity_method_investments']-public_book)*a['residual_book_multiple'],'value':sop_value}.items()):
+                raise ValueError('investment sum of parts differs')
+            inp = case['inputs']
+            expected = {'discount_rate':a['discount_rate'],'terminal_growth':a['terminal_growth'], 'terminal_return_on_capital':a['terminal_return_on_capital'], 'shares':shares, 'nonoperating_assets':cash*(1-a['required_cash_fraction'])+sop_value, 'debt_and_other_claims':debt, 'outstanding_awards_value':revenue*a['awards_fraction_revenue']}
+            if not all(close(inp[k], x) for k,x in expected.items()) or len(case['rows']) != len(a['growth_rates']):
+                raise ValueError('bridge or scenario differs')
+            bridge = case['bridge_detail']
+            expected_bridge = {'cash_and_investments':cash, 'required_operating_cash':cash*a['required_cash_fraction'],
+                               'equity_method_earnings':0, 'equity_method_multiple':0,
+                               'equity_method_other_value':sop_value, 'equity_method_value':sop_value}
+            if not all(close(bridge[k], x) for k,x in expected_bridge.items()):
+                raise ValueError('bridge detail differs')
+            current = revenue
+            for row, growth in zip(case['rows'], a['growth_rates']):
+                nxt = current*(1+growth)
+                expected_row = {'revenue':nxt,'ebit':nxt*a['operating_margin'], 'tax_rate':a['tax_rate'], 'depreciation':nxt*v['depreciation']/revenue, 'capex':nxt*v['capex']/revenue, 'working_capital_investment':(nxt-current)*a['working_capital_per_incremental_revenue']}
+                if not all(close(row[k],x) for k,x in expected_row.items()):
+                    raise ValueError('scenario row differs')
+                current = nxt
+            values.append(case['per_share'])
+        if values != sorted(values) or not all(close(packet[k], x) for k,x in zip(('low','mid','high'),values)):
+            raise ValueError('range differs')
+        supported = set(values)
+        base_case = packet['scenarios']['base']
+        sensitivity = packet.get('discount_sensitivity', {})
+        for label, delta in (('lower_rate', -.01), ('higher_rate', .01)):
+            rate = base_case['inputs']['discount_rate'] + delta
+            if rate <= base_case['inputs']['terminal_growth']:
+                if label in sensitivity: raise ValueError('invalid sensitivity rate')
+                continue
+            case = sensitivity[label]
+            if checker.verify_component_dcf(case): raise ValueError('sensitivity does not recompute')
+            for key, value in base_case['inputs'].items():
+                if not close(case['inputs'][key], rate if key == 'discount_rate' else value):
+                    raise ValueError('sensitivity changes another assumption')
+            keys = ('revenue','ebit','tax_rate','depreciation','capex','working_capital_investment')
+            if len(case['rows']) != len(base_case['rows']) or any(not close(row[k], base[k]) for row,base in zip(case['rows'],base_case['rows']) for k in keys):
+                raise ValueError('sensitivity forecast differs')
+            supported.update((rate*100, case['per_share']))
+        if base_case['enterprise_value'] > 0:
+            supported.add(base_case['terminal_present_value']/base_case['enterprise_value']*100)
+        def add_numbers(x):
+            if isinstance(x, dict):
+                for val in x.values(): add_numbers(val)
+            elif isinstance(x, list):
+                for val in x: add_numbers(val)
+            elif isinstance(x, (int,float)) and not isinstance(x,bool): supported.add(float(x))
+        add_numbers(assumptions)
+        if market:
+            prices,_ = market_values(market)
+            for price in prices:
+                if price > 0: supported.update((x/price-1)*100 for x in values)
+        return supported, []
+    except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):
+        return set(), ['refused: component forecast inputs, sources, assumptions, or calculations are invalid']
 
 
 def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]:

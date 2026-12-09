@@ -1021,7 +1021,10 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
         conversion = cfo_value / net_income_value
         fields = f"operation=divide|inputs={cfo_value};{net_income_value}|result={conversion}|definition=cash from operations / net income"
         direction = "exceeded" if conversion >= 1 else "was below"
-        lines.append(f"**Insight: Cash conversion was {conversion:.2%}; operating cash flow {direction} reported net income before capital spending.** <!-- [source: ratio|{fields}] -->")
+        implication = ("This supports internally funded investment, although working-capital timing and capital spending can change the cash available to owners."
+                       if conversion >= 1 else
+                       "Earnings converted less fully to operating cash, which can constrain internally funded investment; working-capital timing may affect the comparison.")
+        lines.append(f"**Insight: Cash conversion was {conversion:.2%}; operating cash flow {direction} reported net income before capital spending. {implication}** <!-- [source: ratio|{fields}] -->")
     else:
         cfo_entry = concepts.get("cash_from_operations") or {}
         capex_entry = concepts.get("capex") or {}
