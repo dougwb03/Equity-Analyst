@@ -1188,8 +1188,7 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
             continue
         citations = " ".join(f"<!-- [source: {source}] -->" for source in SOURCE.findall(line))
         score = re.match(
-            r"^(\s*(?:[-*]\s*)?\*\*(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\*\*\s*[1-5]\s*/\s*5\s*(?:—|-)?|"
-            r"\s*(?:[-*]\s*)?(?:Demand momentum|Expansion capacity|Strategic durability)\s*:\s*[1-5]\s*/\s*5\s*(?:—|-)?)(?:\s*)",
+            r"^(\s*(?:[-*]\s*)?(?:\*\*)?(?:Demand momentum|Expansion capacity|Strategic durability)\s*:(?:\*\*)?\s*(?:\*\*)?[1-5]\s*/\s*5\s*(?:—|-)?(?:\*\*)?)(?:\s*)",
             line, re.I,
         )
         if score:

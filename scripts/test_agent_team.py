@@ -567,6 +567,16 @@ class AgentTeamTests(unittest.TestCase):
             self.assertNotIn("9%", gated)
             self.assertNotIn("saved evidence does not establish", gated)
 
+    def test_source_gate_retains_label_when_score_is_bold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '8-K_exhibit_99_1.txt').write_text('Expansion plans include new locations.\n')
+            report = 'Expansion capacity: **5/5 —** Expansion plans include 20 new locations. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->'
+            result = agent_team.source_gate(report, run, {'concepts': {}})
+            self.assertIn('Expansion capacity: **5/5 —**', result)
+            self.assertNotIn('20', result)
+            self.assertNotIn("The saved evidence does not establish the model's numeric detail", result)
+
     def test_source_gate_keeps_supported_qualitative_sentence_in_mixed_paragraph(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)
