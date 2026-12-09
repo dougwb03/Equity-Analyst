@@ -414,6 +414,21 @@ class WorksheetHookTests(unittest.TestCase):
                 ["refused: final report does not contain the saved source-gated team report"],
             )
 
+    def test_final_report_accepts_currency_escaping_but_rejects_changed_amounts(self):
+        from dashboard_view import financial_markdown
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);run=self.fixture(root);sheet=run/'worksheet.md'
+            sheet.write_text('Revenue: $100\n')
+            (run/'verified_report.md').write_text('Verification record\n')
+            (run/'investment_report.md').write_text('Amount: $100\n')
+            original='Filings read: 10-K\nAmount: $100\n## Verification record\nChecked.\nRevenue: $100\n'
+            report=run/'desk_report.md'
+            for text in (original,financial_markdown(original)):
+                report.write_text(text)
+                self.assertEqual(checker.verify_final_report(report,sheet,root/'settings.json',root/'market.json'),[])
+                report.write_text(text.replace('$100','$101',1))
+                self.assertTrue(checker.verify_final_report(report,sheet,root/'settings.json',root/'market.json'))
+
     def test_final_report_refuses_instruction_echo(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"

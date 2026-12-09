@@ -862,6 +862,7 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     from desk import client_team_report, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT
+    from dashboard_view import financial_markdown
     team_text = client_team_report(team_text)
     if any(_PROMPT_ECHO_HEADING.match(line.strip()) or _PROMPT_ECHO_TEXT.search(line)
            for line in report_text.splitlines()):
@@ -871,11 +872,12 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
     # source-gated team report, but an exact-byte comparison would reject
     # that safe additive formatting change.
     retained_lines = [line.strip() for line in team_text.splitlines() if line.strip()]
-    if any(line not in report_text for line in retained_lines):
+    formatted_lines = [line.strip() for line in financial_markdown(team_text).splitlines() if line.strip()]
+    if not (all(line in report_text for line in retained_lines) or all(line in report_text for line in formatted_lines)):
         return ["refused: final report does not contain the saved source-gated team report"]
     if "## Verification record" not in report_text:
         return ["refused: final report has no verification record summary"]
-    if worksheet_text not in report_text:
+    if worksheet_text not in report_text and financial_markdown(worksheet_text) not in report_text:
         return ["refused: final report does not contain the checked worksheet"]
     return verify(worksheet, settings_path, market_path)
 

@@ -551,7 +551,8 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
-    path=run_dir/"final_desk_report.md"; path.write_text("\n".join(text)+"\n",encoding="utf-8")
+    from dashboard_view import financial_markdown
+    path=run_dir/"final_desk_report.md"; path.write_text(financial_markdown("\n".join(text)+"\n"),encoding="utf-8")
     write_client_brief(run_dir, ticker, body, verified.read_text(encoding="utf-8"))
     return path
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:

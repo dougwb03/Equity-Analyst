@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description, withhold_legacy_peer_conclusions
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description, withhold_legacy_peer_conclusions
 from desk import sanitize_client_text
 import os
 import shlex
@@ -48,7 +48,7 @@ def report_for_page(report: str) -> str:
     page already shows each citation in the Verification Marks table, so the
     reader does not need those hidden records in the rendered prose.
     """
-    return re.sub(r"\s*<!--\s*\[source:.*?\]\s*-->", "", report, flags=re.I)
+    return financial_markdown(re.sub(r"\s*<!--\s*\[source:.*?\]\s*-->", "", report, flags=re.I))
 
 
 def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, Path | None]:
@@ -232,6 +232,10 @@ st.markdown("""
     [data-testid="stMetric"] { background: #fff; border: 1px solid var(--ledger-line);
         border-radius: 9px; padding: 0.75rem 0.9rem; }
     .stProgress > div > div > div > div { background: var(--ledger-sky); }
+    [data-testid="stMarkdownContainer"] table { display: block; width: 100%; max-width: 100%; overflow-x: auto; }
+    [data-testid="stMarkdownContainer"] th, [data-testid="stMarkdownContainer"] td {
+        vertical-align: top; word-break: normal; overflow-wrap: normal; }
+    [data-testid="stMarkdownContainer"] td:last-child { overflow-wrap: anywhere; }
     h2, h3 { color: var(--ledger-navy); }
     @media (max-width: 700px) {
         .ledger-masthead-note { display: none; }
@@ -365,10 +369,10 @@ with dashboard_tab:
             shown_market = current_market.get('data') if current_market.get('run') == str(report) else data['market']
             shown_rows = price_rows(shown_market or {})
             if shown_rows:
-                st.markdown(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}")
+                st.markdown(report_for_page(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}"))
             cols = st.columns([1, 3])
             cols[0].metric("Worksheet recommendation", recommendation.upper())
-            cols[1].markdown("**Why:** " + data['rationale'])
+            cols[1].markdown(report_for_page("**Why:** " + data['rationale']))
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'] + ' ' + data['conviction'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
@@ -381,9 +385,9 @@ with dashboard_tab:
         from scripts.peer_interpretation import interpretation, recent_context, eligible, result_supported
         relative_packet = packet(report.parent / 'relative_value.json')
         if relative_packet:
-            st.markdown('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {})))
+            st.markdown(report_for_page('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {}))))
             for item in recent_context(report.parent):
-                st.caption(item)
+                st.caption(report_for_page(item))
         report_body = report.read_text(encoding='utf-8')
         positioning = section(report_body, 'Market Positioning and Growth Outlook')
         overview_text = section(report_body, 'Overview')
@@ -418,13 +422,13 @@ with dashboard_tab:
                 st.write(f"Annual operating margin: {percent(margin)}.")
             cash = derived.get('free_cash_flow_proxy')
             if isinstance(cash, (int, float)) and cash > 0:
-                st.write(f"Annual operating cash flow after capital spending: {money(cash)}.")
+                st.write(report_for_page(f"Annual operating cash flow after capital spending: {money(cash)}."))
         with risks:
             st.markdown('**Risks**')
             if isinstance(derived.get('operating_margin'), (int, float)) and derived['operating_margin'] < 0:
                 st.write(f"Annual operating margin: {percent(derived['operating_margin'])}.")
             if isinstance(derived.get('free_cash_flow_proxy'), (int, float)) and derived['free_cash_flow_proxy'] < 0:
-                st.write(f"Annual operating cash flow after capital spending: {money(derived['free_cash_flow_proxy'])}.")
+                st.write(report_for_page(f"Annual operating cash flow after capital spending: {money(derived['free_cash_flow_proxy'])}."))
             growth = derived.get('revenue_growth')
             if isinstance(growth, (int, float)) and growth < 0:
                 st.write(f"Annual revenue change: {percent(growth)}; monitor demand in the next comparable period.")
@@ -436,12 +440,12 @@ with dashboard_tab:
             targets = [x for x in data['guidance'].get('guidance_rows', []) if x.get('metric') and x.get('target') and x.get('accession') == data['guidance'].get('current_accession')]
             if targets:
                 target_row = targets[0]
-                st.write(f"{target_row.get('period', 'Next period')}: {target_row['metric']} guidance {target_row['target']}.")
+                st.write(report_for_page(f"{target_row.get('period', 'Next period')}: {target_row['metric']} guidance {target_row['target']}."))
             else:
                 st.write('The next earnings release can update the operating outlook.')
         valuation_text = valuation_description(data)
         if valuation_text:
-            st.caption(valuation_text)
+            st.caption(report_for_page(valuation_text))
         st.markdown("### Company snapshot")
         fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end') or 'period not established'
         st.caption(f"Annual filing figures · year ended {fperiod}. Ratios use the saved annual financial evidence; they are not current-quarter measures.")
@@ -463,11 +467,11 @@ with dashboard_tab:
                 st.markdown('### Recent reported quarter')
                 quarter_columns = st.columns(min(len(latest_rows), 3))
                 for column, row in zip(quarter_columns, latest_rows[:3]):
-                    column.metric(row['Line item'].capitalize(), f"{row['Value']:,.2f} {row['Units']}", help=f"{row['Fiscal period']} · {row['Basis']} · {row['Source']}")
+                    column.metric(row['Line item'].capitalize(), quarterly_value(row), help=f"{row['Fiscal period']} · {row['Basis']} · {row['Source']}")
                 st.caption(f"{latest_rows[0]['Fiscal period']} · metric units and accounting basis appear in each card's details.")
         target = peer.get('target', {})
         if isinstance(target.get('p_e'), (int, float)):
-            st.caption(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target.get('price_date', 'date not established')}.")
+            st.caption(report_for_page(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target.get('price_date', 'date not established')}."))
         st.markdown('### Research signals')
         signal_cards = []
         relative_result = relative_packet.get('result', {}) if isinstance(relative_packet.get('result'), dict) else {}
@@ -528,7 +532,7 @@ with summary_tab:
     st.subheader('Report Summary')
     if report:
         summary = sanitize_client_text(report_summary(report.parent, report))
-        st.download_button('Download report summary (Markdown)', data=summary.encode('utf-8'),
+        st.download_button('Download report summary (Markdown)', data=financial_markdown(summary).encode('utf-8'),
                            file_name=f'{report.parent.name}_summary.md', mime='text/markdown')
         st.markdown(report_for_page(summary), unsafe_allow_html=False)
     else:
@@ -539,11 +543,11 @@ with report_tab:
     if report:
         historical_peers = packet(report.parent / 'relative_value.json').get('peers', [])
         report_text = withhold_legacy_peer_conclusions(sanitize_client_text(report.read_text(encoding='utf-8')), historical_peers)
-        st.download_button('Download Markdown report', data=report_text.encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
+        st.download_button('Download Markdown report', data=financial_markdown(report_text).encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
         if not re.search(r'(?m)^## Client decision\s*$', report_text):
             saved_decision = dashboard_data(report.parent, report)
             if saved_decision['recommendation']:
-                st.markdown(f"### Worksheet decision: {saved_decision['recommendation'].upper()}\n\n{saved_decision['rationale']}")
+                st.markdown(report_for_page(f"### Worksheet decision: {saved_decision['recommendation'].upper()}\n\n{saved_decision['rationale']}"))
         headings = re.findall(r'(?m)^## ([^\n]+)$', report_text)
         with st.expander('Report section navigation'):
             for heading in headings:

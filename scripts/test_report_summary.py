@@ -1,14 +1,53 @@
 import json
+import importlib.util
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from dashboard_view import dashboard_data, investment_factsheet, quarterly_income, report_summary, verification_rows_for_display, valuation_description
+from dashboard_view import dashboard_data, investment_factsheet, quarterly_income, quarterly_value, financial_markdown, report_summary, verification_rows_for_display, valuation_description
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReportSummaryTests(unittest.TestCase):
+    def test_financial_markdown_preserves_currency_ranges_and_code(self):
+        text='Revenue $1.2 billion to $1.4 billion; EPS -$0.50. `cost $5` <!-- $6 -->'
+        rendered=financial_markdown(text)
+        self.assertEqual(rendered, r'Revenue \$1.2 billion to \$1.4 billion; EPS -\$0.50. `cost $5` <!-- $6 -->')
+        self.assertEqual(financial_markdown(rendered),rendered)
+        self.assertEqual(financial_markdown('Between $.50 and $1.00.'),r'Between \$.50 and \$1.00.')
+
+    def test_quarterly_values_use_readable_units_without_changing_data(self):
+        row={'Value':2_343_394_000.0,'Units':'USD'}
+        self.assertEqual(quarterly_value(row),'$2.34B')
+        self.assertEqual(row['Value'],2_343_394_000.0)
+        self.assertEqual(quarterly_value({'Value':1.74,'Units':'USD per diluted share'}),'$1.74 per share')
+
+    def test_scenario_table_caption_is_outside_the_table(self):
+        from markdown_it import MarkdownIt
+        run=ROOT/'runs/LULU_2026-12-09_15-36-14_EST'
+        summary=report_summary(run)
+        section=summary.split('## Bull / base / bear conditions',1)[1].split('\n## ',1)[0]
+        html=MarkdownIt('commonmark').enable('table').render(financial_markdown(section))
+        self.assertIn('</table>\n<p>These are monitoring conditions',html)
+        self.assertIn('$921.7 million',html)
+
+    def test_summary_keeps_saved_company_specific_investment_cases(self):
+        source=ROOT/'runs/LULU_2026-12-09_15-36-14_EST'
+        spec=importlib.util.spec_from_file_location('summary_thesis',ROOT/'Thesis Matrix/thesis_matrix.py')
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            run=Path(directory)
+            for name in ('facts.json','guidance_monitor.json','8-K_exhibit_99_1.txt'):
+                shutil.copy2(source/name,run/name)
+            module.build(run)
+            summary=report_summary(run)
+            self.assertIn('Investment cases — net revenue, 2026',summary)
+            self.assertIn('$10.260 billion to $10.360 billion',summary)
+            self.assertIn('- Bull:',summary)
+            self.assertIn('- Bear:',summary)
+
     def test_valuation_description_requires_selected_worksheet_and_explains_method(self):
         forecast={'status':'computed','model':'owner_earnings_scenarios','low':10.,'mid':20.,'high':30.,
                   'discount_sensitivity':{'lower_rate':{'discount_rate':.09,'per_share':23.},'higher_rate':{'discount_rate':.11,'per_share':18.}}}

@@ -117,6 +117,26 @@ def percent(value) -> str:
     return f'{value * 100:,.1f}%' if not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value) else 'Not available'
 
 
+def financial_markdown(text: str) -> str:
+    """Escape currency delimiters for Markdown without changing code or source comments."""
+    parts = re.split(r'(```[^\n]*\n[\s\S]*?```|`[^`\n]*`|<!--[\s\S]*?-->|https?://[^\s<>)]+)', text)
+    for index in range(0, len(parts), 2):
+        parts[index] = re.sub(r'(?<!\\)\$(?=\s*-?(?:\d|\.\d))', r'\\$', parts[index])
+    return ''.join(parts)
+
+
+def quarterly_value(row: dict) -> str:
+    """Format a displayed quarterly value without changing its stored units."""
+    value, units = row.get('Value'), str(row.get('Units') or '')
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return 'Not available'
+    if units == 'USD':
+        return money(value)
+    if units.lower() in ('usd per diluted share', 'usd per share'):
+        return f'{money(value)} per share'
+    return f'{value:,.2f} {units}'.strip()
+
+
 def valuation_description(data: dict) -> str:
     """Describe only a range that belongs to the selected worksheet."""
     forecast = data.get('forecast') or {}
@@ -238,9 +258,9 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
     if semantic.get('status') != 'completed' or not (run / 'verified_report.md').exists() or not marks or unresolved:
         lines += ['', '**Evidence status:** The saved verification record is incomplete or contains unresolved marks. Review it before relying on this summary.']
     if data['recommendation']:
-        lines.append(f"**{data['recommendation'].upper()}** — {data['rationale']}")
+        lines += ['', f"**{data['recommendation'].upper()}** — {data['rationale']}"]
         if data['conviction'] != 'Not established':
-            lines.append('Conviction: ' + data['conviction'])
+            lines += ['', 'Conviction: ' + data['conviction']]
     else:
         lines.append('The saved worksheet does not establish a recommendation.')
     selected_price = data['market'].get('valuation_price') or {}
@@ -256,7 +276,7 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
              ('Operating cash flow after capital spending', money(derived.get('free_cash_flow_proxy')))]
     facts = [(k, v) for k, v in facts if v != 'Not available']
     if facts:
-        lines += ['', '## Annual financial profile', 'Annual filing' + (f' — year ended {period}' if period else ' — period not established') + '.',
+        lines += ['', '## Annual financial profile', 'Annual filing' + (f' — year ended {period}' if period else ' — period not established') + '.', '',
                   *[f'- **{label}:** {value}' for label, value in facts]]
     report_path = run / 'investment_report.md'
     try:
@@ -276,12 +296,12 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
         latest = max(fiscal_key(item) for item in quarterly)
         latest_rows = [item for item in quarterly if fiscal_key(item) == latest]
         if latest_rows:
-            lines += ['', '## Recent reported quarter', *[f"- {row['Fiscal period']} {row['Line item']}: {row['Value']:,.2f} {row['Units']} ({row['Basis']}; {row['Source']})" for row in latest_rows[:4]]]
+            lines += ['', '## Recent reported quarter', *[f"- {row['Fiscal period']} {row['Line item']}: {quarterly_value(row)} ({row['Basis']}; {row['Source'].split(' · ', 1)[-1]})" for row in latest_rows[:4]]]
     positioning = section(saved_report, 'Market Positioning and Growth Outlook')
     if 'Analytical assessments, not issuer-reported facts.' in positioning:
         scores = [x.strip() for x in positioning.splitlines() if re.match(r'^\*\*(?:Demand momentum|Expansion capacity|Strategic durability):', x) and 'not scored' not in x]
         if scores:
-            lines += ['', '## Market positioning', 'Scores are analytical assessments.', '\n\n'.join(scores)]
+            lines += ['', '## Market positioning', 'Scores are analytical assessments.', '', '\n\n'.join(scores)]
     valuation = valuation_description(data)
     if valuation:
         lines += ['', '## Valuation', valuation]
@@ -291,6 +311,8 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
         result = relative.get('result') if isinstance(relative.get('result'), dict) else {}
         try:
             peer_text = interpretation(relative.get('target') or {}, relative.get('peers') or [], result)
+            if peer_text.startswith('A relative P/E price is not established:'):
+                peer_text = peer_text.split('. ', 1)[0].rstrip('.') + '.'
             lines += ['', '## Peer and relative valuation', peer_text,
                       'The relative comparison is not intrinsic value or a validated price target.']
         except (KeyError, TypeError, ValueError, ZeroDivisionError):
@@ -321,16 +343,23 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
     thesis = data['thesis']
     table = re.search(r'(?ms)^\| Monitor \|.*?(?=\n\s*\n|\Z)', thesis)
     if table:
-        lines += ['', '## Bull / base / bear conditions', table.group(0), 'These are monitoring conditions, not predictions.']
+        lines += ['', '## Bull / base / bear conditions', '', table.group(0), '', 'These are monitoring conditions, not predictions.']
     guided = re.search(r'(?m)^\*\*Guided operating scenario[^\n]+', thesis)
     if guided:
-        lines.append(guided.group(0))
+        lines += ['', guided.group(0)]
+    cases = re.search(r'(?ms)^\*\*Investment cases[^\n]*\n(?:- [^\n]+\n){3}[^\n]+', thesis)
+    if cases:
+        lines += ['', cases.group(0)]
     synthesis_path = run / 'investment_synthesis.md'
     try:
         synthesis = synthesis_path.read_text(encoding='utf-8', errors='replace')
     except OSError:
         synthesis = ''
     conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', synthesis)
+    if conflict and re.search(r'\bpeer\b', conflict.group(0), re.I):
+        from scripts.peer_interpretation import result_supported
+        if not result_supported(relative.get('peers', []), relative.get('result', {}), relative.get('target', {})):
+            conflict = None
     if not conflict and (run / 'investment_synthesis.md').exists():
         # Older saved summaries may predate the current deterministic synthesis.
         # Reuse the existing renderer on the saved packets without writing files.
@@ -380,7 +409,7 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
         blocks = [x.strip() for x in body.split('\n\n')]
         return [x for x in blocks if x and not x.startswith('|')][:limit]
     overview_lines = section(summary, 'Company overview and recent performance').splitlines()
-    overview = [x for x in overview_lines if x.startswith('Annual filing, business model:')][:1]
+    overview = [x.removeprefix('Annual filing, business model: ') for x in overview_lines if x.startswith('Annual filing, business model:')][:1]
     takeaways = []
     operating = (metrics.get('operating_income') or {}).get('current')
     cash = derived.get('free_cash_flow_proxy')
@@ -388,11 +417,12 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
         takeaways.append('The annual filing reports an operating profit.' if operating > 0 else 'The annual filing reports an operating loss.' if operating < 0 else 'Annual operating income was zero.')
     if isinstance(cash, (int, float)) and math.isfinite(cash):
         takeaways.append('Annual operating cash flow exceeded capital spending.' if cash > 0 else 'Annual operating cash flow did not exceed capital spending.')
-    takeaways += [x for x in overview_lines if x.startswith('Latest release, reported result:')][:1]
+    takeaways += [x.removeprefix('Latest release, reported result: ') for x in overview_lines if x.startswith('Latest release, reported result:')][:1]
     valuation = paragraphs('Valuation', 1)
     peer = paragraphs('Peer and relative valuation', 1)
     if peer:
-        peer = [' '.join(re.split(r'(?<=[.!?])\s+', peer[0])[:2])]
+        sentences = re.split(r'(?<=[.!?])\s+', peer[0])
+        peer = [' '.join(sentences[:1 if 'not established' in sentences[0].lower() else 2])]
     guidance = [x.lstrip('- ').strip() for x in section(summary, 'Management guidance and delivery').splitlines() if x.strip()][:3]
     strategy = paragraphs('Strategic developments', 2)
     analyst = packet(run / 'analyst_consensus.json')
@@ -410,7 +440,7 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
             return ''
         return f'<section><h2>{clean(title)}</h2>' + ''.join(f'<p>{clean(item)}</p>' for item in items) + '</section>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{company} investment brief</title><style>
-body{{margin:0;background:#f3f6f6;color:#203345;font:15px/1.5 Arial,sans-serif}}main{{max-width:950px;margin:auto;padding:24px}}header{{background:#102339;color:white;border-radius:14px;padding:24px}}h1{{margin:0;font-size:26px}}header p{{margin:5px 0;color:#c4d2da}}section{{background:white;border:1px solid #dce5e4;border-radius:10px;padding:18px;margin-top:14px}}h2{{font-size:16px;margin:0 0 8px}}p{{margin:7px 0}}.decision{{border-left:5px solid #87959a}}.decision.buy{{border-left-color:#208360}}.decision.hold{{border-left-color:#b18434}}.decision.sell{{border-left-color:#b05050}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}}.card{{background:#f5f8f7;border-radius:7px;padding:12px}}.card span{{display:block;color:#617782;font-size:12px}}.card strong{{font-size:18px}}.label{{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a8d0c5}}.action{{font-size:25px;font-weight:bold}}small{{color:#627581}}
+body{{margin:0;background:#f3f6f6;color:#203345;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere}}main{{max-width:950px;margin:auto;padding:24px}}header{{background:#102339;color:white;border-radius:14px;padding:24px}}h1{{margin:0;font-size:26px}}header p{{margin:5px 0;color:#c4d2da}}section{{background:white;border:1px solid #dce5e4;border-radius:10px;padding:18px;margin-top:14px}}h2{{font-size:16px;margin:0 0 8px}}p{{margin:7px 0}}.decision{{border-left:5px solid #87959a}}.decision.buy{{border-left-color:#208360}}.decision.hold{{border-left-color:#b18434}}.decision.sell{{border-left-color:#b05050}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}}.card{{background:#f5f8f7;border-radius:7px;padding:12px}}.card span{{display:block;color:#617782;font-size:12px}}.card strong{{font-size:18px}}.label{{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a8d0c5}}.action{{font-size:25px;font-weight:bold}}small{{color:#627581}}
 </style></head><body><main><header><div class="label">Team Ledger · Investment brief</div><h1>{company} {ticker}</h1><p>{clean(price)}</p></header><section class="decision {decision_class}"><div class="action">{decision}</div><p>{rationale}</p>{evidence_warning}</section>{blocks('Investment takeaways',takeaways[:3])}{annual_section}{blocks('Company overview',overview)}{blocks('Valuation',valuation)}{blocks('Peer valuation',peer)}{blocks('Guidance',guidance)}{blocks('Strategic developments',strategy)}{blocks('Investor monitors',monitors[:4])}{blocks('External analyst context',consensus)}<section><small>Based on saved research. The worksheet is the authoritative client decision; forecasts and relative prices are not validated targets. See the final report and verification records for sources and limitations.</small></section></main></body></html>'''
 
 

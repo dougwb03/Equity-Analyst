@@ -198,7 +198,7 @@ class DeskTests(unittest.TestCase):
             report=desk.final_report(run,'TEST',{}).read_text()
             lead=report.split('## Client decision',1)[1].split('## Verification record',1)[0]
             self.assertIn('What could change the view',lead)
-            self.assertIn('$10 million to $12 million',lead)
+            self.assertIn(r'\$10 million to \$12 million',lead)
             scenario['target']='$90 million to $100 million'
             (run/'bull_bear_thesis.json').write_text(json.dumps({'annual_guidance_scenario':scenario}))
             report=desk.final_report(run,'TEST',{}).read_text()
