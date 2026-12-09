@@ -549,6 +549,90 @@ class AgentTeamTests(unittest.TestCase):
             )
             self.assertIn("file=8-K_exhibit_99_1.txt|line=1", repaired)
 
+    def test_lulu_quarterly_revenue_rejects_unrelated_annual_xbrl_facts(self):
+        run = Path(__file__).resolve().parents[1] / 'runs/LULU_2026-12-09_10-18-35_EST'
+        facts = agent_team.json.loads((run/'facts.json').read_text())
+        claim = 'In the third quarter of fiscal 2026, net revenue decreased 9% to $2.3 billion.'
+        for number, key in [('9%', 'stock_compensation'), ('$2.3', 'cash_from_operations')]:
+            entry = facts['concepts'][key]; item = entry['prior']
+            record = agent_team.xbrl_record(entry, item)
+            fields = agent_team.source_fields(agent_team.SOURCE.findall(record)[0])
+            self.assertEqual(agent_team.machine_mark(claim, number, fields, run, facts)[0], 'unsupported')
+            self.assertEqual(agent_team.line_source_for_display_number(number, claim, run, facts),
+                             '[source: line|file=8-K_exhibit_99_1.txt|line=13]')
+            self.assertEqual(agent_team.machine_mark(claim, number,
+                {'kind':'line','file':'8-K_exhibit_99_1.txt','line':'13'}, run, facts)[0], 'correct')
+
+    def test_financial_line_requires_metric_direction_unit_and_quarter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp); release = run/'8-K_exhibit_99_1.txt'
+            release.write_text('For the third quarter of 2026:\nComparable sales decreased 9%.\nNet revenue increased 9% to $2.3 million.\n')
+            fields = {'kind':'line','file':release.name,'line':'2'}
+            claim = 'In the third quarter of 2026, revenue decreased 9% to $2.3 billion.'
+            self.assertEqual(agent_team.machine_mark(claim, '9%', fields, run, {'concepts':{}})[0], 'unsupported')
+            self.assertIsNone(agent_team.line_source_for_display_number('9%', claim, run, {'concepts':{}}))
+            self.assertIsNone(agent_team.line_source_for_display_number('$2.3', claim, run, {'concepts':{}}))
+            release.write_text('For the second quarter of 2026:\nNet revenue decreased 9% to $2.3 billion.\n')
+            self.assertIsNone(agent_team.line_source_for_display_number('9%', claim, run, {'concepts':{}}))
+            release.write_text('For the third quarter of 2026:\nNet revenue decreased 9% to $2.3 billion.\n')
+            for number in ('9%', '$2.3'):
+                self.assertEqual(agent_team.line_source_for_display_number(number, claim, run, {'concepts':{}}),
+                                 '[source: line|file=8-K_exhibit_99_1.txt|line=2]')
+
+    def test_matching_ratio_must_measure_the_claimed_metric(self):
+        source = {'kind':'ratio','operation':'divide','inputs':'9;100','result':'0.09',
+                  'definition':'net income / total assets'}
+        self.assertEqual(agent_team.machine_mark('Revenue grew 9%.', '9%', source, Path('.'), {'concepts':{}})[0], 'unsupported')
+        source.update(operation='percent_change', inputs='109;100', definition='(revenue - prior revenue) / prior revenue')
+        self.assertEqual(agent_team.machine_mark('Revenue grew 9%.', '9%', source, Path('.'), {'concepts':{}})[0], 'correct')
+        self.assertNotEqual(agent_team.machine_mark('Revenue fell 9%.', '9%', source, Path('.'), {'concepts':{}})[0], 'correct')
+        source.update(inputs='91;100', result='-0.09')
+        self.assertEqual(agent_team.machine_mark('Revenue fell 9%.', '9%', source, Path('.'), {'concepts':{}})[0], 'correct')
+        self.assertEqual(agent_team.machine_mark('Revenue fell 9% in the third quarter of 2026.', '9%', source, Path('.'), {'concepts':{}})[0], 'unsupported')
+        source.update(operation='divide', inputs='9;100', result='0.09', definition='net income / total assets')
+        self.assertEqual(agent_team.machine_mark('Return on invested capital was 9%.', '9%', source, Path('.'), {'concepts':{}})[0], 'unsupported')
+
+    def test_direction_after_the_number_must_also_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp); (run/'8-K_exhibit_99_1.txt').write_text('Revenue increased 9%.\n')
+            fields = {'kind':'line','file':'8-K_exhibit_99_1.txt','line':'1'}
+            self.assertEqual(agent_team.machine_mark('A 9% decline in revenue.', '9%', fields, run, {'concepts':{}})[0], 'unsupported')
+            self.assertEqual(agent_team.machine_mark('Revenue was 9%.', '9%', fields, run, {'concepts':{}})[0], 'unsupported')
+
+    def test_value_before_metric_and_period_mismatch_do_not_bypass_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp); path = run/'8-K_exhibit_99_1.txt'
+            path.write_text('For the third quarter of 2026:\nOperating cash flow was $2.3 billion.\n')
+            claim = 'In the third quarter of 2026, $2.3 billion in revenue was reported.'
+            self.assertIsNone(agent_team.line_source_for_display_number('$2.3', claim, run, {'concepts':{}}))
+            path.write_text('For the third quarter of 2025:\nNet revenue was $2.3 billion.\n')
+            self.assertIsNone(agent_team.line_source_for_display_number('$2.3', claim, run, {'concepts':{}}))
+            path.write_text('For the third quarter of 2026:\nOperating cash flow was $2.3 billion.\n')
+            claim = 'Operating cash flow rose to $1 billion and $2.3 billion in revenue was reported in the third quarter of 2026.'
+            self.assertIsNone(agent_team.line_source_for_display_number('$2.3', claim, run, {'concepts':{}}))
+
+    def test_adjusted_and_reported_revenue_are_not_interchangeable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp); (run/'8-K_exhibit_99_1.txt').write_text('Adjusted revenue increased 9%.\n')
+            self.assertIsNone(agent_team.line_source_for_display_number('9%', 'Revenue increased 9%.', run, {'concepts':{}}))
+            (run/'8-K_exhibit_99_1.txt').write_text('Management expects revenue to increase 9%.\n')
+            self.assertIsNone(agent_team.line_source_for_display_number('9%', 'Revenue increased 9%.', run, {'concepts':{}}))
+
+    def test_xbrl_revenue_fact_requires_compatible_period(self):
+        item = {'val': 2_300_000_000, 'start':'2025-01-01', 'end':'2025-12-31', 'fy':2025, 'fp':'FY'}
+        entry = {'label':'Revenue', 'tag':'us-gaap:Revenues', 'current':item}
+        facts = {'concepts':{'total_revenue':entry}}
+        fields = agent_team.source_fields(agent_team.SOURCE.findall(agent_team.xbrl_record(entry,item))[0])
+        self.assertEqual(agent_team.machine_mark('Annual revenue was $2.3 billion.', '$2.3', fields, Path('.'), facts)[0], 'correct')
+        self.assertEqual(agent_team.machine_mark('Annual revenue was $2.3 billion.', '$2.3', {**fields, 'period':'2025-12-31'}, Path('.'), facts)[0], 'correct')
+        self.assertEqual(agent_team.machine_mark('Third quarter fiscal 2025 revenue was $2.3 billion.', '$2.3', fields, Path('.'), facts)[0], 'unsupported')
+        self.assertEqual(agent_team.machine_mark('Q3 FY2025 revenue was $2.3 billion.', '$2.3', fields, Path('.'), facts)[0], 'unsupported')
+        previous = {'val': 2_300_000_000, 'start':'2024-01-01', 'end':'2024-12-31', 'fy':2025, 'fp':'FY'}
+        entry['prior'] = previous
+        prior_fields = agent_team.source_fields(agent_team.SOURCE.findall(agent_team.xbrl_record(entry,previous))[0])
+        self.assertEqual(agent_team.machine_mark('Fiscal 2025 revenue was $2.3 billion.', '$2.3', prior_fields, Path('.'), facts)[0], 'unsupported')
+        self.assertEqual(agent_team.machine_mark('Fiscal 2024 revenue was $2.3 billion.', '$2.3', prior_fields, Path('.'), facts)[0], 'correct')
+
     def test_source_gate_removes_an_unsupported_numeric_insight_but_keeps_its_source(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

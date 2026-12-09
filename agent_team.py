@@ -1074,6 +1074,185 @@ def report_claim_numbers(line: str) -> list[str]:
     return values
 
 
+_FINANCIAL_METRICS = (
+    ('comparable_sales', r'\b(?:comparable|same.store)\s+sales\b'),
+    ('operating_cash_flow', r'\b(?:cash (?:from|provided by|generated from) operat(?:ions|ing activities)|operating cash flow|cash_from_operations|netcashprovidedbyusedinoperatingactivities)\b'),
+    ('stock_compensation', r'\b(?:stock.based compensation|share.based compensation|stock_compensation|sharebasedcompensation)\b'),
+    ('free_cash_flow', r'\b(?:free.cash.flow|free_cash_flow)\b'),
+    ('operating_margin', r'\b(?:operating margin|operating_margin)\b'),
+    ('gross_margin', r'\b(?:gross margin|gross_margin)\b'),
+    ('gross_profit', r'\b(?:gross profit|gross_profit|grossprofit)\b'),
+    ('operating_income', r'\b(?:operating (?:income|profit|loss)|income (?:loss )?from operations|operating_income|operatingincomeloss)\b'),
+    ('net_income', r'\b(?:net (?:income|earnings|loss)|net_income|netincomeloss)\b'),
+    ('eps', r'\b(?:earnings per share|diluted eps|basic eps|eps|diluted_eps|earningspersharediluted)\b'),
+    ('revenue', r'\b(?:net operating revenues?|net revenues?|total revenues?|revenues?|net sales|sales|total_revenue|revenuefromcontractwithcustomerexcludingassessedtax|salesrevenuenet)\b'),
+    ('capital_spending', r'\b(?:capital (?:spending|expenditures?)|capex|paymentstoacquirepropertyplantandequipment)\b'),
+    ('operating_expenses', r'\b(?:operating expenses?|cost of (?:goods|sales)|costs? of revenue)\b'),
+    ('debt', r'\b(?:debt|borrowings?)\b'),
+    ('cash', r'\b(?:cash and cash equivalents|cash_and_equivalents|cashandcashequivalentsatcarryingvalue)\b'),
+    ('assets', r'\b(?:total assets|total_assets|assets)\b'),
+    ('liabilities', r'\b(?:total liabilities|total_liabilities|liabilities)\b'),
+    ('investments', r'\b(?:equity.method investments?|short.term investments?|long.term investments?|marketable securities)\b'),
+    ('dividends', r'\b(?:dividends?|dividend payments?)\b'),
+    ('unspecified_income', r'\b(?:earnings|income|profit)\b'),
+    ('unspecified_cash_flow', r'\bcash flow\b'),
+    ('unspecified_margin', r'\bmargin\b'),
+)
+
+
+def _metric_before_number(text: str, number: str) -> str | None:
+    """Identify the nearest named metric before this displayed number."""
+    text = re.sub(r'<!--.*?-->', '', text)
+    position = text.find(number)
+    if position < 0:
+        return None
+    suffix = text[position + len(number):position + len(number) + 100]
+    postposed = re.match(r'\s*(?:billion|million|thousand)?\s+(?:in|of)\s+', suffix, re.I)
+    if postposed:
+        tail = suffix[postposed.end():]
+        direct = [(match.start(), -len(match.group()), name) for name, pattern in _FINANCIAL_METRICS
+                  for match in re.finditer(pattern, tail, re.I)]
+        if direct and min(direct)[0] <= 15:
+            return min(direct)[2]
+    prefix = text[:position]
+    matches = [(match.end(), len(match.group()), name) for name, pattern in _FINANCIAL_METRICS
+               for match in re.finditer(pattern, prefix, re.I)]
+    if matches:
+        return max(matches)[2]
+    following = [(match.start(), -len(match.group()), name) for name, pattern in _FINANCIAL_METRICS
+                 for match in re.finditer(pattern, suffix, re.I)]
+    return min(following, default=(0, 0, None))[2]
+
+
+def _period_description(text: str) -> tuple[str | None, str | None]:
+    quarter = re.search(r'\b(first|second|third|fourth|[1-4](?:st|nd|rd|th))\s+quarter\b', text, re.I)
+    shorthand = re.search(r'\bq([1-4])\b', text, re.I)
+    labels = {'first':'1','1st':'1','second':'2','2nd':'2','third':'3','3rd':'3','fourth':'4','4th':'4'}
+    year = re.search(r'\b(?:fiscal\s+)?(?:year\s+)?(?:fy\s*)?(20\d{2})\b', text, re.I)
+    return (labels[quarter.group(1).lower()] if quarter else shorthand.group(1) if shorthand else None, year.group(1) if year else None)
+
+
+def _change_direction(text: str, token: str) -> str | None:
+    position = text.find(token)
+    prefix = text[:position].lower()[-100:]
+    pattern = r'\b(increas\w*|grew|growth|ris(?:e|es|ing)|rose|up|decreas\w*|declin\w*|fell|fall|down|reduc\w*)\b'
+    changes = list(re.finditer(pattern, prefix))
+    if not changes:
+        suffix = re.split(r'[,;.]', text[position + len(token):].lower(), maxsplit=1)[0]
+        changes = list(re.finditer(pattern, suffix))[:1]
+    if not changes:
+        return None
+    return 'down' if re.match(r'decreas|declin|fell|fall|down|reduc', changes[-1].group()) else 'up'
+
+
+def _shared_claim_context(claim: str, source: str) -> bool:
+    """Require some shared meaning when the metric is not in the vocabulary."""
+    stop = {'the', 'and', 'for', 'was', 'were', 'with', 'from', 'that', 'this', 'total',
+            'reported', 'company', 'quarter', 'fiscal', 'year', 'million', 'billion',
+            'percent', 'increased', 'decreased', 'increase', 'decrease'}
+    def words(text: str) -> set[str]:
+        return {word for word in re.findall(r'[a-z]{4,}', text.lower()) if word not in stop}
+    return bool(words(re.sub(r'<!--.*?-->', '', claim)) & words(source))
+
+
+def _financial_line_compatible(claim: str, number: str, source: str, candidate: str, context: str) -> bool:
+    claim = re.sub(r'<!--.*?-->', '', claim)
+    metric = _metric_before_number(claim, number)
+    if not metric:
+        if not _shared_claim_context(claim, source):
+            return False
+        claim_percent = number.endswith('%') or bool(re.search(rf'{re.escape(number)}\s+percent\b', claim, re.I))
+        source_percent = candidate.endswith('%') or bool(re.search(rf'{re.escape(candidate)}\s+percent\b', source, re.I))
+        if claim_percent != source_percent or number.startswith('$') != candidate.startswith('$'):
+            return False
+        for unit in ('billion', 'million', 'thousand'):
+            pattern = r'\s*' + unit + r'\b'
+            if bool(re.search(re.escape(number) + pattern, claim, re.I)) != bool(re.search(re.escape(candidate) + pattern, source, re.I)):
+                return False
+        if claim_percent:
+            wanted, found = _change_direction(claim, number), _change_direction(source, candidate)
+            if wanted != found:
+                return False
+        cq, cy = _period_description(claim)
+        sq, sy = _period_description(source)
+        if cq and not sq:
+            sq, contextual_year = _period_description(context)
+            sy = sy or contextual_year
+        if cq and cq != sq or cy and cy != sy:
+            return False
+        return True
+    if _metric_before_number(source, candidate) != metric:
+        return False
+    claim_percent = number.endswith('%') or bool(re.search(rf'{re.escape(number)}\s+(?:percent|percentage points?)\b', claim, re.I))
+    source_percent = candidate.endswith('%') or bool(re.search(rf'{re.escape(candidate)}\s+(?:percent|percentage points?)\b', source, re.I))
+    if claim_percent != source_percent:
+        return False
+    if not claim_percent:
+        claim_scale = next((unit for unit in ('billion', 'million', 'thousand') if re.search(rf'{re.escape(number)}\s*{unit}\b', claim, re.I)), None)
+        source_scale = next((unit for unit in ('billion', 'million', 'thousand') if re.search(rf'{re.escape(candidate)}\s*{unit}\b', source, re.I)), None)
+        if claim_scale != source_scale or number.startswith('$') != candidate.startswith('$'):
+            return False
+    else:
+        wanted, found = _change_direction(claim, number), _change_direction(source, candidate)
+        if wanted and wanted != found or metric not in ('operating_margin', 'gross_margin') and found and not wanted:
+            return False
+    def local_qualifiers(text: str, token: str) -> str:
+        before, _, after = text.lower().partition(token.lower())
+        return before + re.split(r'[,;.]|\bor\b', after, maxsplit=1)[0]
+    claim_scope, source_scope = local_qualifiers(claim, number), local_qualifiers(source, candidate)
+    for modifier in ('americas', 'international', 'organic', 'adjusted', 'non-gaap', 'product', 'constant dollar', 'constant currency'):
+        pattern = r'\b' + re.escape(modifier) + r'\b'
+        if bool(re.search(pattern, claim_scope)) != bool(re.search(pattern, source_scope)):
+            return False
+    forward = r'\b(?:guidance|outlook|forecast\w*|expect\w*|project\w*|anticipat\w*)\b'
+    if bool(re.search(forward, claim_scope)) != bool(re.search(forward, source_scope)):
+        return False
+    cq, cy = _period_description(claim)
+    sq, sy = _period_description(source)
+    if cq and not sq:
+        sq, sy_context = _period_description(context)
+        sy = sy or sy_context
+    if cq and cq != sq or cy and cy != sy:
+        return False
+    return True
+
+
+def _xbrl_financial_compatible(claim: str, number: str, key: str, entry: dict, item: dict) -> bool:
+    claim = re.sub(r'<!--.*?-->', '', claim)
+    metric = _metric_before_number(claim, number)
+    identity = f"{key} {entry.get('label', '')} {entry.get('tag', '')} VALUE"
+    if metric and _metric_before_number(identity, 'VALUE') != metric:
+        return False
+    if not metric and not _shared_claim_context(claim, identity):
+        return False
+    if any(re.search(r'\b' + re.escape(word) + r'\b', claim, re.I) and not re.search(r'\b' + re.escape(word) + r'\b', identity, re.I)
+           for word in ('americas', 'international', 'organic', 'adjusted', 'non-gaap', 'product', 'constant dollar', 'constant currency')):
+        return False
+    if number.endswith('%') or re.search(rf'{re.escape(number)}\s+(?:percent|percentage points?)\b', claim, re.I):
+        return False
+    quarter, year = _period_description(claim)
+    if quarter and item.get('fp') != 'Q' + quarter:
+        return False
+    if quarter:
+        try:
+            duration = (datetime.fromisoformat(item['end']) - datetime.fromisoformat(item['start'])).days + 1
+        except (KeyError, TypeError, ValueError):
+            return False
+        if not 60 <= duration <= 110:
+            return False
+    if year:
+        fiscal_year = item.get('fy')
+        current = entry.get('current') or {}
+        if fiscal_year is not None and item is entry.get('prior') and fiscal_year == current.get('fy'):
+            try:
+                fiscal_year = int(fiscal_year) - 1
+            except (TypeError, ValueError):
+                return False
+        if str(fiscal_year if fiscal_year is not None else (item.get('end') or '')[:4]) != year:
+            return False
+    return True
+
+
 def line_source_for_display_number(number: str, line: str, run_dir: Path,
                                    facts: dict[str, Any]) -> str | None:
     """Return one exact source only when code can identify it without a guess."""
@@ -1095,17 +1274,17 @@ def line_source_for_display_number(number: str, line: str, run_dir: Path,
     elif "million" in lower_line:
         scale = Decimal("1000000")
     if not plain_integer:
-        for entry in facts.get("concepts", {}).values():
+        for key, entry in facts.get("concepts", {}).items():
             for period in ("current", "prior"):
                 item = entry.get(period) or {}
                 record = xbrl_record(entry, item)
-                if not record or item.get("val") is None:
+                if not record or item.get("val") is None or not _xbrl_financial_compatible(line, number, key, entry, item):
                     continue
                 actual = Decimal(str(item["val"])) / scale
                 if display_match(quoted, actual, number):
                     records.append(record)
     records = list(dict.fromkeys(records))
-    if len(records) == 1:
+    if len(records) == 1 and not _period_description(re.sub(r'<!--.*?-->', '', line))[0]:
         return records[0]
     # Otherwise use a filing line only when the formatted token has one exact
     # match. A generic integer never receives an automatic filing citation.
@@ -1135,7 +1314,8 @@ def line_source_for_display_number(number: str, line: str, run_dir: Path,
     paths.extend(path for path in sorted(run_dir.glob("*.txt")) if path not in paths)
     for path in paths:
         matches: list[tuple[int, str]] = []
-        for index, candidate_line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        source_lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for index, candidate_line in enumerate(source_lines, 1):
             candidates = NUMBER.findall(candidate_line)
             for candidate in candidates:
                 try:
@@ -1145,6 +1325,9 @@ def line_source_for_display_number(number: str, line: str, run_dir: Path,
                 except InvalidOperation:
                     continue
                 if direct or percent_match:
+                    context = ' '.join(source_lines[max(0, index - 6):index])
+                    if not _financial_line_compatible(line, number, candidate_line, candidate, context):
+                        continue
                     matches.append((match_count(candidate_line), f"[source: line|file={path.name}|line={index}]"))
                     break
         if matches:
@@ -1155,7 +1338,7 @@ def line_source_for_display_number(number: str, line: str, run_dir: Path,
             # it is preferable to leaving that filing fact uncited.
             if records_at_best:
                 return records_at_best[0]
-    return None
+    return records[0] if len(records) == 1 else None
 
 
 def attach_deterministic_sources(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
@@ -1628,6 +1811,17 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
     if fields.get("kind") == "xbrl":
         expected = fact_values(facts).get((fields.get("tag", ""), fields.get("period", "")))
         if expected is None or "value" not in fields: return "unsupported", "missing XBRL tag, period, or value"
+        compatible = False
+        for key, entry in facts.get('concepts', {}).items():
+            for period in ('current', 'prior'):
+                item = entry.get(period) or {}
+                record = xbrl_record(entry, item)
+                if record:
+                    source = source_fields(record[len('[source: '):-1])
+                    if source.get('tag') == fields.get('tag') and fields.get('period') in (source.get('period'), item.get('end')):
+                        compatible |= _xbrl_financial_compatible(line, number, key, entry, item)
+        if not compatible:
+            return 'unsupported', 'XBRL metric, unit, or reporting period does not match the claim'
         cited = decimal(fields["value"])
         # A narrative can state a dollar fact in billions while the XBRL fact
         # and citation keep its exact dollar amount. Only scale large monetary
@@ -1650,6 +1844,10 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         lines = target.read_text(encoding="utf-8").splitlines(); index = int(line_number) - 1
         if index < 0 or index >= len(lines): return "wrong", "line does not exist"
         source_tokens = NUMBER.findall(lines[index])
+        context = ' '.join(lines[max(0, index - 5):index + 1])
+        source_tokens = [token for token in source_tokens if _financial_line_compatible(line, number, lines[index], token, context)]
+        if not source_tokens:
+            return 'unsupported', 'filing metric, unit, direction, or reporting period does not match the claim'
         source_numbers = []
         for candidate in source_tokens:
             try: source_numbers.append(decimal(candidate))
@@ -1663,7 +1861,7 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
             or (not number.endswith("%") and token.endswith("%") and quoted / Decimal(100) == decimal(token))
             for token in source_tokens
         ) if percent_word else False
-        scaled_match = any(display_match(quoted, candidate / Decimal(1000), number)
+        scaled_match = not _metric_before_number(line, number) and any(display_match(quoted, candidate / Decimal(1000), number)
                            for candidate in source_numbers)
         direct_match = any(display_match(quoted, candidate, number) for candidate in source_numbers)
         if direct_match or scaled_match or percent_format_match:
@@ -1672,10 +1870,52 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
     if fields.get("kind") == "ratio":
         if not fields.get("definition") or not fields.get("operation") or not fields.get("inputs") or not fields.get("result"):
             return "unsupported", "ratio lacks definition, operation, inputs, or result"
+        metric = _metric_before_number(line, number)
+        definition = fields['definition'].lower()
+        if not metric and not _shared_claim_context(line, definition):
+            if not (re.search(r'\bp\s*/\s*e\b', line, re.I) and 'price' in definition and 'eps' in definition):
+                return 'unsupported', 'ratio definition does not establish the claimed metric'
+        if metric:
+            patterns = dict(_FINANCIAL_METRICS)
+            if metric == 'operating_margin':
+                compatible = bool(re.search(patterns['operating_income'], definition, re.I) and re.search(patterns['revenue'], definition, re.I))
+            elif metric == 'gross_margin':
+                compatible = bool(re.search(patterns['gross_profit'], definition, re.I) and re.search(patterns['revenue'], definition, re.I))
+            elif metric == 'free_cash_flow':
+                compatible = bool(re.search(patterns['free_cash_flow'], definition, re.I) or
+                                  (fields['operation'] == 'subtract' and re.search(patterns['operating_cash_flow'], definition, re.I)
+                                   and re.search(patterns['capital_spending'], definition, re.I)))
+            else:
+                compatible = bool(re.search(patterns[metric], definition, re.I))
+            if not compatible:
+                return 'unsupported', 'ratio definition does not match the financial metric'
+        direction = _change_direction(re.sub(r'<!--.*?-->', '', line), number) if number.endswith('%') else None
+        if direction and fields['operation'] != 'percent_change':
+            return 'unsupported', 'ratio operation does not establish the claimed change'
+        quarter, year = _period_description(re.sub(r'<!--.*?-->', '', line))
+        if quarter:
+            try:
+                operands = [decimal(v) for v in fields['inputs'].split(';')]
+                sources = [item for entry in facts.get('concepts', {}).values() for period in ('current', 'prior')
+                           if (item := entry.get(period)) and 'val' in item]
+                for operand in operands:
+                    if not any(decimal(str(item['val'])) == operand and item.get('fp') == 'Q'+quarter
+                               for item in sources):
+                        return 'unsupported', 'ratio inputs do not establish the stated quarter'
+                if year and not any(str(item.get('fy', '')) == year and item.get('fp') == 'Q'+quarter for item in sources):
+                    return 'unsupported', 'ratio inputs do not establish the stated year'
+            except (InvalidOperation, TypeError):
+                return 'unsupported', 'ratio periods cannot be established'
         try:
             cited_result = decimal(fields["result"])
         except InvalidOperation:
             return "unsupported", "ratio result cannot be read"
+        if number.endswith('%') and fields['operation'] == 'percent_change':
+            direction = _change_direction(re.sub(r'<!--.*?-->', '', line), number)
+            if direction == 'down' and quoted > 0:
+                quoted = -quoted
+            elif direction == 'up' and quoted < 0:
+                return 'unsupported', 'change direction conflicts with the numerical sign'
         display_divisor = Decimal(1)
         # A prose claim may express a cash-flow result in billions while its
         # ratio record keeps exact dollars. Preserve the exact arithmetic but
@@ -1690,7 +1930,10 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         # A ratio citation supports its result, not each input shown in it.
         if not display_match(quoted, cited_result, number):
             return "unsupported", "ratio citation names a different number"
-        operands = [decimal(value) for value in fields["inputs"].split(";")]
+        try:
+            operands = [decimal(value) for value in fields["inputs"].split(";")]
+        except InvalidOperation:
+            return 'unsupported', 'ratio inputs cannot be read'
         op = fields["operation"]
         if op == "divide" and len(operands) == 2 and operands[1] != 0: actual = operands[0] / operands[1]
         elif op == "percent_change" and len(operands) == 2 and operands[1] != 0: actual = (operands[0] - operands[1]) / operands[1]
