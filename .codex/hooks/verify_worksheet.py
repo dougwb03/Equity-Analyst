@@ -578,13 +578,16 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
     if not verified.exists() or not team_report.exists():
         return ["refused: final report run lacks the saved verified or team report"]
     team_text = team_report.read_text(errors="replace")
-    # ``desk.py`` removes only these two failed-model boilerplate lines from
-    # the client copy. The saved source-gated report remains unchanged.
-    team_text = "\n".join(line for line in team_text.splitlines() if line.strip() not in {
-        "The saved evidence does not establish the model's numeric detail in this draft.",
-        "Here is the revised output:",
-    }).strip()
-    team_text = re.sub(r"\(\s*((?:<!--\s*\[source:.*?\]\s*-->\s*)+)\)", r"\1", team_text)
+    # The raw team artifact remains available for audit. The client copy must
+    # retain all safe research lines, but must reject echoed instructions.
+    root = Path(__file__).resolve().parents[2]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    from desk import client_team_report, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT
+    team_text = client_team_report(team_text)
+    if any(_PROMPT_ECHO_HEADING.match(line.strip()) or _PROMPT_ECHO_TEXT.search(line)
+           for line in report_text.splitlines()):
+        return ["refused: final report contains internal agent instructions"]
     # The client report may add the worksheet decision within the investment
     # section.  It must retain every substantive line from the saved,
     # source-gated team report, but an exact-byte comparison would reject

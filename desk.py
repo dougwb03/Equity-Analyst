@@ -190,6 +190,43 @@ def verification_summary(verified_text: str) -> list[str]:
     return [f"- Verification status: {counts['correct']} correct, {counts['wrong']} wrong, and {counts['unsupported']} unsupported numeric claims in the team report.",
             "- Full verification record: `verified_report.md` in this saved run. The worksheet hook separately checked the valuation inputs and arithmetic."]
 
+_PROMPT_ECHO_HEADING = re.compile(
+    r'^#{1,6}\s*(?:system|assistant|developer|user|identity|how i read a company|what i receive|criteria i score|what changes my view|numeric decision triggers|output(?: instructions)?|instructions|role|system prompt)\s*:?\s*$', re.I)
+_PROMPT_ECHO_TEXT = re.compile(
+    r'^\s*(?:\*\*)?(?:system|developer|assistant)\s*:\s*|^\s*\*\*(?:identity|how i read a company|what i receive|criteria i score|numeric decision triggers|output instructions)\*\*\s*:?[ \t]*$|^\s*you are an? (?:investment advisor|research analyst|financial analyst|strategy manager)\b|^\s*use only the json packet\b|^\s*begin with [`\'"]?filing-backed investment context\b', re.I)
+_CLIENT_SECTIONS = {
+    'Overview', 'Market Positioning and Growth Outlook', 'Valuation Insights',
+    'Future Developments and Strategic Recommendations', 'Investment Recommendation',
+    'Peer-relative valuation', 'Earnings versus filed projection', 'Guidance credibility monitor',
+    'Filing-bounded Bull / Base / Bear thesis matrix', 'Relative value analysis',
+    'Cross-feature investment synthesis', 'External analyst-consensus context',
+    'Pipeline timing', 'Worksheet — sole authoritative client view', 'Final client decision',
+}
+
+
+def sanitize_client_text(text: str) -> str:
+    """Remove echoed agent instructions from display copies; retain raw audit files."""
+    lines = []
+    rejecting = False
+    for line in text.splitlines():
+        if _PROMPT_ECHO_HEADING.match(line.strip()) or _PROMPT_ECHO_TEXT.search(line):
+            if not rejecting:
+                lines.append('\nResearch text was unavailable because the response contained internal instructions. See the worksheet and verification record.\n')
+            rejecting = True
+            continue
+        heading = re.match(r'^##\s+(.+?)\s*$', line)
+        if rejecting:
+            if not heading or heading.group(1) not in _CLIENT_SECTIONS:
+                continue
+            rejecting = False
+        # A model disclaimer is not research. Keep any preceding sentence.
+        line = re.split(r'\s*(?:Please note that this is|This is) a machine.generated response\b', line, maxsplit=1, flags=re.I)[0]
+        # Repair list items joined together by a model without changing their words.
+        line = re.sub(r'(?<=\.)\s+\*\s{2,}(?=\S)', '\n\n* ', line)
+        lines.append(line)
+    return '\n'.join(lines).strip()
+
+
 def client_team_report(text: str) -> str:
     """Remove failed-model boilerplate, never evidence, from the client copy.
 
@@ -202,7 +239,7 @@ def client_team_report(text: str) -> str:
         "The saved evidence does not establish the model's numeric detail in this draft.",
         "Here is the revised output:",
     }
-    lines = [line for line in text.splitlines() if line.strip() not in discard]
+    lines = [line for line in sanitize_client_text(text).splitlines() if line.strip() not in discard]
     cleaned = "\n".join(lines)
     # Source comments are invisible in rendered Markdown. Models sometimes
     # wrap them in parentheses, which leaves an empty "()" for the reader.
@@ -224,7 +261,7 @@ def verifier_evidence(verified_text: str) -> str:
     }
     lines = [line for line in evidence.splitlines() if line.strip() not in discard]
     # These are sections inside the final report's Verification record.
-    rendered = "\n".join(lines).strip()
+    rendered = sanitize_client_text("\n".join(lines)).strip()
     rendered = re.sub(r"(?m)^## (Verification Marks|Verifier Semantic Check)\s*$", r"### \1", rendered)
     return rendered
 
@@ -371,7 +408,10 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
                     else "Compare cash from operations with positive net income in the next filing.")
 
     def text(value: object) -> str:
-        return html.escape(str(value), quote=True)
+        cleaned = sanitize_client_text(str(value))
+        if 'Research text was unavailable because the response contained internal instructions.' in cleaned:
+            cleaned = 'Research context is unavailable; see the worksheet and verification record.'
+        return html.escape(cleaned, quote=True)
 
     metric_cards = [
         ("Annual revenue", format_money(revenue.get("current"))),

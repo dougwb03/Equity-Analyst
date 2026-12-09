@@ -11,6 +11,35 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_prompt_echo_is_rejected_and_next_research_section_survives(self):
+        raw = ('## Investment Recommendation\n### System:\nSecret agent instruction.\n'
+               '## Identity\nYou are an Investment Advisor.\n## Output\n'
+               'Follow these output instructions.\n## Peer-relative valuation\nComparable peer data.\n')
+        cleaned = desk.client_team_report(raw)
+        self.assertNotIn('### System:', cleaned)
+        self.assertNotIn('## Identity', cleaned)
+        self.assertNotIn('output instructions', cleaned)
+        self.assertIn('Research text was unavailable', cleaned)
+        self.assertIn('Comparable peer data.', cleaned)
+
+    def test_malformed_bullets_and_machine_disclaimer_are_cleaned(self):
+        raw = ('## Future Developments and Strategic Recommendations\n'
+               '*   First supported observation. *   Second supported observation. '
+               'Please note that this is a machine-generated response based on instructions.')
+        cleaned = desk.client_team_report(raw)
+        self.assertIn('First supported observation.\n\n* Second supported observation.', cleaned)
+        self.assertNotIn('machine-generated', cleaned)
+
+    def test_latest_saved_lulu_instruction_echo_is_not_displayed(self):
+        path = Path(__file__).parents[1] / 'runs/LULU_2026-12-09_13-36-03_EST/final_desk_report.md'
+        if not path.exists():
+            self.skipTest('Saved LULU run is unavailable')
+        cleaned = desk.sanitize_client_text(path.read_text())
+        for phrase in ('### System:', '## Identity', '## How I Read a Company', '## Criteria I Score', '## Numeric decision triggers', 'machine-generated response'):
+            self.assertNotIn(phrase, cleaned)
+        self.assertIn('## Peer-relative valuation', cleaned)
+        self.assertIn('**Recommendation: Hold.**', cleaned)
+
     def test_top_screen_ticker_uses_highest_ranked_in_window_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

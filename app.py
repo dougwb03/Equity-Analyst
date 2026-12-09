@@ -3,6 +3,16 @@
 from __future__ import annotations
 
 import re
+import json
+import tempfile
+import logging
+from datetime import date, timedelta
+
+import altair as alt
+import pandas as pd
+from bs4 import BeautifulSoup
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet
+from desk import sanitize_client_text
 import os
 import shlex
 import subprocess
@@ -53,7 +63,8 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
     report_path: Path | None = None
     status = st.empty()
     provider_notice = st.empty()
-    terminal = st.empty()
+    with st.expander("Technical run log", expanded=False):
+        terminal = st.empty()
     active = "Starting desk"
 
     with subprocess.Popen(
@@ -114,9 +125,9 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
         if exit_code == 0:
             status.success("The fixed pipeline completed.")
         else:
-            status.warning("The core verified report completed; a later enrichment recorded a limitation. Review the terminal log.")
+            status.warning("A partial report exists, but the run did not complete every required stage. Review the technical log before using it.")
     else:
-        status.error("The run did not complete. Copy the terminal output below for debugging.")
+        status.error(safe_error(active))
     return exit_code, "\n".join(log), report_path
 
 
@@ -204,44 +215,49 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-home_tab, desk_tab, report_tab, brief_tab, features_tab = st.tabs([
-    "Welcome", "Run Desk", "Final Desk Report", "Client Brief", "What Makes It Different"
-])
+@st.cache_data(ttl=900, show_spinner=False)
+def refresh_market(symbol: str) -> dict:
+    """Use the existing LSEG reader only when the user asks for a refresh."""
+    reader = ROOT / "skills" / "filing-valuation-worksheet" / "scripts" / "market_data_reader.py"
+    with tempfile.TemporaryDirectory() as temporary:
+        output = Path(temporary) / "market.json"
+        try:
+            result = subprocess.run([sys.executable, str(reader), "--symbol", symbol, "--output", str(output), "--period", "1y"], cwd=ROOT, capture_output=True, text=True, timeout=90)
+            if result.returncode or not output.exists():
+                logging.error("LSEG refresh failed: %s", result.stderr or result.stdout)
+                return {}
+            data = json.loads(output.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            logging.exception("LSEG refresh failed")
+            return {}
 
-with home_tab:
-    st.markdown("## A verified, filing-first equity research workflow")
-    st.markdown("The desk reads a U.S. issuer’s EDGAR filings and earnings release, verifies saved numeric claims, uses LSEG market data, and produces an evidence-bounded client decision. It does not invent missing facts.")
-    left, middle, right = st.columns(3)
-    with left:
-        st.markdown("""<div class="ledger-card"><h3>1. Read the filings</h3><p>EDGAR 10-K, 10-Q, 8-K, Exhibit 99.1, and historical releases are saved in the run folder.</p></div>""", unsafe_allow_html=True)
-    with middle:
-        st.markdown("""<div class="ledger-card"><h3>2. Verify the evidence</h3><p>The verifier checks each displayed numeric claim against saved filing lines, XBRL facts, or deterministic arithmetic.</p></div>""", unsafe_allow_html=True)
-    with right:
-        st.markdown("""<div class="ledger-card"><h3>3. Support the decision</h3><p>Valuation, peer context, guidance, bull/base/bear monitors, and analyst context inform—without replacing—the worksheet decision.</p></div>""", unsafe_allow_html=True)
-    st.info("Start in **Run Desk**. Then open **Final Desk Report** for the audit-grade report or **Client Brief** for the presentation-ready view.")
 
-with desk_tab:
-    st.title("Run the Equity Research Desk")
-    st.caption("Enter a ticker or screen. The desk detects public competitors named in the target 10-K unless you supply a peer override.")
+def selected_report() -> Path | None:
+    value = st.session_state.get("last_report")
+    path = Path(value) if value else None
+    return path if path and path.exists() else None
 
-    saved_reports = sorted(
-        [* (ROOT / "runs").glob("**/final_desk_report.md"), * (ROOT / "runs").glob("**/desk_report.md")],
-        reverse=True,
-    )
-    if saved_reports:
-        saved_options = {path.parent.name: path for path in saved_reports}
+
+def metric(label: str, value: str, help_text: str | None = None) -> None:
+    st.metric(label, value, help=help_text)
+
+
+st.caption("Filing-backed research · Worksheet-led decisions · Saved evidence")
+saved_reports = sorted([*(ROOT / "runs").glob("**/final_desk_report.md"), *(ROOT / "runs").glob("**/desk_report.md")], reverse=True)
+saved_options = {str(path.relative_to(ROOT)): path for path in saved_reports}
+with st.expander("Run the desk or open saved research", expanded=not bool(selected_report())):
+    if saved_options:
         selected_run = st.selectbox("Open a saved run", options=[""] + list(saved_options), format_func=lambda value: "Select a saved run" if not value else value)
-        if selected_run:
+        if selected_run and st.session_state.get("selected_run") != selected_run:
             st.session_state["last_report"] = str(saved_options[selected_run])
-
+            st.session_state["selected_run"] = selected_run
+            st.session_state.pop("market_refresh", None)
     with st.form("run_desk"):
         desk_input = st.text_input("Ticker or screen", placeholder="TICKER or screen", max_chars=10).strip().upper()
         peers_text = st.text_input("Peer override (optional)", placeholder="TICKER1, TICKER2")
-        # A live record is a course artifact with a 24-hour filing window.
-        # Make ordinary UI testing safe by requiring an explicit opt-in.
         live = st.checkbox("Save as a live run", value=False)
         submitted = st.form_submit_button("Run desk", type="primary")
-
     if submitted:
         try:
             if desk_input != "SCREEN" and not re.fullmatch(r"[A-Z.]{1,10}", desk_input):
@@ -251,47 +267,243 @@ with desk_tab:
             st.error(str(error))
         else:
             st.subheader("Run progress")
-            exit_code, log, report_path = run_desk(desk_input.lower(), live, peers)
-            st.session_state["last_log"] = log
-            if exit_code == 0 and report_path:
-                st.session_state["last_report"] = str(report_path)
+            try:
+                exit_code, log, report_path = run_desk(desk_input.lower(), live, peers)
+                st.session_state["last_log"] = log
+                if exit_code == 0 and report_path:
+                    st.session_state["last_report"] = str(report_path)
+                    st.session_state.pop("market_refresh", None)
+                else:
+                    st.error("The new run did not complete all required checks. It has not replaced the selected report.")
+            except (OSError, subprocess.SubprocessError):
+                logging.exception("Unable to start desk")
+                st.error(safe_error("startup"))
 
-    report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
-    if report and report.exists():
-        st.success(f"Selected run: {report.parent.name}. Open the report or brief in the tabs above.")
+report = selected_report()
+if report:
+    st.caption(f"Selected saved run: {report.parent.name}")
+dashboard_tab, report_tab, brief_tab, features_tab, statements_tab = st.tabs(["Dashboard", "Final Desk Report", "Client Brief", "Unique Features", "Financial Statements"])
+
+with dashboard_tab:
+    if not report:
+        st.info("Open a saved run or run the desk to see the investment dashboard.")
+    else:
+        data = dashboard_data(report.parent)
+        recommendation = data['recommendation']
+        manifest, annual, forecast, peer = data['manifest'], data['annual'], data['forecast'], data['peer']
+        semantic = report.parent / 'semantic_verification.json'
+        try:
+            semantic_status = json.loads(semantic.read_text(encoding='utf-8')).get('status')
+        except (OSError, ValueError, AttributeError):
+            semantic_status = None
+        if report.name != 'final_desk_report.md' or not (report.parent / 'verified_report.md').exists():
+            st.warning('This saved report may be incomplete. Check the verification records before relying on it.')
+        if semantic_status != 'completed':
+            st.warning('Some research checks are incomplete. Review the Final Desk Report before relying on this result.')
+        if not recommendation:
+            st.warning("The worksheet recommendation is unavailable. Open the technical report and verify the run before using it.")
+        else:
+            name = manifest.get('company') or manifest.get('ticker') or report.parent.name
+            st.subheader(f"{name} · {manifest.get('ticker', '')}")
+            current_market = st.session_state.get('market_refresh', {})
+            shown_market = current_market.get('data') if current_market.get('run') == str(report) else data['market']
+            shown_rows = price_rows(shown_market or {})
+            if shown_rows:
+                st.markdown(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}")
+            cols = st.columns([1, 3])
+            cols[0].metric("Worksheet recommendation", recommendation.upper())
+            cols[1].markdown("**Why:** " + ("The valuation evidence is not sufficient to support a Buy or Sell." if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'], re.I) else data['rationale']))
+            st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
+            if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'] + ' ' + data['conviction'], re.I):
+                st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
+        st.markdown("### Investment snapshot")
+        metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
+        strengths, risks, catalysts = st.columns(3)
+        with strengths:
+            st.markdown('**Strengths**')
+            margin = derived.get('operating_margin')
+            if isinstance(margin, (int, float)):
+                st.write(f"Annual operating margin: {percent(margin)}.")
+            cash = derived.get('free_cash_flow_proxy')
+            if isinstance(cash, (int, float)):
+                st.write(f"Annual operating cash flow after capital spending: {money(cash)}.")
+        with risks:
+            st.markdown('**Risks**')
+            growth = derived.get('revenue_growth')
+            if isinstance(growth, (int, float)):
+                st.write(f"Annual revenue change: {percent(growth)}; monitor demand in the next comparable period.")
+            conversion = derived.get('cash_conversion')
+            if isinstance(conversion, (int, float)) and conversion < 1:
+                st.write(f"Operating cash flow was {conversion:.2f}× net income; cash conversion needs monitoring.")
+        with catalysts:
+            st.markdown('**Next to watch**')
+            targets = [x for x in data['guidance'].get('guidance_rows', []) if x.get('metric') and x.get('target') and x.get('accession') == data['guidance'].get('current_accession')]
+            if targets:
+                target_row = targets[0]
+                st.write(f"{target_row.get('period', 'Next period')}: {target_row['metric']} guidance {target_row['target']}.")
+            else:
+                st.write('The next earnings release can update the operating outlook.')
+        if forecast.get('status') == 'computed' and all(isinstance(forecast.get(k), (int, float)) for k in ('low', 'mid', 'high')):
+            st.caption('Illustrative valuation range: ' + ' / '.join(money(forecast[k]) for k in ('low', 'mid', 'high')) + ' per share (low / base / high). This is not a validated price target.')
+        st.markdown("### Company snapshot")
+        fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end') or 'period not established'
+        st.caption(f"Annual filing figures · year ended {fperiod}. Ratios use the saved annual financial evidence; they are not current-quarter measures.")
+        metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
+        values = [('Revenue', money(metrics.get('total_revenue', {}).get('current'))), ('Revenue growth', percent(derived.get('revenue_growth'))), ('Operating margin', percent(derived.get('operating_margin'))), ('Net income', money(metrics.get('net_income', {}).get('current'))), ('Free cash flow proxy', money(derived.get('free_cash_flow_proxy'))), ('Cash conversion', f"{derived['cash_conversion']:.2f}x" if isinstance(derived.get('cash_conversion'), (int,float)) else 'Not available')]
+        values = [(label, value) for label, value in values if value != 'Not available']
+        for start in range(0, len(values), 3):
+            cols = st.columns(3)
+            for col, (label, value) in zip(cols, values[start:start+3]):
+                col.metric(label, value)
+        target = peer.get('target', {})
+        if isinstance(target.get('p_e'), (int, float)):
+            st.caption(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target.get('price_date', 'date not established')}.")
+        st.markdown("### Stock performance")
+        symbol = str(manifest.get('ticker') or '')
+        if st.button('Refresh LSEG market data', disabled=not bool(symbol), help='Requests current daily history from LSEG; does not rerun the desk.'):
+            with st.spinner('Requesting daily market data…'):
+                fresh = refresh_market(symbol)
+            if price_rows(fresh):
+                st.session_state['market_refresh'] = {'run': str(report), 'data': fresh}
+            else:
+                st.warning('Market data could not be refreshed. The last available history remains displayed. Check the application log or retry.')
+        refreshed = st.session_state.get('market_refresh', {})
+        source = refreshed.get('data') if refreshed.get('run') == str(report) else data['market']
+        rows = price_rows(source or {})
+        if rows:
+            last = rows[-1]
+            st.caption(f"Latest available daily close: {last['date']} · {money(last['close'])}. This is not a live quote. LSEG TRDPRC_1; adjustment basis not established. Price return excludes dividends; no total return is implied.")
+            timeframe = st.radio('Chart period', ['1M','3M','6M','1Y'], index=3, horizontal=True, key='chart_period')
+            selected = price_window(rows, {'1M':31,'3M':92,'6M':183,'1Y':365}[timeframe])
+            year = price_window(rows,365)
+            x,y,z,w = st.columns(4)
+            x.metric('Period price return', f"{(selected[-1]['close']/selected[0]['close']-1)*100:+.1f}%" if len(selected)>1 else 'Not available')
+            y.metric('1Y price return', f"{(year[-1]['close']/year[0]['close']-1)*100:+.1f}%" if len(year)>1 and (year[-1]['date']-year[0]['date']).days >= 350 else 'Insufficient history')
+            z.metric('High close, available year', money(max(r['close'] for r in year)))
+            w.metric('Low close, available year', money(min(r['close'] for r in year)))
+            frame = pd.DataFrame(selected)
+            base = alt.Chart(frame).encode(x=alt.X('date:T', title=None))
+            st.altair_chart(base.mark_line(color='#1d70b7', strokeWidth=2).encode(y=alt.Y('close:Q', title='Daily close', scale=alt.Scale(zero=False)), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('close:Q', title='Close', format=',.2f')]).properties(height=260), use_container_width=True)
+            if any(r['volume'] is not None for r in selected):
+                st.altair_chart(base.mark_bar(color='#91a9bf').encode(y=alt.Y('volume:Q', title='Volume'), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('volume:Q', title='Shares', format=',.0f')]).properties(height=100), use_container_width=True)
+            if (year[-1]['date']-year[0]['date']).days < 350:
+                st.caption('The saved history covers less than a full year; highs and lows cover only the available observations.')
+        else:
+            st.info('Daily price and volume history is unavailable in this run. You can retry the LSEG refresh.')
 
 with report_tab:
-    st.title("Final Desk Report")
-    report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
-    if report and report.exists():
-        st.caption(str(report))
-        st.download_button("Download Markdown report", data=report.read_bytes(),
-                           file_name=f"{report.parent.name}_final_desk_report.md", mime="text/markdown")
-        st.markdown(report_for_page(report.read_text(encoding="utf-8")), unsafe_allow_html=False)
+    st.subheader('Final Desk Report')
+    if report:
+        st.download_button('Download Markdown report', data=sanitize_client_text(report.read_text(encoding='utf-8')).encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
+        report_text = sanitize_client_text(report.read_text(encoding='utf-8'))
+        headings = re.findall(r'(?m)^## ([^\n]+)$', report_text)
+        with st.expander('Report section navigation'):
+            for heading in headings:
+                anchor = re.sub(r'[^a-z0-9 -]', '', heading.lower()).strip().replace(' ', '-')
+                st.markdown(f'- [{heading}](#{anchor})')
+        evidence = [p for p in (report.parent / 'verified_report.md', report.parent / 'semantic_verification.json', *sorted(report.parent.glob('worksheet_*.md'))) if p.exists()]
+        with st.expander('Verification records and worksheet'):
+            for item in evidence:
+                st.download_button(f'Download {item.name}', data=item.read_bytes(), file_name=item.name, key='evidence_'+item.name)
+        st.markdown(report_for_page(report_text), unsafe_allow_html=False)
     else:
-        st.info("Choose a saved run in **Run Desk** first.")
+        st.info('Choose a saved run or run the desk first.')
 
 with brief_tab:
-    st.title("Client Brief")
-    report = Path(st.session_state["last_report"]) if st.session_state.get("last_report") else None
-    brief = report.parent / "client_brief.html" if report else None
+    st.subheader('Client Brief')
+    brief = report.parent / 'client_brief.html' if report else None
     if brief and brief.exists():
-        st.caption(f"Readable companion for {report.parent.name}")
-        st.download_button("Download client brief (HTML)", data=brief.read_bytes(),
-                           file_name=f"{report.parent.name}_client_brief.html", mime="text/html")
-        components.html(brief.read_text(encoding="utf-8"), height=1050, scrolling=True)
+        brief_text = brief.read_text(encoding='utf-8')
+        plain = BeautifulSoup(brief_text, 'html.parser').get_text('\n')
+        if re.search(r'(?im)^\s*(?:system\s*:|how i read a company|what i receive|criteria i score|numeric decision triggers)\s*$', plain):
+            st.warning('This saved client brief contains internal instructions and cannot be safely displayed. Use the worksheet and Final Desk Report instead.')
+        else:
+            st.download_button('Download client brief (HTML)', data=brief_text.encode('utf-8'), file_name=f'{report.parent.name}_client_brief.html', mime='text/html')
+            components.html(brief_text, height=1050, scrolling=True)
     elif report:
-        st.warning("This saved run has no client brief.")
+        st.warning('This saved run has no client brief.')
     else:
-        st.info("Choose a saved run in **Run Desk** first.")
+        st.info('Choose a saved run or run the desk first.')
 
 with features_tab:
-    st.title("What Makes Team Ledger Different")
-    st.caption("The desk connects business evidence with an investor decision, while keeping every output bounded by saved sources.")
-    feature_left, feature_right = st.columns(2)
-    with feature_left:
-        st.markdown("""<div class="ledger-card"><h3>Source-gated research team</h3><p>Four research roles develop the analysis. The Verifier checks each displayed figure against a saved SEC line, XBRL fact, or deterministic calculation before the report is saved.</p></div>""", unsafe_allow_html=True)
-        st.markdown("""<div class="ledger-card"><h3>Guidance credibility monitor</h3><p>The desk saves the current release and prior earnings releases. It reports a guidance result only when it can match the metric, period, units, and range without estimation.</p></div>""", unsafe_allow_html=True)
-    with feature_right:
-        st.markdown("""<div class="ledger-card"><h3>Relative-value coverage</h3><p>The desk selects public peers. SEC and LSEG-validated facts drive the formal comparison; clearly labeled Yahoo rows preserve peer coverage when validation is unavailable.</p></div>""", unsafe_allow_html=True)
-        st.markdown("""<div class="ledger-card"><h3>Filing-bounded thesis matrix</h3><p>Bull, Base, and Bear conditions turn current revenue, margin, cash conversion, and leverage evidence into concrete next-filing tests. The matrix does not invent a forecast.</p></div>""", unsafe_allow_html=True)
+    st.subheader('Research features')
+    if not report:
+        st.info('Choose a saved run or run the desk first.')
+    else:
+        data = dashboard_data(report.parent)
+        guidance = data['guidance']
+        delivery = guidance.get('guidance_delivery', [])
+        st.markdown('### Guidance delivery')
+        if delivery:
+            counts = {outcome: sum(row.get('outcome') == outcome for row in delivery) for outcome in ('exceeded', 'met', 'missed')}
+            cols = st.columns(4)
+            for col, label, value in zip(cols, ('Comparable results', 'Exceeded', 'Met', 'Missed'), (len(delivery), counts['exceeded'], counts['met'], counts['missed'])):
+                col.metric(label, value)
+            st.caption('Comparable saved observations only. A small sample does not establish management forecasting skill.')
+            st.dataframe(pd.DataFrame([{'Metric': x.get('metric'), 'Period': x.get('period'), 'Guidance': x.get('guidance'), 'Actual': str(x.get('actual', {}).get('value', '')) + ' ' + str(x.get('actual', {}).get('units', '')), 'Outcome': x.get('outcome'), 'Source': f"{x.get('actual', {}).get('accession', '')} · {x.get('actual', {}).get('source_file', '')}:{x.get('actual', {}).get('line', '')}"} for x in delivery]), hide_index=True, use_container_width=True)
+            for row in delivery:
+                actual = row.get('actual', {})
+                if actual.get('note'):
+                    st.caption(f"{row.get('period')}: {actual['note']} Source: {actual.get('source_file', '')} line {actual.get('note_line', '')}.")
+                if row.get('rounding_boundary'):
+                    st.caption(f"{row.get('period')}: the reported result equals a guidance boundary; the unrounded result could fall on either side.")
+        else:
+            st.info('No comparable guidance and actual results are established in this saved run.')
+        revisions = guidance.get('guidance_revisions', [])
+        st.markdown('### Management guidance revisions')
+        if revisions:
+            options = sorted({f"{r.get('metric')} · {r.get('period')} · {r.get('units')} · {r.get('basis')}" for r in revisions})
+            selected_revision = st.selectbox('Compare one metric and period', options, key='revision_metric')
+            group = [r for r in revisions if f"{r.get('metric')} · {r.get('period')} · {r.get('units')} · {r.get('basis')}" == selected_revision]
+            st.dataframe(pd.DataFrame([{'Prior date': r['prior'].get('filed'), 'Prior guidance': r['prior'].get('target'), 'New date': r['current'].get('filed'), 'New guidance': r['current'].get('target'), 'Change': r.get('change')} for r in group]), hide_index=True, use_container_width=True)
+            from scripts.guidance_monitor import _range
+            points = {}
+            for row in group:
+                for revision in (row['prior'], row['current']):
+                    interval = _range(revision)
+                    if interval and interval[0] is not None and interval[1] is not None and revision.get('filed'):
+                        factor = 1_000_000_000 if group[0].get('units') == '$ billion' else 1_000_000 if group[0].get('units') in ('$ million', 'million shares') else 1
+                        points[revision['filed']] = {'Date': revision['filed'], 'Low': float(interval[0]) / factor, 'High': float(interval[1]) / factor}
+            if len(points) > 1:
+                frame = pd.DataFrame(sorted(points.values(), key=lambda item: item['Date']))
+                chart = alt.Chart(frame).mark_line(point=True).encode(x=alt.X('Date:T'), y=alt.Y('value:Q', title=f"Guidance ({group[0].get('units')})", scale=alt.Scale(zero=False)), color='bound:N', tooltip=['Date:T', 'bound:N', alt.Tooltip('value:Q', format=',.2f')]).transform_fold(['Low', 'High'], as_=['bound', 'value']).properties(height=220)
+                st.altair_chart(chart, use_container_width=True)
+            st.caption('The earliest saved target may not be the original. Higher or lower numerical guidance is not automatically good or bad.')
+        else:
+            st.info('Comparable guidance revisions are not available in this saved run.')
+        st.markdown('### Peer comparison')
+        peer = data['peer']
+        peer_rows = [peer.get('target', {}), *peer.get('peers', [])]
+        peer_rows = [r for r in peer_rows if r.get('ticker') and (isinstance(r.get('p_e'), (int, float)) or isinstance(r.get('operating_margin'), (int, float)))]
+        if peer_rows:
+            st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin': r.get('operating_margin'), 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
+            selected_measure = st.radio('Peer measure', ['P/E', 'Operating margin'], horizontal=True, key='peer_measure')
+            key = 'p_e' if selected_measure == 'P/E' else 'operating_margin'
+            chart_rows = [{'Ticker': r['ticker'], 'Value': r[key] * (100 if key == 'operating_margin' else 1)} for r in peer_rows if isinstance(r.get(key), (int, float))]
+            if chart_rows:
+                st.altair_chart(alt.Chart(pd.DataFrame(chart_rows)).mark_bar(color='#1d70b7').encode(x=alt.X('Ticker:N'), y=alt.Y('Value:Q', title=selected_measure + (' (%)' if key == 'operating_margin' else ' (×)')), tooltip=['Ticker:N', alt.Tooltip('Value:Q', format='.2f')]).properties(height=220), use_container_width=True)
+            st.caption('Fiscal periods can differ. A peer discount or premium alone does not establish fair value.')
+        for title, filename in [('Bull / Base / Bear monitors', 'bull_bear_thesis.md'), ('Cross-feature investment synthesis', 'investment_synthesis.md'), ('External analyst-consensus context', 'analyst_consensus.md'), ('Guidance credibility and supporting evidence', 'guidance_credibility.md')]:
+            path = report.parent / filename
+            if path.exists():
+                with st.expander(title):
+                    st.markdown(report_for_page(sanitize_client_text(path.read_text(encoding='utf-8'))))
+        with st.expander('Numeric and semantic verification'):
+            st.write('The saved verification record contains the numeric marks and semantic review. The worksheet supplies the final recommendation.')
+            st.caption('Download the full verification record from the Final Desk Report tab.')
+
+with statements_tab:
+    st.subheader('Financial statements')
+    if not report:
+        st.info('Choose a saved run or run the desk first.')
+    else:
+        statement = st.selectbox('Statement', ['Income Statement', 'Balance Sheet', 'Cash Flow Statement'])
+        frequency = st.radio('Reporting period', ['Annual', 'Quarterly'], horizontal=True, key='statement_frequency')
+        rows = financial_statement(report.parent, statement) if frequency == 'Annual' else (quarterly_income(report.parent) if statement == 'Income Statement' else [])
+        if rows:
+            frame = pd.DataFrame(rows)
+            st.caption('Reported figures in the units shown. Periods and sources are listed on each row; unavailable facts are omitted, not treated as zero.')
+            st.dataframe(frame, hide_index=True, use_container_width=True)
+            st.download_button('Download statement (CSV)', frame.to_csv(index=False).encode('utf-8'), file_name=f'{statement.lower().replace(" ", "_")}_{frequency.lower()}.csv', mime='text/csv')
+        else:
+            st.info('Comparable saved facts are not available for this statement and period. See the filing in the run artifacts.')
