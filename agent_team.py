@@ -7,6 +7,7 @@ only the four role nodes and the verifier make model calls.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -157,7 +158,7 @@ def agents_model(api_key: str, model_name: str) -> OpenAIChatCompletionsModel:
 
 
 def direct_model_completion(api_key: str, model_name: str, instructions: str,
-                            packet: dict[str, Any], max_tokens: int) -> str:
+                            packet: dict[str, Any], max_tokens: int, *, require_complete: bool = False) -> str:
     """Use the provider's direct chat endpoint for reliable live requests.
 
     The hosted endpoint returns compact role calls reliably through this path;
@@ -172,6 +173,8 @@ def direct_model_completion(api_key: str, model_name: str, instructions: str,
         max_tokens=max_tokens,
         extra_body={"chat_template_kwargs": {"enable_thinking": False}},
     )
+    if require_complete and response.choices[0].finish_reason != "stop":
+        raise ValueError(f"provider completion was not complete: {response.choices[0].finish_reason}")
     return str(response.choices[0].message.content or "").strip()
 
 
@@ -266,6 +269,9 @@ def sanitize_role_output(text: str) -> str:
         r"\1", text,
     )
     text = re.sub(r"(?mi)^\s*#{1,6}\s+\*\*Insight:\*\*\s*", "**Insight:** ", text)
+    text = re.sub(r'(?mi)^\s*#{1,6}\s+(?=\*\*Insight:)', '', text)
+    text = re.sub(r'(?mi)^\s*\*\*Insight:\s*\*\s*\*\*(Demand momentum|Expansion capacity|Strategic durability):\*\*\s*',
+                  r'**Insight: \1: ', text)
     # A trailing citation list is formatting noise. The report contract places
     # a source directly beside the supported sentence, not in a detached list.
     text = re.sub(r"(?mi)^\s*\*\*Citations:\*\*\s*$\n?", "", text)
@@ -878,12 +884,14 @@ def compile_node(state: DeskState) -> dict[str, Any]:
     report = attach_deterministic_sources(report, Path(state["run_dir"]), state["facts"])
     report = source_gate(report, Path(state["run_dir"]), state["facts"])
     report = repair_investment_context(report, state["facts"])
+    report = guard_report_semantics(report, Path(state["run_dir"]), state["facts"])
+    report = validate_insight_sources(report, Path(state["run_dir"]), state["facts"])
     report_path = Path(state["run_dir"]) / "investment_report.md"
     report_path.write_text(report, encoding="utf-8")
     return record(state, "13_compile", packet, result | {"report_path": str(report_path)}) | {"report": report, "report_path": str(report_path)}
 
 
-NUMBER = re.compile(r"(?<![A-Za-z0-9])\(?\$?\d(?:[\d,]*\d)?(?:\.\d+)?%?\)?")
+NUMBER = re.compile(r"(?<![A-Za-z0-9])\(?-?\$?\d(?:[\d,]*\d)?(?:\.\d+)?%?\)?")
 SOURCE = re.compile(r"\[source:\s*(.*?)\]", re.I)
 
 
@@ -1002,11 +1010,13 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
     if cfo_value is not None and capex_value is not None:
         lines.append(calculation_line("Free cash flow proxy", cfo_value - capex_value, "subtract",
                                       [cfo_value, capex_value], "cash from operations - capital spending"))
-    if cfo_value is not None and net_income_value not in (None, 0):
+    if cfo_value is not None and net_income_value is not None and net_income_value > 0:
         lines.append(calculation_line("Cash conversion", cfo_value / net_income_value, "divide",
                                       [cfo_value, net_income_value], "cash from operations / net income", percent=True))
+    elif net_income_value is not None and net_income_value <= 0:
+        lines.append("- Cash conversion: not meaningful when net income is not positive; compare operating cash flow and capital spending directly.")
     lines += ["", "Valuation assessment: not assessed pending the worksheet's filing-time regular-way price; no price-based conclusion is made here.", ""]
-    if cfo_value is not None and net_income_value not in (None, 0):
+    if cfo_value is not None and net_income_value is not None and net_income_value > 0:
         conversion = cfo_value / net_income_value
         fields = f"operation=divide|inputs={cfo_value};{net_income_value}|result={conversion}|definition=cash from operations / net income"
         direction = "exceeded" if conversion >= 1 else "was below"
@@ -1017,7 +1027,12 @@ def deterministic_financial_section(facts: dict[str, Any], ratios: list[dict[str
         cfo = xbrl_record(cfo_entry, cfo_entry.get("current") or {})
         capex = xbrl_record(capex_entry, capex_entry.get("current") or {})
         sources = " ".join(f"<!-- {record} -->" for record in (cfo, capex) if record)
-        lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
+        if cfo_value is not None and capex_value is not None:
+            direction = "exceeded" if cfo_value > capex_value else "was below" if cfo_value < capex_value else "equaled"
+            monitor = "remains positive" if cfo_value > capex_value else "improves"
+            lines.append(f"**Insight: Annual operating cash flow {direction} capital spending; monitor whether the cash-flow proxy {monitor} in the next filing.** " + sources)
+        else:
+            lines.append("**Insight: Cash generation and capital spending are the financial monitor for the next filed result.** " + sources)
     return "\n".join(lines)
 
 
@@ -1161,6 +1176,9 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
     """Remove a model's numeric detail when saved evidence cannot support it."""
     gated: list[str] = []
     for line in report.splitlines():
+        if line.startswith('Filings read:'):
+            gated.append(line)
+            continue
         numbers = report_claim_numbers(line)
         sources = [source_fields(source) for source in SOURCE.findall(line)]
         supported = all(any(machine_mark(line, number, source, run_dir, facts)[0] == "correct"
@@ -1179,7 +1197,26 @@ def source_gate(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
             # unsupported count or percentage prevents verification. This is
             # more useful than removing the entire expansion or durability
             # assessment, while still omitting the unverified number.
-            qualitative = NUMBER.sub("", SOURCE.sub("", line[score.end():])).strip(" —-;,. ")
+            description = re.sub(r'<!--.*?-->', '', line[score.end():]).strip(" —-;,. ")
+            # Never delete individual figures from a sentence: doing so can
+            # leave broken dates, units, or a misleading incomplete claim.
+            qualitative = " ".join(sentence for sentence in re.split(r"(?<=[.!?])\s+", description)
+                                   if not report_claim_numbers(sentence)).strip()
+            if not qualitative:
+                for source in sources:
+                    name, num = source.get('file', ''), source.get('line', '')
+                    if source.get('kind') != 'line' or name not in {'10-K.txt', '10-Q.txt', '8-K.txt', '8-K_exhibit_99_1.txt'} or not num.isdigit():
+                        continue
+                    path = run_dir / name
+                    if not path.exists():
+                        continue
+                    saved = path.read_text(encoding='utf-8', errors='replace').splitlines()
+                    index = int(num) - 1
+                    if 0 <= index < len(saved):
+                        excerpt = saved[index].strip().rstrip('.')
+                        if excerpt and not report_claim_numbers(excerpt) and excerpt.lower() in description.lower():
+                            qualitative = excerpt + '.'
+                            break
             qualitative = re.sub(
                 r"\b(?:the company )?(?:operates?|has operations?)\s+in\s+countries\b.*?\band\s+(?=(?:has )?plans?\b)",
                 "",
@@ -1242,10 +1279,10 @@ def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
     capex, capex_source = value_and_source("capex")
     net_income, net_income_source = value_and_source("net_income")
     if cfo is None or capex is None or net_income is None or not all((cfo_source, capex_source, net_income_source)):
-        return report
+        return ensure_advisor_limits(report, facts)
 
     fcf = cfo - capex
-    cash_conversion = cfo / net_income if net_income else None
+    cash_conversion = cfo / net_income if net_income > 0 else None
     fcf_source = (
         f"<!-- [source: ratio|operation=subtract|inputs={cfo};{capex}|result={fcf}|"
         "definition=cash from operations - capital spending] -->"
@@ -1255,21 +1292,18 @@ def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
         "definition=cash from operations / net income] -->"
         if cash_conversion is not None else ""
     )
-    support = (
-        f"**Main support:** Annual cash from operations of {cfo:,} exceeded capital spending of {capex:,}, "
-        f"leaving a positive free-cash-flow proxy of {fcf:,}. That gives the issuer internally generated "
-        "funding capacity for its stated plan before the worksheet applies a price-based decision. "
-        f"{fcf_source}"
-    )
+    support = (f"**Main support:** Annual cash from operations of {cfo:,} less capital spending of {capex:,} "
+               f"produced a free-cash-flow proxy of {fcf:,}. Review whether it persists. {fcf_source}")
     monitor = (
         f"**Monitor:** Annual cash conversion was {cash_conversion:.2%}: cash from operations relative to "
         "reported net income. The next filing should show whether that conversion remains at or above 1.00x "
         "as the operating plan is executed. "
         f"{conversion_source}"
-    )
+    ) if cash_conversion is not None else (
+        "**Monitor:** Net income is not positive, so cash conversion is not a meaningful comparison. "
+        "Track operating cash flow and capital spending in the next filing. " + fcf_source)
     insight = (
-        "**Insight: Positive annual free-cash-flow conversion gives the company capacity to fund execution, "
-        "but it does not by itself establish that the shares are undervalued.** "
+        "**Insight: The annual free-cash-flow proxy is an execution monitor; it does not establish a share value.** "
         f"{fcf_source}"
     )
 
@@ -1288,8 +1322,8 @@ def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
         # The deterministic fallback belongs only to the Advisor section. It
         # must never replace a Research Analyst's operating Insight.
         advisor = re.sub(
-            r"(?m)^\*\*Insight:.*?\*\*(?!\s*<!--\s*\[source:)",
-            insight,
+            r"(?m)^\*\*Insight:[^\n]*$",
+            lambda match: match.group(0) if SOURCE.search(match.group(0)) else insight,
             advisor,
         )
         report = prefix + advisor
@@ -1311,7 +1345,203 @@ def repair_investment_context(report: str, facts: dict[str, Any]) -> str:
             formatted.append("")
         formatted.append(line)
     report = "\n".join(formatted)
+    return ensure_advisor_limits(report, facts)
+
+
+def ensure_advisor_limits(report: str, facts: dict[str, Any]) -> str:
+    """Keep missing risk and valuation labels explicit when facts are sparse."""
+    heading = re.search(r'(?m)^## Investment Recommendation\s*$', report)
+    if not heading:
+        return report
+    tail = report[heading.end():]
+    next_heading = re.search(r'(?m)^##\s+', tail)
+    end = heading.end() + (next_heading.start() if next_heading else len(tail))
+    section = report[heading.end():end]
+    additions = []
+    if not re.search(r'(?im)^\*\*Main risk:', section):
+        entry = ((facts.get('concepts') or {}).get('operating_income') or {})
+        item = entry.get('current') or {}
+        source = xbrl_record(entry, item)
+        value = item.get('val')
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value < 0 and source:
+            additions.append('**Main risk:** The annual filing reports an operating loss; monitor the next comparable result. ' + f'<!-- {source} -->')
+        else:
+            additions.append('**Main risk:** A specific filing-backed risk was not established in this draft; review the saved filing.')
+    if not re.search(r'(?im)^\*\*Valuation limit:', section):
+        additions.append('**Valuation limit:** Operating results alone do not establish share value; see the worksheet for valuation limits.')
+    if additions:
+        report = report[:end].rstrip() + '\n\n' + '\n\n'.join(additions) + '\n' + report[end:]
     return report
+
+
+def guard_report_semantics(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Remove known semantic contradictions that numeric matching cannot detect."""
+    entry = (facts.get('concepts') or {}).get('cash_from_operations') or {}
+    current = entry.get('current') or {}
+    cfo = current.get('val')
+    source = xbrl_record(entry, current)
+    result = []
+    for line in report.splitlines():
+        capex = ((facts.get('concepts') or {}).get('capex') or {}).get('current') or {}
+        op = ((facts.get('concepts') or {}).get('operating_income') or {})
+        op_item = op.get('current') or {}
+        capex_value = capex.get('val')
+        if (re.search(r'\bhigh\s+capital\s+spending\b', line, re.I)
+                and isinstance(cfo, (int, float)) and not isinstance(cfo, bool)
+                and isinstance(capex_value, (int, float)) and not isinstance(capex_value, bool)
+                and cfo > capex_value >= 0):
+            op_source = xbrl_record(op, op_item)
+            op_value = op_item.get('val')
+            if isinstance(op_value, (int, float)) and not isinstance(op_value, bool) and op_value < 0 and op_source:
+                line = '**Main risk:** The annual filing reports an operating loss; monitor the next comparable result. ' + f'<!-- {op_source} -->'
+            else:
+                line = '**Main risk:** A specific cash-generation risk was not established by the saved annual cash-flow figures.'
+        if (isinstance(cfo, (int, float)) and not isinstance(cfo, bool) and cfo > 0 and source
+                and re.search(r'\b(?:cash[ -]burn|burn(?:s|ed|ing)?\s+(?:through\s+)?cash|negative operating cash flow)\b', line, re.I)):
+            statement = f"Annual operating cash flow was positive at {cfo:,.0f}; overall cash use requires separate review."
+            citation = f" <!-- {source} -->"
+            if re.search(r'\binsight\s*:', line, re.I):
+                line = f"**Insight: {statement}**" + citation
+            elif re.match(r'^\s*\*\*Valuation limit:', line, re.I):
+                line = "**Valuation limit:** A cash-flow fact alone does not establish the share value." + citation
+            else:
+                line = statement + citation
+        # A positive label for the proxy contradicts the saved arithmetic when
+        # operating cash flow does not exceed capital spending.
+        if (isinstance(cfo, (int, float)) and not isinstance(cfo, bool)
+                and isinstance(capex_value, (int, float)) and not isinstance(capex_value, bool)
+                and cfo <= capex_value
+                and re.search(r"\b(?:positive\s+(?:free[ -]cash[ -]flow|cash[ -]flow|fcf)\s+proxy|(?:free[ -]cash[ -]flow|cash[ -]flow|fcf)\s+proxy\s+(?:is|was|remains)\s+positive)\b", line, re.I)):
+            capex_source = xbrl_record((facts.get('concepts') or {}).get('capex') or {}, capex)
+            citations = ' '.join(f'<!-- {item} -->' for item in (source, capex_source) if item)
+            statement = 'Annual operating cash flow did not exceed capital spending; monitor the cash-flow proxy in the next filing.'
+            label = re.match(r'^\s*\*\*(Main support|Main risk|Monitor|Valuation limit):\*\*', line, re.I)
+            line = (f'**Insight: {statement}**' if re.search(r'\binsight\s*:', line, re.I)
+                    else f'{label.group(0).strip()} {statement}' if label else statement) + (' ' + citations if citations else '')
+        # Keep the metric attached to the cited guidance. Do not promote
+        # product revenue guidance into a total-company revenue forecast.
+        if re.search(r'\b(?:guid(?:e|ed|ance)|expects?|outlook)\b', line, re.I) and re.search(r'\brevenue\b', line, re.I):
+            for record in SOURCE.findall(line):
+                fields = source_fields(record)
+                name, num = fields.get('file', ''), fields.get('line', '')
+                if fields.get('kind') != 'line' or name not in {'8-K_exhibit_99_1.txt', '8-K.txt'} or not num.isdigit():
+                    continue
+                path = run_dir / name
+                if not path.exists():
+                    continue
+                text = path.read_text(encoding='utf-8', errors='replace').splitlines()
+                index = int(num) - 1
+                if 0 <= index < len(text) and re.search(r'\bproduct\s+revenue\b', text[index], re.I):
+                    line = re.sub(r'(?<!product )\b(?:total\s+)?revenue\b', 'product revenue', line, count=1, flags=re.I)
+                    break
+        result.append(line)
+    return '\n'.join(result) + ('\n' if report.endswith('\n') else '')
+
+
+def filing_insight_for_section(section: str, facts: dict[str, Any]) -> str | None:
+    """Build distinct monitors from available, sourced annual facts."""
+    concepts = facts.get('concepts') or {}
+    def entry(key: str, period: str = 'current') -> tuple[Any, str | None]:
+        concept = concepts.get(key) or {}
+        item = concept.get(period) or {}
+        return item.get('val'), xbrl_record(concept, item)
+    revenue, revenue_source = entry('total_revenue')
+    prior, prior_source = entry('total_revenue', 'prior')
+    operating, operating_source = entry('operating_income')
+    net, net_source = entry('net_income')
+    if section == 'Overview' and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (revenue, prior)) and prior > 0 and revenue_source and prior_source:
+        growth = (revenue - prior) / prior
+        return (f'**Insight: Annual revenue changed {growth:.2%} from the prior year; compare the next annual result on the same basis.** '
+                f'<!-- [source: ratio|operation=percent_change|inputs={revenue};{prior}|result={growth}|definition=(revenue - prior revenue) / prior revenue] -->')
+    if section == 'Market Positioning and Growth Outlook' and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (revenue, operating)) and revenue > 0 and revenue_source and operating_source:
+        margin = operating / revenue
+        return (f'**Insight: Annual operating margin was {margin:.2%}; compare the next result on the same accounting basis.** '
+                f'<!-- [source: ratio|operation=divide|inputs={operating};{revenue}|result={margin}|definition=operating income / revenue] -->')
+    if section == 'Future Developments and Strategic Recommendations' and isinstance(net, (int, float)) and not isinstance(net, bool) and net_source:
+        direction = 'a net loss' if net < 0 else 'net income' if net > 0 else 'zero net income'
+        return f'**Insight: The annual filing reports {direction}; the next comparable result can show whether profitability changes.** <!-- {net_source} -->'
+    cfo, cfo_source = entry('cash_from_operations')
+    capex, capex_source = entry('capex')
+    if section == 'Investment Recommendation' and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (cfo, capex)) and cfo_source and capex_source:
+        proxy = cfo - capex
+        return (f'**Insight: The annual free-cash-flow proxy was {proxy:,.0f}; it does not establish share value.** '
+                f'<!-- [source: ratio|operation=subtract|inputs={cfo};{capex}|result={proxy}|definition=cash from operations - capital spending] -->')
+    return None
+
+
+def validate_insight_sources(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Keep directly quoted insights and known deterministic financial insights.
+
+    A valid record alone does not prove a model interpretation. Unsupported
+    paraphrases are withheld for review, even when a cited record exists.
+    """
+    known = fact_values(facts)
+    output = []
+    financial_lines = set(deterministic_financial_section(facts, []).splitlines())
+    advisor_insight = '**Insight: The annual free-cash-flow proxy is an execution monitor; it does not establish a share value.**'
+    allowed = {'10-K.txt', '10-Q.txt', '8-K.txt', '8-K_exhibit_99_1.txt', 'recent_material_event_8-K.txt', 'conference_call.txt'}
+    section = ''
+    for line in report.splitlines():
+        heading = re.match(r'^##\s+(.+?)\s*$', line)
+        if heading:
+            section = heading.group(1)
+        if not re.match(r'^\s*\*\*Insight:', line, re.I):
+            output.append(line)
+            continue
+        claim_match = re.match(r'^\s*\*\*Insight:\s*(.*?)\*\*', line, re.I)
+        claim = claim_match.group(1).strip() if claim_match else ''
+        known_financial = line in financial_lines
+        known_advisor = line.startswith(advisor_insight) and bool(SOURCE.findall(line))
+        valid = False
+        for record in SOURCE.findall(line):
+            fields = source_fields(record)
+            kind = fields.get('kind')
+            if kind == 'xbrl':
+                try:
+                    expected = known.get((fields.get('tag', ''), fields.get('period', '')))
+                    valid = expected is not None and decimal(fields.get('value', '')) == expected
+                except InvalidOperation:
+                    valid = False
+            elif kind == 'line' and fields.get('file') in allowed and fields.get('line', '').isdigit():
+                path = run_dir / fields['file']
+                if path.exists():
+                    rows = path.read_text(encoding='utf-8', errors='replace').splitlines()
+                    index = int(fields['line']) - 1
+                    valid = (0 <= index < len(rows) and bool(claim) and normal(claim).rstrip('.!?') in normal(rows[index]))
+            elif kind == 'ratio' and fields.get('result'):
+                try:
+                    operands = [decimal(value) for value in fields.get('inputs', '').split(';')]
+                    valid = (bool(operands) and all(value in known.values() for value in operands)
+                             and machine_mark(line, fields['result'], fields, run_dir, facts)[0] == 'correct')
+                except InvalidOperation:
+                    valid = False
+            if valid and (kind == 'line' or known_financial or known_advisor):
+                break
+            valid = False
+        output.append(line if valid else (filing_insight_for_section(section, facts) or '**Insight: Not established from the saved source records.**'))
+    # Some providers omit an Insight entirely. Add a sourced financial monitor
+    # only when the relevant annual facts establish it; do not invent one.
+    assembled = []
+    active_section = ''
+    has_insight = False
+    def add_missing() -> None:
+        if not has_insight:
+            fallback = filing_insight_for_section(active_section, facts)
+            if fallback:
+                if assembled and assembled[-1].strip():
+                    assembled.append('')
+                assembled.extend([fallback, ''])
+    for line in output:
+        heading = re.match(r'^##\s+(.+?)\s*$', line)
+        if heading:
+            add_missing()
+            active_section = heading.group(1)
+            has_insight = False
+        elif re.match(r'^\s*\*\*Insight:', line, re.I):
+            has_insight = True
+        assembled.append(line)
+    add_missing()
+    return '\n'.join(assembled) + ('\n' if report.endswith('\n') else '')
 
 
 def canonical_source_markup(report: str, facts: dict[str, Any] | None = None) -> str:
@@ -1676,10 +1906,142 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
         return "__DETERMINISTIC_SEMANTIC_FALLBACK__"
     # Some compatible providers return the prompt transcript instead of a
     # verifier answer. Never place that packet in the client report.
-    if output.startswith("System:") or output.startswith("User:"):
-        assistant = re.split(r"(?m)^Assistant:\s*", output)
+    if re.match(r"(?i)^\s*(?:#{1,6}\s*)?(?:System|User):", output):
+        assistant = re.split(r"(?im)^\s*(?:#{1,6}\s*)?Assistant:\s*", output)
         output = assistant[-1].strip() if len(assistant) > 1 else ""
     return output or "__DETERMINISTIC_SEMANTIC_FALLBACK__"
+
+
+def semantic_claim_review(state: DeskState, report: str, facts: dict[str, Any]) -> dict[str, Any]:
+    """Review every narrative line in small, complete, independently parsed batches.
+
+    Failure is a distinct status, never a deterministic semantic pass. The
+    provider's verdicts remain model assessments, not a substitute for audit.
+    """
+    run_dir = Path(state['run_dir'])
+    claims = []
+    for number, line in enumerate(report.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#') or stripped.startswith('Filings read:'):
+            continue
+        if not re.search(r'[A-Za-z]', SOURCE.sub('', stripped)):
+            continue
+        claims.append({'id': number, 'claim': stripped, 'cited_excerpts': cited_filing_texts(line, run_dir)})
+    if not claims:
+        return {'status': 'failed', 'reason': 'No narrative claims were available for review.', 'claims': []}
+    instructions = ("Review each factual assertion in each claim independently against ONLY its cited excerpts or cited XBRL/ratio facts in the supplied facts. Mark the entire claim unsupported or uncertain if any assertion fails. "
+                    "An uncited material factual assertion is unsupported even when facts contain related information. "
+                    "A related source does not support an unsupported cause, metric, period, or interpretation. "
+                    "Judge a cautious recommendation or explicitly labelled data limit separately from a factual assertion. "
+                    "Return ONLY JSON with key reviews: an array with exactly one object per input claim: "
+                    "id (integer), verdict (supported, unsupported, or uncertain), reason (complete sentence). "
+                    "Mark a claim unsupported or uncertain when the evidence is absent, contradictory or insufficient.")
+    api_key = os.environ.get('API_KEY', '').strip()
+    results = []
+    attempts = []
+    for start in range(0, len(claims), 4):
+        batch = claims[start:start + 4]
+        packet = {'claims': batch, 'facts': facts}
+        error = 'No response'
+        for _ in range(2):
+            raw = ''
+            try:
+                raw = direct_model_completion(api_key, os.environ.get('SEMANTIC_REVIEW_MODEL', '').strip() or state['model'], instructions, packet, 1800, require_complete=True)
+                attempts.append({'claim_ids': [item['id'] for item in batch], 'output': raw})
+                save_json(run_dir / 'semantic_review_attempts.json', attempts)
+                parsed = json.loads(raw)
+                entries = parsed.get('reviews') if isinstance(parsed, dict) else parsed
+                if not isinstance(entries, list) or len(entries) != len(batch):
+                    raise ValueError('incorrect review count')
+                ids = {item['id'] for item in entries if isinstance(item, dict)}
+                if ids != {item['id'] for item in batch}:
+                    raise ValueError('missing or duplicate claim identifiers')
+                for item in entries:
+                    if item.get('verdict') not in {'supported', 'unsupported', 'uncertain'}:
+                        raise ValueError('invalid verdict')
+                    if not isinstance(item.get('reason'), str) or not re.search(r'[.!?]$', item['reason'].strip()):
+                        raise ValueError('incomplete explanation')
+                results.extend(entries)
+                break
+            except Exception as exc:
+                error = f'{type(exc).__name__}: {exc}'
+                if not raw:
+                    attempts.append({'claim_ids': [item['id'] for item in batch], 'error': error})
+                    save_json(run_dir / 'semantic_review_attempts.json', attempts)
+        else:
+            return {'status': 'failed', 'reason': 'Incomplete semantic review: ' + error,
+                    'claims': claims, 'reviews': results}
+    status = 'passed' if all(item['verdict'] == 'supported' for item in results) else 'failed'
+    return {'status': status, 'reason': 'Every claim received a supported verdict.' if status == 'passed' else 'One or more claims were unsupported or uncertain.',
+            'claims': claims, 'reviews': results}
+
+
+def retrieve_claim_evidence(claim: str, run_dir: Path, limit: int = 3) -> list[dict[str, Any]]:
+    """Find candidate saved filing lines for correction, without asserting support."""
+    stop = {'company', 'annual', 'filing', 'reports', 'reported', 'financial', 'business', 'market', 'growth', 'fiscal', 'revenue', 'income', 'their', 'which', 'about', 'would', 'there', 'these', 'those', 'through', 'whether', 'because', 'support', 'operating', 'source', 'insight', 'main', 'risk', 'monitor'}
+    words = {word for word in re.findall(r'[a-z]{5,}', SOURCE.sub('', claim).lower()) if word not in stop}
+    if len(words) < 2:
+        return []
+    candidates = []
+    for name in ('10-K.txt', '10-Q.txt', '8-K_exhibit_99_1.txt', '8-K.txt', 'recent_material_event_8-K.txt'):
+        path = run_dir / name
+        if not path.is_file():
+            continue
+        for index, text in enumerate(path.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+            hits = [word for word in words if re.search(r'\b' + re.escape(word) + r'\b', text, re.I)]
+            if len(hits) < 2:
+                continue
+            first = min(text.lower().find(word) for word in hits)
+            excerpt = text[max(0, first - 300):first + 1400]
+            candidates.append((len(hits), name, index, excerpt))
+    candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
+    return [{'file': name, 'line': index, 'text': excerpt} for _, name, index, excerpt in candidates[:limit]]
+
+
+def correct_semantic_claims(state: DeskState, report: str, review: dict[str, Any], facts: dict[str, Any]) -> str:
+    """Attempt one evidence-bounded revision of each flagged line, then reverify."""
+    failures = [item for item in review.get('reviews', []) if item.get('verdict') != 'supported']
+    if not failures:
+        return report
+    by_id = {item['id']: item for item in review.get('claims', [])}
+    lines = report.splitlines()
+    api_key = os.environ.get('API_KEY', '').strip()
+    run_dir = Path(state['run_dir'])
+    attempts = []
+    for failure in failures:
+        number = failure['id']
+        original = by_id.get(number)
+        if not original or not 1 <= number <= len(lines):
+            continue
+        packet = {'claim': original['claim'], 'cited_excerpts': original['cited_excerpts'],
+                  'candidate_filing_lines': retrieve_claim_evidence(original['claim'], run_dir),
+                  'facts': facts, 'verifier_reason': failure.get('reason', '')}
+        instructions = ('Revise only the supplied report line to address the verifier. Use only the supplied evidence. '
+                        'Preserve labels and meaningful supported detail. Do not invent facts, source records, or forecasts. '
+                        'Return JSON with a single key line, containing one complete Markdown line and its exact sources. '
+                        'If a supported correction is impossible, return {"line": null}.')
+        try:
+            raw = direct_model_completion(api_key, os.environ.get('SEMANTIC_REVIEW_MODEL', '').strip() or state['model'], instructions, packet, 1200, require_complete=True)
+            attempts.append({'id': number, 'output': raw})
+            candidate = json.loads(raw).get('line')
+            if not isinstance(candidate, str) or '\n' in candidate or len(candidate.strip()) < 30:
+                continue
+            prose = re.sub(r'<!--.*?-->', '', candidate).strip().rstrip('* ').strip()
+            if not re.search(r'[.!?]$', prose):
+                continue
+            if re.search(r'not established from the saved source records|the saved evidence does not establish', candidate, re.I):
+                continue
+            # Every new source will be assessed by the subsequent verification.
+            if not SOURCE.search(candidate):
+                continue
+            label = re.match(r'^\s*(?:[-*]\s*)?\*\*(Main support|Main risk|Monitor|Valuation limit):\*\*', lines[number - 1], re.I)
+            if label and not re.search(r'\*\*' + re.escape(label.group(1)) + r':\*\*', candidate, re.I):
+                continue
+            lines[number - 1] = candidate
+        except Exception as exc:
+            attempts.append({'id': number, 'error': f'{type(exc).__name__}: {exc}'})
+    save_json(run_dir / 'semantic_correction_attempts.json', attempts)
+    return '\n'.join(lines) + ('\n' if report.endswith('\n') else '')
 
 
 def verifier_node(state: DeskState) -> dict[str, Any]:
@@ -1689,15 +2051,25 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
     texts = cited_filing_texts(report, run_dir)
     marks = verification_rows(report, run_dir, facts)
     packet = {"task": "Verify the compiled report.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Semantic filing verification and corrections."}
-    semantic = verifier_model(state, report, texts, facts)
-    if semantic == "__DETERMINISTIC_SEMANTIC_FALLBACK__":
-        counts = {mark: sum(item["mark"] == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
-        semantic = (
-            "**Deterministic semantic conclusion:** the source contract checked "
-            f"{counts['correct']} numeric claims as correct, {counts['wrong']} as wrong, and "
-            f"{counts['unsupported']} as unsupported. This check confirms saved-line, XBRL, and arithmetic support; "
-            "a human reader must still assess qualitative business interpretation and accounting comparability."
-        )
+    review = semantic_claim_review(state, report, facts)
+    if review.get('reviews') and any(item.get('verdict') != 'supported' for item in review['reviews']):
+        save_json(run_dir / 'semantic_initial_review.json', review)
+        revised = correct_semantic_claims(state, report, review, facts)
+        if revised != report:
+            (run_dir / 'investment_report_before_semantic_correction.md').write_text(report, encoding='utf-8')
+            report = source_gate(revised, run_dir, facts)
+            report = guard_report_semantics(report, run_dir, facts)
+            report = validate_insight_sources(report, run_dir, facts)
+            (run_dir / 'investment_report.md').write_text(report, encoding='utf-8')
+            texts = cited_filing_texts(report, run_dir)
+            marks = verification_rows(report, run_dir, facts)
+            review = semantic_claim_review(state, report, facts)
+    review['report_sha256'] = hashlib.sha256(report.encode('utf-8')).hexdigest()
+    review['numeric_status'] = 'passed' if all(row['mark'] == 'correct' for row in marks) else 'failed'
+    save_json(run_dir / 'semantic_verification.json', review)
+    semantic = (f"**Semantic verification: {review['status']}.** {review['reason']} "
+                "See semantic_verification.json for individual claims and verdicts. "
+                "Model review does not replace human assessment.")
     table_rows = []
     for row in marks:
         source = row["source"].replace("|", "\\|")
@@ -1709,6 +2081,8 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
     path = run_dir / "verified_report.md"; path.write_text(verified, encoding="utf-8")
     print(f"Verified report: {path}")
     insight_failures = insight_verification_failures(report, marks)
+    if review['status'] != 'passed' or review['numeric_status'] != 'passed':
+        raise ValueError(f"verifier refused client output: semantic={review['status']}; numeric={review['numeric_status']}; {review['reason']}")
     if insight_failures:
         details = "; ".join(f"line {row['line']}, {row['number']} ({row['mark']})" for row in insight_failures)
         raise ValueError(f"verifier refused client output: Insight check failed: {details}")

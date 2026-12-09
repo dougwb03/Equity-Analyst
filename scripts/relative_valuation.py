@@ -131,7 +131,15 @@ def classify_relative_value(target_pe: float | None, peer_pes: list[float | None
                             target_growth: float | None, peer_growth: list[float | None],
                             target_margin: float | None, peer_margins: list[float | None]) -> dict[str, str | float | None]:
     """Apply a stated quality-adjusted P/E rule; no missing input is estimated."""
-    median_pe, median_growth, median_margin = median(peer_pes), median(peer_growth), median(peer_margins)
+    median_pe = median(peer_pes)
+    # Quality comparisons must use the same peers as the multiple comparison.
+    # A growth or margin from a peer with no comparable P/E cannot support a
+    # quality-adjusted valuation conclusion.
+    eligible_indices = [i for i, value in enumerate(peer_pes) if value is not None]
+    comparable_growth = [peer_growth[i] for i in eligible_indices if i < len(peer_growth) and peer_growth[i] is not None]
+    comparable_margin = [peer_margins[i] for i in eligible_indices if i < len(peer_margins) and peer_margins[i] is not None]
+    median_growth = median(comparable_growth) if len(comparable_growth) >= 2 else None
+    median_margin = median(comparable_margin) if len(comparable_margin) >= 2 else None
     if target_pe is None or median_pe is None:
         return {"classification": "not established", "reason": "target or peer trailing P/E is not available", "peer_median_p_e": median_pe}
     eligible_peer_count = sum(value is not None for value in peer_pes)
@@ -185,22 +193,25 @@ def render(result: dict[str, Any]) -> str:
         return "\n".join(lines + ["- not computed: no selected peer has a safely mapped SEC fact set.", exclusion_line, *limit_line,
                                     "- Relative valuation conclusion: not established.",
                                     "- Limitation: the absence of selected peers is not evidence that the target has no competitors.", ""])
-    lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin | Filing / selection |",
-              "|---|---:|---|---:|---:|---:|---|"]
+    lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin |",
+              "|---|---:|---|---:|---:|---:|"]
     for item in [result["target"], *result["peers"]]:
         value = lambda key, percent=False: ("not computed" if item.get(key) is None else f"{item[key]:.2%}" if percent else f"{item[key]:.2f}")
         price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
-        lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {item.get('filing') or 'not known'}; {item.get('selection', 'target issuer')} |")
+        lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} |")
     verdict = result["classification"]
     interpretation = (
         "supportive valuation context only; the worksheet decision remains unchanged"
         if verdict == "potentially undervalued versus the selected peer set" else
         "cautionary valuation context only; the worksheet decision remains unchanged"
         if verdict == "potentially overvalued versus the selected peer set" else
-        "neutral because the selected evidence does not establish a relative valuation result; the worksheet decision remains unchanged"
+        "the comparison shows a P/E premium or discount, but does not establish overvaluation or undervaluation; the worksheet decision remains unchanged"
+        if verdict != "not established" else
+        "a comparable P/E conclusion is not established; the worksheet decision remains unchanged"
     )
     lines += ["", f"- **Relative valuation conclusion: {verdict}.** {result['reason']}",
               f"- **Investor interpretation: {interpretation}.**",
+              "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *result['peers']]) + ".",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
               "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
     return "\n".join(lines)

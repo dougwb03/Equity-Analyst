@@ -7,6 +7,7 @@ it is not a GAAP net-income margin or a reported adjusted free-cash-flow margin.
 from __future__ import annotations
 
 import math
+from datetime import date
 
 
 def forecast_value(*, revenue: float, cash_margin: float, growth_rates: list[float],
@@ -75,13 +76,13 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         operating = inputs['operating_income']
         proxy = operating - max(0.0, operating) * float(config['tax_rate']) + inputs['depreciation'] - inputs['capex']
         if proxy <= 0:
-            limits.append('negative operating cash-flow proxy requires an explicit recovery model')
-    if limits:
-        return {'status': 'not computed', 'reason': '; '.join(limits), 'inputs': inputs}
+            limits.append('nonpositive operating cash-flow proxy requires an explicit recovery model')
     equity_method = get('equity_method_investments')
     if equity_method is not None and equity_method != 0:
         inputs['equity_method_investments'] = equity_method
-        return {'status': 'not computed', 'reason': 'equity-method investments require a separately sourced valuation; operating income excludes equity-method earnings and carrying value is not fair value', 'inputs': inputs}
+        limits.append('equity-method investments require a separately sourced valuation; operating income excludes equity-method earnings and carrying value is not fair value')
+    if limits:
+        return {'status': 'not computed', 'reason': '; '.join(limits), 'inputs': inputs}
     investments_tag = str((concepts.get('marketable_securities') or {}).get('tag') or '').split(':')[-1]
     if investments_tag and investments_tag not in {'OtherShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'ShortTermInvestments'}:
         return {'status': 'not computed', 'reason': 'investment balance may overlap with cash equivalents', 'inputs': inputs}
@@ -90,6 +91,24 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         balance_keys = ('cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt')
         if any(((concepts.get(key) or {}).get('current') or {}).get('end') != fiscal_end for key in balance_keys):
             return {'status': 'not computed', 'reason': 'balance-sheet components do not share the annual fiscal period', 'inputs': inputs}
+        flow_keys = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation')
+        periods = [((concepts.get(key) or {}).get('current') or {}) for key in flow_keys]
+        start = periods[0].get('start')
+        try:
+            duration = (date.fromisoformat(fiscal_end) - date.fromisoformat(start)).days + 1
+        except (TypeError, ValueError):
+            duration = 0
+        if not 350 <= duration <= 380 or any(item.get('start') != start or item.get('end') != fiscal_end for item in periods):
+            return {'status': 'not computed', 'reason': 'operating inputs do not share a supported annual fiscal period', 'inputs': inputs}
+        previous = ((concepts.get('total_revenue') or {}).get('prior') or {})
+        try:
+            previous_start, previous_end = date.fromisoformat(previous['start']), date.fromisoformat(previous['end'])
+            previous_duration = (previous_end - previous_start).days + 1
+            consecutive = (date.fromisoformat(start) - previous_end).days == 1
+        except (KeyError, TypeError, ValueError):
+            previous_duration, consecutive = 0, False
+        if not 350 <= previous_duration <= 380 or not consecutive:
+            return {'status': 'not computed', 'reason': 'prior revenue is not a comparable consecutive annual period', 'inputs': inputs}
     revenue, prior = inputs['total_revenue'], inputs['prior_revenue']
     if revenue <= 0 or prior <= 0 or shares <= 0:
         return {'status': 'not computed', 'reason': 'revenue, prior revenue, or shares are not positive', 'inputs': inputs}
@@ -99,7 +118,7 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
     tax = max(0.0, inputs['operating_income']) * tax_rate
     pre_reinvestment = inputs['operating_income'] - tax + inputs['depreciation'] - inputs['capex']
     if pre_reinvestment <= 0:
-        return {'status': 'not computed', 'reason': 'negative operating cash-flow proxy requires an explicit recovery model', 'inputs': inputs}
+        return {'status': 'not computed', 'reason': 'nonpositive operating cash-flow proxy requires an explicit recovery model', 'inputs': inputs}
     margin = pre_reinvestment / revenue
     net_cash = inputs['cash_and_equivalents'] + inputs['marketable_securities'] - inputs['long_term_debt'] - inputs['current_debt'] - inputs['short_term_debt']
     growth = min(float(config['growth_cap']), max(-0.2, revenue / prior - 1))
@@ -111,8 +130,11 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
     # would charge those future grants twice. This does not value past awards.
     dilution = 0.0
     scenarios = {}
-    for label, multiplier in [('growth_downside', .5), ('base', 1.0), ('growth_upside', 1.3)]:
-        initial = max(-0.2, min(float(config['growth_cap']), growth * multiplier))
+    scenario_growth = {'growth_downside': min(growth * .5, growth * 1.3),
+                       'base': growth,
+                       'growth_upside': max(growth * .5, growth * 1.3)}
+    for label, scenario_initial in scenario_growth.items():
+        initial = max(-0.2, min(float(config['growth_cap']), scenario_initial))
         rates = [initial + (terminal - initial) * (i / (years - 1)) for i in range(years)]
         spread = float(config.get('discount_spread', 0))
         discount = float(config['discount_rate']) + (spread if label == 'growth_downside' else -spread if label == 'growth_upside' else 0)

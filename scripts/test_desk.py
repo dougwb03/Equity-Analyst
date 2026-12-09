@@ -111,6 +111,7 @@ class DeskTests(unittest.TestCase):
             brief = run / "client_brief.html"
             self.assertTrue(brief.exists())
             self.assertIn("TEST investment brief", brief.read_text())
+            self.assertIn("Semantic review</span><strong>Not established", brief.read_text())
             recommendation_section = text.split("## Investment Recommendation", 1)[1].split("## Peer-relative valuation", 1)[0]
             self.assertIn("### Current worksheet decision", recommendation_section)
             self.assertIn("**Recommendation: Sell.**", recommendation_section)

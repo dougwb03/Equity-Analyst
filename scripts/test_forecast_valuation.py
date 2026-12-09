@@ -48,6 +48,13 @@ class FilingForecastTests(unittest.TestCase):
         self.assertEqual(result['status'], 'not computed')
         self.assertIn('equity-method', result['reason'])
 
+    def test_equity_method_limitation_survives_other_missing_inputs(self):
+        from scripts.forecast_valuation import filing_forecast
+        facts = {'concepts': {'equity_method_investments': {'current': {'val': 500}}}}
+        result = filing_forecast(facts, 100, {'tax_rate': .21})
+        self.assertIn('missing', result['reason'])
+        self.assertIn('equity-method', result['reason'])
+
     def test_missing_balance_sheet_is_not_assumed_zero(self):
         from scripts.forecast_valuation import filing_forecast
         facts = {'concepts': {}}
@@ -82,6 +89,16 @@ class FilingForecastTests(unittest.TestCase):
         self.assertEqual(result['status'],'not computed')
         self.assertIn('period',result['reason'])
 
+    def test_misaligned_operating_periods_are_not_combined(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'fiscal_year_end': '2025-12-31', 'concepts': {k: {'current': {'val': v[0], 'start': '2025-01-01', 'end': '2025-12-31'}, 'prior': {'val': v[1], 'start': '2024-01-01', 'end': '2024-12-31'} if v[1] is not None else None} for k, v in vals.items()}}
+        facts['concepts']['capex']['current']['start'] = '2025-10-01'
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts, 100, cfg)
+        self.assertEqual(result['status'], 'not computed')
+        self.assertIn('annual fiscal period', result['reason'])
+
     def test_aggregate_investment_tag_is_not_assumed_separate_from_cash(self):
         from scripts.forecast_valuation import filing_forecast
         vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
@@ -110,6 +127,15 @@ class FilingForecastTests(unittest.TestCase):
         facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
         cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
         self.assertEqual(filing_forecast(facts,100,cfg)['status'], 'not computed')
+
+    def test_declining_revenue_scenarios_keep_growth_labels_ordered(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (900,1000), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'concepts': {k: {'current': {'val': v[0]}, 'prior': {'val': v[1]} if v[1] is not None else None} for k, v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        scenarios = filing_forecast(facts, 100, cfg)['scenarios']
+        self.assertLess(scenarios['growth_downside']['rows'][0]['growth'], scenarios['base']['rows'][0]['growth'])
+        self.assertGreater(scenarios['growth_upside']['rows'][0]['growth'], scenarios['base']['rows'][0]['growth'])
 
     def test_forward_scenarios_use_filing_inputs_and_increase_with_growth(self):
         from scripts.forecast_valuation import filing_forecast

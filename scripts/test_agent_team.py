@@ -11,6 +11,193 @@ SPEC.loader.exec_module(agent_team)
 
 
 class AgentTeamTests(unittest.TestCase):
+    def test_verifier_rejects_markdown_prompt_echo_without_answer(self):
+        with patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(
+                agent_team, 'direct_model_completion', return_value='### System:\nInstructions\n\n### User:\nPacket'):
+            self.assertEqual(agent_team.verifier_model({'model': 'test'}, '', {}, {}), '__DETERMINISTIC_SEMANTIC_FALLBACK__')
+
+    def test_verifier_extracts_markdown_assistant_after_echo(self):
+        with patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(
+                agent_team, 'direct_model_completion', return_value='### System:\nInstructions\n\n### Assistant:\nReview complete.'):
+            self.assertEqual(agent_team.verifier_model({'model': 'test'}, '', {}, {}), 'Review complete.')
+
+    def test_structured_semantic_review_retries_malformed_and_rejects_incomplete(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', side_effect=['### System: echoed', '{"reviews":']):
+            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
+            self.assertEqual(result['status'], 'failed')
+            self.assertIn('Incomplete semantic review', result['reason'])
+
+    def test_structured_semantic_review_accepts_complete_json_array(self):
+        response = '[{"id": 2, "verdict": "supported", "reason": "The cited filing supports the statement."}]'
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=response):
+            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
+            self.assertEqual(result['status'], 'passed')
+
+    def test_structured_semantic_review_flags_unsupported_claim(self):
+        response = '{"reviews": [{"id": 2, "verdict": "unsupported", "reason": "The cited line does not support this claim."}]}'
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=response):
+            result = agent_team.semantic_claim_review({'run_dir': tmp, 'model': 'test'}, '## Overview\nA claim.\n', {})
+            self.assertEqual(result['status'], 'failed')
+            self.assertEqual(result['reviews'][0]['verdict'], 'unsupported')
+
+    def test_retrieves_candidate_filing_line_without_asserting_support(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('Generic introduction.\nOur regional distribution network uses independent bottlers.\n')
+            rows = agent_team.retrieve_claim_evidence('The regional distribution network supports growth.', run)
+            self.assertEqual(rows[0]['file'], '10-K.txt')
+            self.assertEqual(rows[0]['line'], 2)
+            self.assertIn('independent bottlers', rows[0]['text'])
+
+    def test_semantic_correction_preserves_advisor_label_and_requires_sources(self):
+        report = '## Investment Recommendation\n**Main risk:** An unsupported claim.\n'
+        review = {'claims': [{'id': 2, 'claim': '**Main risk:** An unsupported claim.', 'cited_excerpts': {}}], 'reviews': [{'id': 2, 'verdict': 'unsupported', 'reason': 'No evidence.'}]}
+        revised = '**Main risk:** The annual filing reports an operating loss. <!-- [source: xbrl|tag=op|period=2025-12-31|value=-2] -->'
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=agent_team.json.dumps({'line': revised})):
+            result = agent_team.correct_semantic_claims({'run_dir': tmp, 'model': 'test'}, report, review, {})
+            self.assertIn(revised, result)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(agent_team, 'direct_model_completion', return_value=agent_team.json.dumps({'line': 'A long but unsupported replacement sentence.'})):
+            self.assertEqual(agent_team.correct_semantic_claims({'run_dir': tmp, 'model': 'test'}, report, review, {}), report)
+
+    def test_source_gate_preserves_generated_filing_inventory(self):
+        report = 'Filings read: 10-K (0000123456-26-000001)\n## Overview\n'
+        self.assertEqual(agent_team.source_gate(report, Path('.'), {}), report)
+
+    def test_positive_operating_cash_flow_cannot_be_described_as_cash_burn(self):
+        facts = {'concepts': {'cash_from_operations': {'tag': 'us-gaap:NetCashProvidedByUsedInOperatingActivities', 'current': {'val': 1200, 'start': '2025-01-01', 'end': '2025-12-31'}}}}
+        text = '## Investment Recommendation\n\n**Insight: High cash burn threatens growth.**\n\n**Valuation limit:** Negative operating margin and high cash burn.\n'
+        result = agent_team.guard_report_semantics(text, Path('.'), facts)
+        self.assertNotIn('cash burn', result.lower())
+        self.assertIn('operating cash flow', result.lower())
+        self.assertIn('1,200', result)
+        marks = agent_team.verification_rows(result, Path('.'), facts)
+        self.assertTrue(marks)
+        self.assertTrue(all(mark['mark'] == 'correct' for mark in marks))
+
+    def test_product_revenue_guidance_keeps_its_metric(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '8-K_exhibit_99_1.txt').write_text('Product revenue of $6.232 billion, representing 39% year-over-year growth.\n')
+            text = 'Management guided revenue of $6.232 billion, representing 39% growth. <!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->'
+            result = agent_team.guard_report_semantics(text, run, {'concepts': {}})
+            self.assertIn('guided product revenue', result)
+
+    def test_loss_makes_cash_conversion_not_meaningful(self):
+        facts = {'concepts': {
+            'net_income': {'tag': 'net', 'current': {'val': -100, 'end': '2025-12-31'}},
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 150, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}}}}
+        text = agent_team.deterministic_financial_section(facts, [])
+        self.assertIn('not meaningful when net income is not positive', text)
+        self.assertNotIn('Cash conversion: -150.00%', text)
+        self.assertIn('operating cash flow exceeded capital spending', text)
+
+    def test_negative_cash_flow_proxy_is_not_called_positive(self):
+        facts = {'concepts': {
+            'net_income': {'tag': 'net', 'current': {'val': -100, 'end': '2025-12-31'}},
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 10, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}}}}
+        section = agent_team.deterministic_financial_section(facts, [])
+        self.assertIn('cash-flow proxy improves', section)
+        self.assertNotIn('remains positive', section)
+
+    def test_model_positive_proxy_claim_is_corrected_for_zero_and_negative(self):
+        for cfo in (25, 10):
+            facts = {'concepts': {
+                'cash_from_operations': {'tag': 'cfo', 'current': {'val': cfo, 'end': '2025-12-31'}},
+                'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}}}}
+            line = '**Insight: The cash-flow proxy is positive.**'
+            result = agent_team.guard_report_semantics(line, Path('.'), facts)
+            self.assertNotIn('is positive', result)
+            self.assertIn('did not exceed', result)
+
+    def test_malformed_insight_heading_is_normalized(self):
+        text = '### **Insight: * **Demand momentum:** Customers adopted the platform.**'
+        clean = agent_team.sanitize_role_output(text)
+        self.assertEqual(clean, '**Insight: Demand momentum: Customers adopted the platform.**')
+
+    def test_missing_advisor_risk_and_limit_get_filing_bounded_fallbacks(self):
+        facts = {'concepts': {
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 150, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}},
+            'net_income': {'tag': 'net', 'current': {'val': -100, 'end': '2025-12-31'}},
+            'operating_income': {'tag': 'op', 'current': {'val': -80, 'end': '2025-12-31'}}}}
+        report = '## Investment Recommendation\n\n**Main support:** Evidence.\n\n**Monitor:** Check cash.\n'
+        result = agent_team.repair_investment_context(report, facts)
+        self.assertIn('**Main risk:**', result)
+        self.assertIn('operating loss', result)
+        self.assertIn('**Valuation limit:**', result)
+
+    def test_unsupported_high_capital_spending_risk_is_not_asserted(self):
+        facts = {'concepts': {
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 1200, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 100, 'end': '2025-12-31'}},
+            'operating_income': {'tag': 'op', 'current': {'val': -80, 'end': '2025-12-31'}}}}
+        result = agent_team.guard_report_semantics('**Main risk:** High capital spending constrains cash generation.\n', Path('.'), facts)
+        self.assertNotIn('High capital spending', result)
+        self.assertIn('operating loss', result)
+
+    def test_qualitative_insight_with_fabricated_xbrl_source_is_not_retained(self):
+        facts = {'concepts': {'total_revenue': {'tag': 'revenue', 'current': {'val': 100, 'end': '2025-12-31'}}}}
+        text = '**Insight: The market will expand.** <!-- [source: xbrl|tag=fake|period=2025-12-31|value=999] -->\n'
+        result = agent_team.validate_insight_sources(text, Path('.'), facts)
+        self.assertNotIn('The market will expand', result)
+        self.assertIn('not established', result.lower())
+
+    def test_advisor_insight_does_not_imply_positive_cash_flow(self):
+        facts = {'concepts': {
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 10, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}}}}
+        insight = agent_team.filing_insight_for_section('Investment Recommendation', facts)
+        self.assertIn('proxy was -15', insight)
+        self.assertNotIn('positive', insight)
+        self.assertTrue(all(row['mark'] == 'correct' for row in agent_team.verification_rows(insight, Path('.'), facts)))
+
+    def test_missing_research_insight_gets_a_sourced_revenue_monitor(self):
+        facts = {'concepts': {'total_revenue': {'tag': 'rev', 'current': {'val': 120, 'end': '2025-12-31'}, 'prior': {'val': 100, 'end': '2024-12-31'}}}}
+        report = '## Overview\nReported context.\n\n## Valuation Insights\nDetails.\n'
+        result = agent_team.validate_insight_sources(report, Path('.'), facts)
+        self.assertIn('Annual revenue changed 20.00%', result.split('## Valuation Insights')[0])
+        self.assertIn('source: ratio', result)
+
+    def test_distinct_filing_insights_use_saved_financial_facts(self):
+        def fact(tag, value):
+            return {'tag': tag, 'current': {'val': value, 'end': '2025-12-31'}}
+        facts = {'concepts': {'total_revenue': fact('rev', 120), 'operating_income': fact('op', -12), 'net_income': fact('net', -8)}}
+        facts['concepts']['total_revenue']['prior'] = {'val': 100, 'end': '2024-12-31'}
+        report = '\n'.join('## ' + section + '\n**Insight: An unsupported forecast.**' for section in ('Overview', 'Market Positioning and Growth Outlook', 'Future Developments and Strategic Recommendations'))
+        result = agent_team.validate_insight_sources(report, Path('.'), facts)
+        self.assertIn('revenue changed 20.00%', result)
+        self.assertIn('operating margin was -10.00%', result)
+        self.assertIn('reports a net loss', result)
+        self.assertNotIn('Not established', result)
+        self.assertEqual(len(set(line for line in result.splitlines() if line.startswith('**Insight:'))), 3)
+        marks = agent_team.verification_rows(result, Path('.'), facts)
+        self.assertTrue(all(row['mark'] == 'correct' for row in marks), marks)
+
+    def test_existing_line_does_not_support_unrelated_insight(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('The company sells office furniture.\n')
+            line = '**Insight: Demand will double.** <!-- [source: line|file=10-K.txt|line=1] -->'
+            self.assertIn('Not established', agent_team.validate_insight_sources(line, run, {'concepts': {}}))
+            quote = '**Insight: The company sells office furniture.** <!-- [source: line|file=10-K.txt|line=1] -->'
+            self.assertEqual(agent_team.validate_insight_sources(quote, run, {'concepts': {}}), quote)
+
+    def test_advisor_fallback_keeps_following_lines_separate(self):
+        facts = {'concepts': {
+            'cash_from_operations': {'tag': 'cfo', 'current': {'val': 150, 'end': '2025-12-31'}},
+            'capex': {'tag': 'capex', 'current': {'val': 25, 'end': '2025-12-31'}},
+            'net_income': {'tag': 'net', 'current': {'val': 10, 'end': '2025-12-31'}}}}
+        report = '## Investment Recommendation\n\n**Insight: Unsupported.**\n\nNext paragraph.\n'
+        result = agent_team.repair_investment_context(report, facts)
+        self.assertIn('-->\n\nNext paragraph.', result)
+
+    def test_qualitative_insight_cannot_use_invented_ratio_inputs(self):
+        facts = {'concepts': {'cash': {'tag': 'cash', 'current': {'val': 100, 'end': '2025-12-31'}}}}
+        text = '**Insight: Cash generation is strong.** <!-- [source: ratio|operation=subtract|inputs=999;1|result=998|definition=cash minus spending] -->\n'
+        result = agent_team.validate_insight_sources(text, Path('.'), facts)
+        self.assertIn('not established', result.lower())
     def test_cloud_brands_in_explicit_competitor_list_resolve_to_parents(self):
         filing = "Our competition includes the following:\n•\nAmazon Web Services (AWS), Microsoft Azure, and Google Cloud Platform."
         peers = agent_team.discover_peer_tickers(filing, [], "SNOW")

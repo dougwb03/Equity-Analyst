@@ -32,7 +32,7 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
         return "not suitable for a positive capitalization value because saved owner cash flow is not positive; the worksheet correctly leaves that value not computed"
     if isinstance(growth, (int, float)) and growth > 0.15:
         return "a steady-state anchor only because reported revenue growth is above 15%; the desk does not substitute an unsourced forecast DCF"
-    return "a reasonable steady-state anchor because the lower positive filing-derived cash-flow anchor is positive and the desk applies stated capitalization rates; it is not a full forecast DCF"
+    return "a steady-state cash-flow proxy under the stated capitalization assumptions; financial suitability is not established"
 
 
 def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) -> str:
@@ -89,23 +89,33 @@ def analyst_context_line(context: dict) -> str:
 def render(run_dir: Path) -> str:
     peer = read(run_dir / "peer_relative_valuation.json")
     guidance = read(run_dir / "guidance_monitor.json")
-    analyst_context = read(run_dir / "analyst_consensus.json")
     relative = read(run_dir / "relative_value.json").get("result", {})
     thesis = read(run_dir / "bull_bear_thesis.json")
     action = re.sub(r"\*", "", str(thesis.get("worksheet_recommendation", "not known"))).strip()
-    relative_result = relative.get("comparison") if relative.get("status") == "computed" else "not established"
+    relative_result = relative.get("comparison") if relative.get("status") == "computed" else None
+    classification = str(peer.get('classification') or 'not established')
+    peer_note = classification if classification != 'not established' else str(peer.get('reason') or 'Comparable peer evidence is missing')
+    if relative_result and classification == 'not established':
+        peer_note += '; separate P/E test: ' + str(relative_result)
+    guidance_action = str(guidance.get('guidance_action') or 'not established')
+    if guidance_action == 'raised or increased':
+        guidance_note = 'Management raised guidance; the next comparable result must confirm delivery.'
+    elif guidance_action == 'lowered, reduced, or withdrawn':
+        guidance_note = 'Management reduced or withdrew guidance; monitor the next comparable result.'
+    else:
+        guidance_note = 'A comparable change is not established; see the guidance table for disclosed targets.'
+    action_match = re.search(r'Recommendation:\s*(Buy|Hold|Sell)', action)
+    action_label = action_match.group(1) if action_match else 'not established'
     lines = [
         "## Cross-feature investment synthesis",
         "",
-        "- **Valuation method review:** " + valuation_review(run_dir, thesis) + ".",
-        "- **Peer review:** " + str(peer.get("classification", "not established")) + "; " + str(peer.get("reason", "no filing-backed peer conclusion was available")) + ".",
-        "- **Relative-value test:** " + str(relative_result) + ". Yahoo-discovered peers remain coverage only unless SEC and LSEG validation succeeds.",
-        "- **Guidance monitor:** management guidance was " + str(guidance.get("guidance_action", "not established")) + "; " + str(guidance.get("guidance_signal", "no disclosure signal was established")) + ".",
-        "- " + analyst_context_line(analyst_context),
-        "- **Thesis matrix:** Bull and Bear conditions are next-filing monitors, not probabilities. The Base case retains the saved worksheet action: " + action,
-        "- " + conviction_context(action, peer, relative, guidance),
-        "- **Investor takeaway:** use agreement among valuation, peer context, guidance, and the next-filing monitors to test conviction. A missing or neutral add-on is an evidence limit, not a positive or negative signal.",
-        "- The worksheet remains the sole source of the final Buy, Hold, or Sell decision.",
+        "| Question | What the saved evidence shows |",
+        "|---|---|",
+        "| Can the desk value the shares? | " + valuation_review(run_dir, thesis).replace('|', '/') + ". |",
+        "| How does the peer evidence compare? | " + peer_note.replace('|', '/') + ". See the peer table for companies and coverage. |",
+        "| What should the next filing test? | " + guidance_note + " See the thesis matrix for operating thresholds. |",
+        "",
+        f"**Worksheet action: {action_label}.** The worksheet gives the reason; peer, guidance, and analyst context do not replace it.",
         "",
     ]
     return "\n".join(lines)

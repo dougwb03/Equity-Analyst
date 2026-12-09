@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 import tempfile
 import unittest
@@ -19,6 +20,10 @@ class WorksheetHookTests(unittest.TestCase):
         (root / "settings.json").write_text(json.dumps({"client_purchase_size": 1000, "valuation": {"method": "owner_cash_flow_multiple", "low_rate": 4, "mid_rate": 6}}))
         (root / "market.json").write_text(json.dumps({"rows": [{"date": "2026-01-02", "close": 10, "volume": 200}]}))
         return run
+
+    def semantic_pass(self, run):
+        digest = hashlib.sha256((run / 'investment_report.md').read_bytes()).hexdigest()
+        (run / 'semantic_verification.json').write_text(json.dumps({'status': 'passed', 'numeric_status': 'passed', 'report_sha256': digest, 'claims': [{'id': 1}], 'reviews': [{'id': 1, 'verdict': 'supported'}]}))
 
     def test_clean_supported_numbers_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -238,6 +243,7 @@ class WorksheetHookTests(unittest.TestCase):
             verified = run / "verified_report.md"
             verified.write_text("Filings read: 8-K (0000000000-00-000000)\n\nReported amount: 100\n")
             (run / "investment_report.md").write_text("Reported amount: 100\n")
+            self.semantic_pass(run)
             report = run / "desk_report.md"
             report.write_text("Filings read: 8-K (0000000000-00-000000)\n\nReported amount: 100\n\n## Verification record\nChecked.\n\nRevenue: 100\n")
             self.assertEqual(
@@ -248,6 +254,20 @@ class WorksheetHookTests(unittest.TestCase):
                 checker.verify_final_report(report, sheet, root / "settings.json", root / "market.json"),
                 ["refused: final report has no first-line filing list"],
             )
+
+    def test_final_report_refuses_missing_or_stale_semantic_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / 'worksheet.md'
+            sheet.write_text('Revenue: 100\n')
+            (run / 'verified_report.md').write_text('Verified.\n')
+            (run / 'investment_report.md').write_text('Amount: 100\n')
+            report = run / 'desk_report.md'
+            report.write_text('Filings read: 8-K\n## Verification record\nAmount: 100\nRevenue: 100\n')
+            self.assertIn('semantic verification record', checker.verify_final_report(report, sheet, root / 'settings.json', root / 'market.json')[0])
+            self.semantic_pass(run)
+            review = json.loads((run / 'semantic_verification.json').read_text()); review['report_sha256'] = 'stale'
+            (run / 'semantic_verification.json').write_text(json.dumps(review))
+            self.assertIn('did not pass', checker.verify_final_report(report, sheet, root / 'settings.json', root / 'market.json')[0])
 
     def test_final_report_refuses_an_edited_team_report_amount(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -268,6 +288,7 @@ class WorksheetHookTests(unittest.TestCase):
             sheet.write_text("Revenue: 100\n")
             (run / "verified_report.md").write_text("Filings read: 8-K (0000000000-00-000000)\n")
             (run / "investment_report.md").write_text("## Investment Recommendation\nSupport: Amount: 100\n")
+            self.semantic_pass(run)
             report = run / "desk_report.md"
             report.write_text(
                 "Filings read: 8-K (0000000000-00-000000)\n\n"

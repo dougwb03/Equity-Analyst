@@ -24,10 +24,41 @@ def saved_facts(revenue=120.0, prior_revenue=100.0, operating=24.0, prior_operat
         "capex": item(capex, 5.0),
         "long_term_debt": item(debt, 35.0),
         "current_debt": item(0.0, 0.0),
+        "short_term_debt": item(0.0, 0.0),
     }}
 
 
 class ThesisMatrixTests(unittest.TestCase):
+    def test_loss_and_incomplete_debt_do_not_create_misleading_ratios(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            facts = saved_facts(net_income=-20.0)
+            facts['concepts']['short_term_debt']['current'] = None
+            (run / 'facts.json').write_text(json.dumps(facts))
+            packet, report = tm.build(run)
+            self.assertIsNone(packet['derived']['cash_conversion'])
+            self.assertIsNone(packet['derived']['total_debt'])
+            text = report.read_text()
+            self.assertIn('net income is not positive', text)
+            self.assertIn('Total debt not established', text)
+    def test_margin_change_and_sources_are_clear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "facts.json").write_text(json.dumps(saved_facts()))
+            _, report = tm.build(run)
+            text = report.read_text()
+            self.assertIn("change 2.0 percentage points", text)
+            self.assertNotIn("0000000000-00-000001; 10-K 0000000000-00-000001", text)
+
+    def test_missing_net_income_does_not_assume_a_loss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            facts = saved_facts()
+            facts["concepts"]["net_income"]["current"] = None
+            (run / "facts.json").write_text(json.dumps(facts))
+            _, report = tm.build(run)
+            self.assertIn("Not established: net income missing", report.read_text())
+
     def test_derives_only_recomputable_metrics_from_saved_facts(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

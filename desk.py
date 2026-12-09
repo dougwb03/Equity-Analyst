@@ -229,7 +229,7 @@ def verifier_evidence(verified_text: str) -> str:
     if "### Verifier Semantic Check" in rendered:
         rendered = re.sub(
             r"(?s)(### Verifier Semantic Check\s*\n).*",
-            r"\1\n**Deterministic semantic conclusion:** the verification table is the authoritative check for saved numeric support. A human reader must still assess qualitative business interpretation and accounting comparability.",
+            r"\1\nSee `semantic_verification.json` for claim-level semantic verdicts and the saved verifier record for review status. Numeric marks and semantic review are separate; human assessment remains necessary.",
             rendered,
         )
     return rendered
@@ -322,8 +322,11 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     derived = thesis.get("derived", {}) if isinstance(thesis.get("derived"), dict) else {}
     metrics = thesis.get("metrics", {}) if isinstance(thesis.get("metrics"), dict) else {}
     revenue = metrics.get("total_revenue", {}) if isinstance(metrics.get("total_revenue"), dict) else {}
+    net_income = metrics.get("net_income", {}) if isinstance(metrics.get("net_income"), dict) else {}
     marks = re.findall(r"\|\s*\d+\s*\|[^|]*\|\s*(correct|wrong|unsupported)\s*\|", verified_text, re.I)
     counts = {mark: sum(item.lower() == mark for item in marks) for mark in ("correct", "wrong", "unsupported")}
+    semantic_packet = read_packet(run_dir / "semantic_verification.json")
+    semantic_status = str(semantic_packet.get("status", "not established")).capitalize()
     relative_summary = "Not established"
     if relative.get("status") == "computed":
         relative_summary = (
@@ -338,6 +341,12 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     analyst_recommendation = str(analyst_context.get("recommendation") or "Not established")
     analyst_reason = str(analyst_context.get("reasonableness_check") or analyst_context.get("limitation") or "No external analyst context was available.")
     created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
+    growth_baseline = format_percent(derived.get("revenue_growth"))
+    margin_baseline = format_percent(derived.get("operating_margin"))
+    net_value = net_income.get("current")
+    cash_monitor = ("Net income is not positive, so review operating cash flow and capital spending rather than a cash-conversion ratio."
+                    if isinstance(net_value, (int, float)) and net_value <= 0
+                    else "Compare cash from operations with positive net income in the next filing.")
 
     def text(value: object) -> str:
         return html.escape(str(value), quote=True)
@@ -372,10 +381,10 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 <section class="section"><h2>Special-feature investor signals</h2>
 <div class="signal"><span class="label">Relative value</span><strong>{text(relative_summary)}</strong><br><span class="note">A relative P/E comparison is context only. It does not replace the filing-sourced worksheet action.</span></div>
 <div class="signal"><span class="label">Guidance monitor</span><strong>{text(guidance_action)}</strong> — {text(guidance_signal)}<br><span class="note">{text(guidance_state)}. The desk does not treat a general outlook statement as a quantified beat or miss.</span></div>
-<div class="signal"><span class="label">Bull / Base / Bear matrix</span><strong>Next-filing monitor set</strong><br><span class="note">Bull: preserve or improve revenue growth and operating margin. Bear: growth below 0%, margin decline greater than 2.0 percentage points, cash conversion below 1.00x, or negative free-cash-flow proxy when the comparable inputs are available.</span></div>
+<div class="signal"><span class="label">Bull / Base / Bear matrix</span><strong>Next-filing monitor set</strong><br><span class="note">Annual growth baseline: {text(growth_baseline)}; operating margin: {text(margin_baseline)}. {text(cash_monitor)} See the matrix for the full thresholds and sources.</span></div>
 <div class="signal"><span class="label">Analyst consensus</span><strong>{text(analyst_alignment)}: {text(analyst_recommendation)}</strong><br><span class="note">{text(analyst_reason)} The external snapshot does not change the worksheet action.</span></div>
 </section>
-<section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article></div><p class="note">The deterministic verification table is the source of truth for numeric support. A human reader must still assess business interpretation and accounting comparability.</p></section>
+<section class="section"><h2>Evidence and review status</h2><div class="grid"><article class="metric"><span>Numeric marks correct</span><strong>{counts['correct']}</strong></article><article class="metric"><span>Numeric marks wrong</span><strong>{counts['wrong']}</strong></article><article class="metric"><span>Numeric marks unsupported</span><strong>{counts['unsupported']}</strong></article><article class="metric"><span>Semantic review</span><strong>{text(semantic_status)}</strong></article></div><p class="note">The deterministic verification table is the source of truth for numeric support. A human reader must still assess business interpretation and accounting comparability.</p></section>
 <footer>This is a learning exercise, not financial advice.<br><br>AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.<br><br>Any remaining errors are our own.</footer>
 </main></body></html>"""
     output = run_dir / "client_brief.html"

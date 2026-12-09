@@ -10,6 +10,23 @@ SPEC.loader.exec_module(relative)
 
 
 class RelativeValuationTests(unittest.TestCase):
+    def test_quality_comparison_does_not_borrow_metrics_from_unpriced_peer(self):
+        result = relative.classify_relative_value(target_pe=10, peer_pes=[15, 20, None],
+                     target_growth=.2, peer_growth=[.1, None, .1],
+                     target_margin=.3, peer_margins=[.2, None, .2])
+        self.assertIn('discount', result['classification'])
+        self.assertIsNone(result['peer_median_growth'])
+        self.assertIsNone(result['peer_median_margin'])
+    def test_premium_is_not_described_as_no_comparison(self):
+        item = {'ticker': 'KO', 'price': 90, 'price_date': '2026-01-01', 'fiscal_year_end': '2025-12-31',
+                'p_e': 30, 'revenue_growth': .02, 'operating_margin': .2, 'filing': 'filing'}
+        peer = {**item, 'ticker': 'PEP', 'p_e': 20}
+        text = relative.render({'target': item, 'peers': [peer],
+             'classification': 'trades at a peer P/E premium; overvaluation is not established',
+             'reason': 'the premium alone is not a conclusion'})
+        self.assertIn('comparison shows a P/E premium or discount', text)
+        self.assertNotIn('does not establish a relative valuation result', text)
+        self.assertIn('Sources and selection', text)
     def test_discount_with_at_least_median_quality_is_potentially_undervalued(self):
         result = relative.classify_relative_value(
             target_pe=10, peer_pes=[15, 20], target_growth=0.20,

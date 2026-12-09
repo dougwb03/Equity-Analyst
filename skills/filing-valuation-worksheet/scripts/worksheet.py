@@ -709,7 +709,11 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     capex, capex_source = concept_fact(facts, texts, ("capex", "capital_expenditures"))
     long_term_debt, _ = concept_fact(facts, texts, ("long_term_debt",))
     current_debt, _ = concept_fact(facts, texts, ("current_debt",))
+    short_term_debt, _ = concept_fact(facts, texts, ("short_term_debt",))
     total_debt = complete_debt(long_term_debt, current_debt)
+    short_term_debt = finite_number(short_term_debt)
+    total_debt = (total_debt + short_term_debt
+                  if total_debt is not None and short_term_debt is not None and short_term_debt >= 0 else None)
     valuation_texts = texts
     excluded_valuation_filings: list[str] = []
     if settings["valuation"]["method"] == "forecast_dcf":

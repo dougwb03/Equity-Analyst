@@ -90,7 +90,7 @@ def metrics_from_run(run_dir: Path) -> dict[str, Any]:
         raise ValueError("saved facts.json is unavailable")
     facts = json.loads(facts_path.read_text(encoding="utf-8"))
     metrics: dict[str, Any] = {}
-    for key in ("total_revenue", "operating_income", "net_income", "cash_from_operations", "capex", "long_term_debt", "current_debt"):
+    for key in ("total_revenue", "operating_income", "net_income", "cash_from_operations", "capex", "long_term_debt", "current_debt", "short_term_debt"):
         current, source = fact(facts, key)
         prior, _ = fact(facts, key, "prior")
         metrics[key] = {"current": current, "prior": prior, "source": source}
@@ -99,19 +99,19 @@ def metrics_from_run(run_dir: Path) -> dict[str, Any]:
     net_income = metrics["net_income"]
     cfo = metrics["cash_from_operations"]
     capex = metrics["capex"]
-    debt = sum(value for value in (metrics["long_term_debt"]["current"], metrics["current_debt"]["current"]) if value is not None)
-    debt_known = any(value is not None for value in (metrics["long_term_debt"]["current"], metrics["current_debt"]["current"]))
+    debt_parts = [metrics[key]["current"] for key in ("long_term_debt", "current_debt", "short_term_debt")]
+    debt = sum(debt_parts) if all(value is not None for value in debt_parts) else None
     fcf = None if cfo["current"] is None or capex["current"] is None else cfo["current"] - capex["current"]
     prior_fcf = None if cfo["prior"] is None or capex["prior"] is None else cfo["prior"] - capex["prior"]
     metrics["derived"] = {
         "revenue_growth": pct_change(revenue["current"], revenue["prior"]),
         "operating_margin": ratio(operating["current"], revenue["current"]),
         "prior_operating_margin": ratio(operating["prior"], revenue["prior"]),
-        "cash_conversion": ratio(cfo["current"], net_income["current"]),
+        "cash_conversion": ratio(cfo["current"], net_income["current"]) if net_income["current"] is not None and net_income["current"] > 0 else None,
         "free_cash_flow_proxy": fcf,
         "free_cash_flow_proxy_growth": pct_change(fcf, prior_fcf),
-        "total_debt": debt if debt_known else None,
-        "debt_to_free_cash_flow": ratio(debt if debt_known else None, fcf),
+        "total_debt": debt,
+        "debt_to_free_cash_flow": ratio(debt, fcf) if fcf is not None and fcf > 0 else None,
     }
     return metrics
 
@@ -124,8 +124,11 @@ def guidance_status(run_dir: Path) -> dict[str, Any]:
     packet = json.loads(path.read_text(encoding="utf-8"))
     comparisons = packet.get("result_vs_guidance", [])
     excerpts = packet.get("current_guidance_excerpts", [])
+    action = packet.get('guidance_action')
     if comparisons:
         return {"status": "explicit result-versus-guidance comparison established", "reason": "saved issuer Exhibit 99.1 comparison"}
+    if action in ('raised or increased', 'lowered, reduced, or withdrawn'):
+        return {'status': 'management guidance was ' + action, 'reason': 'saved issuer Exhibit 99.1; delivery is not established'}
     if excerpts:
         return {"status": "guidance language disclosed; comparable result-versus-guidance check not established", "reason": "saved issuer Exhibit 99.1"}
     return {"status": "not established", "reason": "no comparable saved guidance disclosure"}
@@ -173,34 +176,35 @@ def render(packet: dict[str, Any]) -> str:
     operating_current = metrics["operating_income"]["current"]
     cash_current = metrics["cash_from_operations"]["current"]
     debt_current = derived["total_debt"]
+    net_income = metrics["net_income"]["current"]
+    conversion_base = ("not meaningful: net income is not positive" if net_income is not None and net_income <= 0
+                       else fmt_x(conversion))
+    conversion_bull = (f"At least {float(settings['cash_conversion_floor']):.2f}x with positive net income"
+                       if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Reassess when net income is positive")
+    conversion_bear = (f"Below {float(settings['cash_conversion_floor']):.2f}x with positive net income"
+                       if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Watch operating cash flow and the cash-flow proxy instead")
+    debt_base = (f"Debt {fmt_money(debt_current)}; debt / FCF {fmt_x(debt_fcf)}" if debt_current is not None
+                 else "Total debt not established; one or more debt components are missing")
+    action_match = re.search(r'Recommendation:\s*(Buy|Hold|Sell)', packet['worksheet_recommendation'])
+    action = action_match.group(1) if action_match else 'not established'
+    growth_bull = f"At least {fmt_pct(growth)} growth" if growth is not None else "Not established: prior revenue missing"
+    margin_bull = f"At least {fmt_pct(margin)} margin" if margin is not None else "Not established: operating margin missing"
+    margin_change_display = "not established" if margin_change is None else f"{margin_change * 100:.1f} percentage points"
+    cash_debt_sources = "; ".join(dict.fromkeys((sources["cash"], sources["debt"])))
     lines = [
         "## Filing-bounded Bull / Base / Bear thesis matrix",
         "",
-        "- Method: this deterministic matrix uses saved annual SEC facts, the saved worksheet decision, and the saved issuer guidance monitor. It does not forecast results, set a price target, or change the worksheet's Buy, Hold, or Sell action.",
-        "- Reading rule: Bull, Base, and Bear are conditions to monitor in the next filing. They are not probabilities or investment recommendations.",
+        (f"**Recommendation: {action}.** The worksheet gives the full reason. " if action != 'not established' else "**Worksheet action: not established.** ") + "The conditions below are next-filing monitors, not predictions or recommendations.",
         "",
-        "| Monitor | Current filing-backed baseline | Next-filing Bull condition | Next-filing Bear condition | Source |",
+        "| Monitor | Latest annual baseline | Bull: next filing | Bear: next filing | Source |",
         "|---|---|---|---|---|",
-        f"| Revenue trend | {fmt_money(revenue_current)}; growth {fmt_pct(growth)} | Comparable revenue growth is at or above the current {fmt_pct(growth)} baseline. | Comparable revenue growth falls below 0.0%. Missing data leaves this monitor not established. | {sources['revenue']} |",
-        f"| Operating margin | {fmt_pct(margin)}; change {fmt_pct(margin_change)} | Operating margin is at or above {fmt_pct(margin)}. | Margin declines more than {abs(float(settings['operating_margin_warning_change'])) * 100:.1f} percentage points from the current level. Missing data leaves this monitor not established. | {sources['operating']} |",
-        f"| Cash conversion | Cash from operations {fmt_money(cash_current)}; CFO / net income {fmt_x(conversion)} | Cash conversion is at or above the stated {float(settings['cash_conversion_floor']):.2f}x floor. | Cash conversion is below {float(settings['cash_conversion_floor']):.2f}x. Missing data leaves this monitor not established. | {sources['cash']} |",
-        f"| Free-cash-flow proxy and debt | FCF proxy {fmt_money(fcf)}; total debt {fmt_money(debt_current)}; debt / FCF {fmt_x(debt_fcf)} | FCF proxy remains positive and debt / FCF is at or below {float(settings['debt_to_free_cash_flow_warning']):.2f}x when both are established. | FCF proxy is negative, or debt / FCF is above {float(settings['debt_to_free_cash_flow_warning']):.2f}x when both are established. | {sources['cash']}; {sources['debt']} |",
+        f"| Revenue trend | {fmt_money(revenue_current)}; growth {fmt_pct(growth)} | {growth_bull} | Growth below zero | {sources['revenue']} |",
+        f"| Operating margin | {fmt_pct(margin)}; change {margin_change_display} | {margin_bull} | Decline of more than {abs(float(settings['operating_margin_warning_change'])) * 100:.1f} percentage points | {sources['operating']} |",
+        f"| Cash conversion | Operating cash flow {fmt_money(cash_current)}; conversion {conversion_base} | {conversion_bull} | {conversion_bear} | {sources['cash']} |",
+        f"| Cash flow and debt | FCF proxy {fmt_money(fcf)}; {debt_base} | Positive FCF proxy; debt / FCF at or below {float(settings['debt_to_free_cash_flow_warning']):.2f}x if established | Negative FCF proxy or debt / FCF above the stated threshold if established | {cash_debt_sources} |",
         "",
-        "### Bull case",
-        f"- The filing-supported upside condition is sustained or improved operating evidence: revenue growth {fmt_pct(growth)}, operating margin {fmt_pct(margin)}, and cash conversion {fmt_x(conversion)}. The next filing must establish the comparable metrics before this condition is confirmed.",
-        f"- Guidance monitor: {packet['guidance_status']['status']} ({packet['guidance_status']['reason']}). This monitor does not convert guidance language into a forecast.",
-        "",
-        "### Base case",
-        f"- The base case is the existing worksheet action, reproduced without change: {packet['worksheet_recommendation']}",
-        "- The desk keeps that action until a later filing changes a required valuation input or a stated operating monitor. The matrix does not create a second valuation method.",
-        "",
-        "### Bear case",
-        f"- The filing-based downside condition is a deterioration in comparable growth, a margin decline greater than {abs(float(settings['operating_margin_warning_change'])) * 100:.1f} percentage points, cash conversion below {float(settings['cash_conversion_floor']):.2f}x, or negative free-cash-flow proxy. These are monitor rules, not predictions.",
-        "- A missing metric is an evidence limit. It is not proof of a negative outcome.",
-        "",
-        "### Investor use and limits",
-        "- Read this matrix with the verified report, the worksheet, the peer comparison, and the earnings-versus-filed-projection monitor. The worksheet remains the sole authoritative source of the final client decision.",
-        "- Fiscal periods, accounting definitions, acquisitions, and divestitures can limit period comparisons. A human reader must check comparability before relying on a trend.",
+        f"**Guidance:** {packet['guidance_status']['status']}. See the guidance table for the specific metric and period.",
+        "Compare like periods and accounting definitions. A missing component is not zero; incomplete debt is not total debt.",
     ]
     return "\n".join(lines) + "\n"
 
