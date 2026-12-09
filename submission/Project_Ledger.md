@@ -1,6 +1,6 @@
 # Project — Team Ledger (Douglas Buckeridge, Alex Lisitsas, Kole Williams)
 
-1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/8b5ebfd967266bbac24d94d8b69bc9f681267c6e>
+1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/3f77165fe25c26470c6222bd237c127c99c3c1be>
 2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/runs/live>
 3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/audits.md>
 4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/8b5ebfd967266bbac24d94d8b69bc9f681267c6e/checkpoint_4/product_manual.md>
