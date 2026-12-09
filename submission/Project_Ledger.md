@@ -1,10 +1,14 @@
 # Project — Team Ledger (Douglas Buckeridge, Alex Lisitsas, Kole Williams)
 
-1. Desk: https://github.com/dougwb03/Equity-Analyst/tree/c10db26b72d731277e48acde3b0a81091b8e2027
-2. Live record: https://github.com/dougwb03/Equity-Analyst/tree/c10db26b72d731277e48acde3b0a81091b8e2027/runs/live
-3. Audits: https://github.com/dougwb03/Equity-Analyst/blob/c10db26b72d731277e48acde3b0a81091b8e2027/checkpoint_4/audits.md
-4. Product manual: https://github.com/dougwb03/Equity-Analyst/blob/c10db26b72d731277e48acde3b0a81091b8e2027/checkpoint_4/product_manual.md
+1. Desk: https://github.com/dougwb03/Equity-Analyst/tree/0546b3e6c023f6c647ab675ed84a1fb2ea51c935
+2. Live record: https://github.com/dougwb03/Equity-Analyst/tree/0546b3e6c023f6c647ab675ed84a1fb2ea51c935/runs/live
+3. Audits: https://github.com/dougwb03/Equity-Analyst/blob/0546b3e6c023f6c647ab675ed84a1fb2ea51c935/checkpoint_4/audits.md
+4. Product manual: https://github.com/dougwb03/Equity-Analyst/blob/0546b3e6c023f6c647ab675ed84a1fb2ea51c935/checkpoint_4/product_manual.md
 5. We presented in Session 13.
+
+The linked snapshot strengthens source checks, separates numeric and semantic verification, blocks the final hook when semantic review is incomplete, and corrects negative-growth scenario labels and annual-period handling. See the [valuation implementation review](https://github.com/dougwb03/Equity-Analyst/blob/0546b3e6c023f6c647ab675ed84a1fb2ea51c935/submission/valuation_implementation_review.md).
+
+The latest completed automated suites passed 181 script tests, 39 worksheet tests, 26 hook tests, and 26 spinoff tests. A Streamlit AppTest opened a saved report and brief with no exceptions; this was not a browser or fresh-clone ready check. A completed SNOW attempt passed numeric verification but failed semantic verification because the provider returned malformed JSON. A subsequent full run and a KO semantic check are still in progress. The valuation model is not validated or submission-ready; the worksheet retains its Hold/data-limit safeguard. No new human audit is claimed.
 
 This is a learning exercise, not financial advice.
 
