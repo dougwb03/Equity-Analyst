@@ -1739,7 +1739,7 @@ def validate_insight_sources(report: str, run_dir: Path, facts: dict[str, Any]) 
             add_missing()
             active_section = heading.group(1)
             has_insight = False
-        elif re.match(r'^\s*\*\*Insight:', line, re.I):
+        elif re.match(r'^\s*\*\*Insight:', line, re.I) or (active_section == 'Future Developments and Strategic Recommendations' and line.startswith(('**Investment implication:**', 'The saved filings do not contain a safely identified'))):
             has_insight = True
         assembled.append(line)
     add_missing()

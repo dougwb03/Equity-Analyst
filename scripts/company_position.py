@@ -214,9 +214,83 @@ def build(run_dir: Path):
     return '\n\n'.join(overview), '\n\n'.join(market)
 
 
+
+def strategy_section(run_dir: Path) -> str:
+    """Select distinct filing-stated actions and explain conditional investment effects."""
+    release = lines(run_dir / '8-K_exhibit_99_1.txt')
+    annual = lines(run_dir / '10-K.txt')
+    # Patterns select reported actions, not hypothetical risk-factor language.
+    # Each class is independent, so an exit cannot crowd out other initiatives.
+    categories = [
+        ('Expansion', [(release, '8-K_exhibit_99_1.txt', r'\b(?:plans? to open|plans? to expand|expanded collaboration)\b'),
+                       (annual, '10-K.txt', r'\b(?:we plan to open|we continue to seek opportunities to refranchise)\b')],
+         'Expansion or channel changes may broaden distribution or revenue, but depend on execution and can require investment. Monitor the affected market or channel and its margins.'),
+        ('Product development', [(release, '8-K_exhibit_99_1.txt', r'\b(?:launched|introduced)\b.{0,100}\b(?:product capabilities|product|platform|service)\b'),
+                                 (annual, '10-K.txt', r'\b(?:we are committed to expanding our platform.s product features)\b')],
+         'New capabilities may attract usage and revenue; development and delivery costs can delay profit. Monitor adoption and the associated operating margin.'),
+        ('Capital allocation', [(release, '8-K_exhibit_99_1.txt', r'\brepurchased\b.{0,80}\b(?:shares|common stock)\b')],
+         'Repurchases use cash that could fund investment or strengthen the balance sheet; the effect per share depends on the price paid and subsequent share count. Monitor cash flow and diluted shares.'),
+        ('Operating action', [(release, '8-K_exhibit_99_1.txt', r'\b(?:cost management|simplify our operations|marketing investments)\b')],
+         'Cost discipline or marketing investment can affect operating margin and demand in different ways. Monitor revenue and operating expenses together.'),
+    ]
+    selected = []
+    for label, sources, implication in categories:
+        found = None
+        for records, filename, pattern in sources:
+            for index, raw in enumerate(records, 1):
+                text = ' '.join(raw.split())
+                for sentence in re.split(r'(?<=\.)\s+(?=[A-Z“])', text):
+                    sentence = sentence.strip(' “”).')
+                    if 25 <= len(sentence) <= 400 and re.search(pattern, sentence, re.I):
+                        found = (filename, index, sentence.rstrip('.') + '.')
+                        break
+                if found:
+                    break
+            if found:
+                break
+        if found:
+            filename, index, sentence = found
+            if re.search(r'\brefranchis', sentence, re.I):
+                implication = 'Refranchising may reduce consolidated bottling revenue and capital needs; transaction terms and bottler execution affect the economics. Monitor completed transactions, cash proceeds and margins.'
+            elif re.search(r'\bnew retail locations\b', sentence, re.I):
+                implication = 'New stores can diversify revenue across markets, but require investment and local demand. Monitor international revenue, store productivity and returns on capital.'
+            elif re.search(r'\bexpanded collaboration\b', sentence, re.I):
+                implication = 'A cloud partnership can broaden distribution and usage, while spending commitments create execution and cash-flow risk. Monitor product revenue, customer usage and cash generation.'
+            elif re.search(r'\bsofter sales trends\b', sentence, re.I):
+                implication = 'Softer sales can pressure margins while management adjusts costs; savings depend on execution. Monitor comparable sales and operating expenses together.'
+            context = 'Annual filing' if filename == '10-K.txt' else 'Latest release'
+            selected.append(f'**{label}:** {context}, management reported or stated: {sentence} <!-- [source: line|file={filename}|line={index}] -->\n\n**Investment implication:** {implication}')
+        if len(selected) == 3:
+            break
+    # Reuse the existing structured guidance rows only when both the period
+    # and disclosure map directly to saved release lines. Skip an outlook
+    # already presented in the market-positioning section.
+    _, market_context = build(run_dir)
+    for row in packet(run_dir, 'guidance_monitor.json').get('guidance_rows') or []:
+        period = ' '.join(str(row.get('period', '')).split())
+        disclosure = ' '.join(str(row.get('disclosure', '')).split())
+        if (not period or period == 'period not established' or not disclosure or disclosure in market_context
+                or not re.search(r'\b(?:product|net|total) revenue\b', disclosure, re.I)):
+            continue
+        period_lines = [i for i, value in enumerate(release, 1) if period in ' '.join(value.split())]
+        detail_lines = [i for i, value in enumerate(release, 1) if disclosure in ' '.join(value.split())]
+        if len(period_lines) != 1 or len(detail_lines) != 1 or not period_lines[0] < detail_lines[0] <= period_lines[0] + 12:
+            continue
+        if len(disclosure) > 240:
+            continue
+        selected.append(f'**Forward outlook:** {period} <!-- [source: line|file=8-K_exhibit_99_1.txt|line={period_lines[0]}] -->\n\n'
+                        f'{disclosure} <!-- [source: line|file=8-K_exhibit_99_1.txt|line={detail_lines[0]}] -->\n\n'
+                        '**Investment implication:** The forecast is a management expectation, not a delivered result. Compare the same revenue measure and period with the next reported result.')
+        break
+    if not selected:
+        return ('The saved filings do not contain a safely identified, distinct strategic action in the supported categories. '
+                'The existing guidance and financial sections provide the available operating evidence.')
+    return ('Management statements below describe reported actions or plans; the investment implications are desk assessments, not management forecasts.\n\n'
+            + '\n\n'.join(selected))
+
 def replace_sections(report: str, run_dir: Path) -> str:
     overview, market = build(run_dir)
-    for name, text in [('Overview', overview), ('Market Positioning and Growth Outlook', market)]:
+    for name, text in [('Overview', overview), ('Market Positioning and Growth Outlook', market), ('Future Developments and Strategic Recommendations', strategy_section(run_dir))]:
         pattern = r'(?ms)(^## ' + re.escape(name) + r'\s*\n).*?(?=^## |\Z)'
         report = re.sub(pattern, lambda match: match.group(1) + '\n' + text + '\n\n', report, count=1)
     return report

@@ -409,6 +409,14 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
             content = re.sub(r'<!--\s*\[source: line\|file=([^|]+)\|line=(\d+)\]\s*-->', r'(Source: \1, line \2)', content)
             content = re.sub(r'<!--.*?-->', '', content).replace('**', '')
             company_context = '<section class="section"><h2>Company overview and demand</h2>' + ''.join('<p>' + html.escape(line.strip()) + '</p>' for line in content.splitlines() if line.strip()) + '</section>'
+        from dashboard_view import strategy_highlights
+        strategy = strategy_highlights(section(team, 'Future Developments and Strategic Recommendations'))
+        if strategy:
+            strategy = sanitize_client_text(strategy)
+            strategy = re.sub(r'<!--\s*\[source: line\|file=([^|]+)\|line=(\d+)\]\s*-->', r'(Source: \1, line \2)', strategy)
+            strategy = re.sub(r'<!--.*?-->', '', strategy).replace('**', '')
+            company_context += '<section class="section"><h2>Strategic developments</h2>' + ''.join('<p>' + html.escape(line.strip()) + '</p>' for line in strategy.splitlines() if line.strip()) + '</section>'
+
     created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
     growth_baseline = format_percent(derived.get("revenue_growth"))
     margin_baseline = format_percent(derived.get("operating_margin"))

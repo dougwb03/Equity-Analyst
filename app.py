@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights
 from desk import sanitize_client_text
 import os
 import shlex
@@ -331,6 +331,10 @@ with dashboard_tab:
                 for line in positioning.splitlines():
                     if line.startswith(('**Demand momentum:', '**Expansion capacity:', '**Strategic durability:', '**Guidance revision:', 'Management outlook:')) and 'not scored' not in line:
                         st.markdown(report_for_page(sanitize_client_text(line)), unsafe_allow_html=False)
+        strategy = strategy_highlights(section(report_body, 'Future Developments and Strategic Recommendations'))
+        if strategy:
+            with st.expander('Strategic developments'):
+                st.markdown(report_for_page(sanitize_client_text(strategy)), unsafe_allow_html=False)
         st.markdown("### Investment snapshot")
         metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
         strengths, risks, catalysts = st.columns(3)

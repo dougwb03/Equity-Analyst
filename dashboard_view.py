@@ -21,6 +21,12 @@ def section(text: str, heading: str) -> str:
     return match.group(1).strip() if match else ''
 
 
+
+def strategy_highlights(text: str, limit: int = 2) -> str:
+    """Select the first distinct cited actions and their paired implications."""
+    blocks = re.findall(r'(?ms)^\*\*(?:Expansion|Product development|Capital allocation|Operating action|Forward outlook):\*\*.*?(?=^\*\*(?:Expansion|Product development|Capital allocation|Operating action|Forward outlook):\*\*|\Z)', text)
+    return '\n\n'.join(block.strip() for block in blocks[:limit])
+
 def dashboard_data(run: Path) -> dict:
     sheets = sorted(run.glob('worksheet_*.md'))
     try:
