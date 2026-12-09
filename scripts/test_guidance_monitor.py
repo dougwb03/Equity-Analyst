@@ -1,6 +1,10 @@
 import importlib.util
+import json
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 MODULE = Path(__file__).parents[1] / "scripts" / "guidance_monitor.py"
@@ -72,6 +76,91 @@ class GuidanceMonitorTests(unittest.TestCase):
 
 
 class StructuredGuidanceTests(unittest.TestCase):
+    def test_saved_current_releases_keep_metric_period_range_and_basis(self):
+        root = Path(__file__).resolve().parents[1] / 'runs'
+        cases = {
+            'LULU': [('fourth quarter of 2026', 'net revenue', '$3.030 billion to $3.130 billion', '$ billion', 'not explicitly stated'),
+                     ('2026', 'Diluted earnings per share', '$9.34 to $9.59', '$ per diluted share', 'not explicitly stated')],
+            'KO': [('Full Year 2026', 'Organic revenues (non-GAAP)', 'At least 5% growth', 'percent', 'non-GAAP'),
+                   ('Full Year 2026', 'Underlying effective tax rate (non-GAAP)', '19.7%', 'percent', 'non-GAAP')],
+            'SNOW': [('fourth quarter of fiscal 2027', 'Product revenue', '$1,719 million to $1,724 million', '$ million', 'not explicitly stated'),
+                     ('full-year of fiscal 2027', 'Non-GAAP operating margin', '15.0%', 'percent', 'non-GAAP')],
+        }
+        for ticker, expected in cases.items():
+            path = root / f'{ticker}_2026-12-09_10-18-35_EST' / '8-K_exhibit_99_1.txt'
+            rows = guidance.structured_guidance(path.read_text(), 'test-accession')
+            actual = [(r['period'], r['metric'], r['target'], r['units'], r['basis']) for r in rows]
+            for item in expected:
+                self.assertIn(item, actual, ticker)
+            self.assertTrue(all(r['accession'] == 'test-accession' and int(r['line']) > 0 for r in rows))
+            if ticker == 'LULU':
+                self.assertTrue(any(r['period'] == '2026' and r['target'] == '$9.56 to $9.78' and r['basis'] == 'adjusted (exclusion stated)' for r in rows))
+            if ticker == 'KO':
+                monitors = guidance.investor_monitors(rows)
+                self.assertTrue(any('Organic revenues' in m and 'At least 5% growth' in m for m in monitors))
+                self.assertTrue(any('Free cash flow' in m and '$13.0 billion' in m for m in monitors))
+
+    def test_saved_history_is_extracted_without_comparing_periods(self):
+        root = Path(__file__).resolve().parents[1] / 'runs'
+        snow = root/'SNOW_2026-12-09_10-18-35_EST/guidance_history/0001640147-26-000033_99_1.txt'
+        rows = guidance.structured_guidance(snow.read_text(), '0001640147-26-000033', 'guidance_history/'+snow.name)
+        self.assertTrue(any(r['period'] == 'full-year of fiscal 2027' and r['metric'] == 'Non-GAAP operating margin' and r['target'] == '14.5%' for r in rows))
+        self.assertTrue(all(r['source_file'].startswith('guidance_history/') for r in rows))
+        lulu = root/'LULU_2026-12-09_10-18-35_EST/guidance_history/0001397187-26-000126_99_1.txt'
+        previous = guidance.structured_guidance(lulu.read_text(), '0001397187-26-000126')
+        self.assertTrue(any(r['period'] == '2026' and r['target'] == '$10.350 billion to $10.500 billion' for r in previous))
+        ko = root/'KO_2026-12-09_10-18-35_EST/guidance_history/0001628280-25-045577_99_1.txt'
+        ko_rows = guidance.structured_guidance(ko.read_text(), '0001628280-25-045577')
+        self.assertTrue(any(r['metric'] == 'underlying effective tax rate (non-GAAP)' and r['target'] == '20.7%' for r in ko_rows))
+        self.assertFalse(any(r['metric'].lower() == 'revenue' and r['target'] == '20.8%' for r in ko_rows))
+        ambiguous = root/'SNOW_2026-12-09_10-18-35_EST/guidance_history/0001640147-25-000207_99_1.txt'
+        self.assertEqual(guidance.structured_guidance(ambiguous.read_text(), ambiguous.stem), [])
+
+    def test_production_build_renders_current_and_historical_rows(self):
+        source = Path(__file__).resolve().parents[1]/'runs/LULU_2026-12-09_10-18-35_EST'
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            for name in ('8-K_exhibit_99_1.txt','02_step_2_output.json','run_manifest.json'):
+                shutil.copy2(source/name, run/name)
+            history_file = source/'guidance_history/0001397187-26-000126_99_1.txt'
+            accession = '0001397187-26-000126'
+            historical = [{'accession':accession,'guidance_excerpts':['saved'],
+                           'guidance_rows':guidance.structured_guidance(history_file.read_text(), accession, 'guidance_history/'+history_file.name)}]
+            with patch.object(guidance.sec, 'EdgarClient'), patch.object(guidance, 'historic_earnings_releases', return_value=(historical, [])):
+                result, report = guidance.build(run)
+            self.assertTrue(any(r['target'] == '$10.260 billion to $10.360 billion' for r in result['guidance_rows']))
+            self.assertIn('| Current | 2026 | net revenue | $10.260 billion to $10.360 billion |', report.read_text())
+            self.assertIn('| Historical | third quarter of 2026 | net revenue | $2.290 billion to $2.320 billion |', report.read_text())
+            self.assertIn('no historical guidance comparison is calculated', report.read_text())
+            self.assertEqual(json.loads((run/'guidance_monitor.json').read_text())['guidance_rows'], result['guidance_rows'])
+
+    def test_actual_results_and_analyst_estimates_are_not_targets(self):
+        text = ('2026 Outlook\nFor 2026, the company expects net revenue of $10 billion.\n'
+                'Analysts expect revenue of $99 billion.\nReported revenue was $88 billion.\nConference Call\n')
+        rows = guidance.structured_guidance(text, 'x')
+        self.assertEqual([(r['metric'],r['target']) for r in rows], [('net revenue','$10 billion')])
+
+    def test_dashed_range_is_kept_intact(self):
+        text = 'Financial Outlook:\nFor the first quarter of fiscal 2027, the company expects:\n•\nProduct revenue of $1,262 - $1,267 million\nConference Call\n'
+        rows = guidance.structured_guidance(text, 'x')
+        self.assertEqual(rows[0]['target'], '$1,262 - $1,267 million')
+        self.assertEqual(rows[0]['units'], '$ million')
+
+    def test_history_excludes_filings_on_or_after_release_day(self):
+        filings = [guidance.sec.Filing('8-K', 'earlier', '2026-09-01', 'a.htm', '2026-09-01'),
+                   guidance.sec.Filing('8-K', 'same_day', '2026-12-08', 'b.htm', '2026-12-08'),
+                   guidance.sec.Filing('8-K', 'later', '2026-12-09', 'c.htm', '2026-12-09')]
+        class Client:
+            def get(self, url):
+                return type('Response', (), {'content': b'<html>Item 2.02</html>'})()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(guidance.sec, 'submissions', return_value=filings), \
+             patch.object(guidance.sec, 'filing_url', return_value='filing'), \
+             patch.object(guidance.sec, 'exhibit_99_1_url', return_value='exhibit'), \
+             patch.object(guidance.time, 'sleep'):
+            history, errors = guidance.historic_earnings_releases(Client(), '1', 'current', Path(tmp), cutoff_date='2026-12-08')
+        self.assertEqual([item['accession'] for item in history], ['earlier'])
+        self.assertEqual(errors, [])
+
     def test_table_keeps_period_basis_and_previous_target(self):
         text = ('Financial Outlook:\nFor the full-year of fiscal 2027, the company expects:\n•\n'
                 'Product revenue of $6,232 million, up from previous guidance of $6,070 million\n•\n'
