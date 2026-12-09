@@ -5,11 +5,20 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def read(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def valuation_review(run_dir: Path, thesis: dict) -> str:
@@ -18,7 +27,7 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
         forecast = read(forecast_path)
         if forecast.get("status") != "computed":
             return "forecast not computed because " + str(forecast.get("reason", "required evidence is missing"))
-        return "an assumption-driven operating-cash-flow forecast with explicit growth, reinvestment, net cash or debt, and dilution; review the saved input packet and scenario assumptions"
+        return "an assumption-driven operating-cash-flow forecast with growth, reinvestment and equity-bridge assumptions; the worksheet does not treat it as a validated valuation"
     derived = thesis.get("derived", {})
     worksheet = next(iter(sorted(run_dir.glob("worksheet_*.md"), reverse=True)), None)
     owner_cash_flow = None
@@ -29,7 +38,7 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
             owner_cash_flow = float(match.group(1).replace(",", ""))
     growth = derived.get("revenue_growth")
     if not isinstance(owner_cash_flow, (int, float)) or owner_cash_flow <= 0:
-        return "not suitable for a positive capitalization value because saved owner cash flow is not positive; the worksheet correctly leaves that value not computed"
+        return "a positive owner-cash-flow anchor is not established from the saved worksheet; no value is inferred here"
     if isinstance(growth, (int, float)) and growth > 0.15:
         return "a steady-state anchor only because reported revenue growth is above 15%; the desk does not substitute an unsourced forecast DCF"
     return "a steady-state cash-flow proxy under the stated capitalization assumptions; financial suitability is not established"
@@ -87,38 +96,76 @@ def analyst_context_line(context: dict) -> str:
 
 
 def render(run_dir: Path) -> str:
-    peer = read(run_dir / "peer_relative_valuation.json")
-    guidance = read(run_dir / "guidance_monitor.json")
-    relative = read(run_dir / "relative_value.json").get("result", {})
-    thesis = read(run_dir / "bull_bear_thesis.json")
-    action = re.sub(r"\*", "", str(thesis.get("worksheet_recommendation", "not known"))).strip()
-    relative_result = relative.get("comparison") if relative.get("status") == "computed" else None
-    classification = str(peer.get('classification') or 'not established')
-    peer_note = classification if classification != 'not established' else str(peer.get('reason') or 'Comparable peer evidence is missing')
-    if relative_result and classification == 'not established':
-        peer_note += '; separate P/E test: ' + str(relative_result)
-    guidance_action = str(guidance.get('guidance_action') or 'not established')
-    if guidance_action == 'raised or increased':
-        guidance_note = 'Management raised guidance; the next comparable result must confirm delivery.'
-    elif guidance_action == 'lowered, reduced, or withdrawn':
-        guidance_note = 'Management reduced or withdrew guidance; monitor the next comparable result.'
+    """Summarize saved evidence without creating a second recommendation."""
+    from scripts.company_position import build as company_analysis, guidance_context, strategy_section
+    from scripts.peer_interpretation import interpretation
+
+    peer = read(run_dir / 'peer_relative_valuation.json')
+    guidance = read(run_dir / 'guidance_monitor.json')
+    relative_packet = read(run_dir / 'relative_value.json')
+    thesis = read(run_dir / 'bull_bear_thesis.json')
+    consensus = read(run_dir / 'analyst_consensus.json')
+    worksheets = sorted(run_dir.glob('worksheet_*.md'))
+    worksheet = worksheets[-1].read_text(encoding='utf-8', errors='replace') if worksheets else ''
+    action_lines = re.findall(r'(?m)^- \*\*Recommendation: (?:Buy|Hold|Sell)\.\*\* .+$', worksheet)
+    decision = action_lines[-1].removeprefix('- ') if action_lines else 'Worksheet recommendation not established.'
+    rationale = re.sub(r'\*', '', decision)
+    limit_hold = bool(re.search(r'Recommendation: Hold', rationale) and re.search(r'limit|not.*valid|not establish|not computed|unavailable', rationale, re.I))
+    outlook = guidance_context(run_dir)
+    overview, positioning = company_analysis(run_dir)
+    reported = [line for line in overview.splitlines() if line.startswith(('Latest release, reported result:', 'Geographic result:'))]
+    strengths = thesis.get('derived', {})
+    annual = []
+    sources = thesis.get('sources', {})
+    if isinstance(strengths.get('operating_margin'), (int, float)):
+        annual.append(f"annual operating margin {strengths['operating_margin']:.1%} ({sources.get('operating', 'saved annual facts')})")
+    if isinstance(strengths.get('free_cash_flow_proxy'), (int, float)):
+        cash = 'annual operating cash flow exceeded capital spending' if strengths['free_cash_flow_proxy'] > 0 else 'annual operating cash flow did not exceed capital spending'
+        annual.append(cash + ' (' + sources.get('cash', 'saved annual facts') + ')')
+    peer_packet = relative_packet or peer
+    relative = relative_packet.get('result', {})
+    peer_note = interpretation(peer_packet.get('target', {}), peer_packet.get('peers', []), relative)
+    strategy = strategy_section(run_dir)
+    highlights = [line for line in strategy.splitlines() if line.startswith(('**Expansion:**', '**Product development:**', '**Capital allocation:**', '**Operating action:**'))][:2]
+    lines = ['## Cross-feature investment synthesis', '', '**Authoritative worksheet decision:** ' + rationale,
+             ('This Hold reflects a valuation or evidence limit; it is not necessarily a neutral investment thesis.' if limit_hold else 'The worksheet decision remains authoritative.'), '',
+             '**Valuation:** ' + valuation_review(run_dir, thesis) + '.',
+             '**Peer evidence:** ' + peer_note,
+             '**Annual financial evidence:** ' + ('; '.join(annual) if annual else 'not established from saved facts') + '.']
+    if reported:
+        lines += ['', '**Recent operations:** ' + ' '.join(reported)]
+        recent = ' '.join(reported).lower()
+        difference = relative.get('difference_pct')
+        annual_margin = strengths.get('operating_margin')
+        if isinstance(difference, (int, float)) and difference > 0 and isinstance(annual_margin, (int, float)) and annual_margin > 0 and re.search(r'\b(?:decreased|declined)\b', recent):
+            lines += ['', '**Evidence in conflict:** The peer discount and positive annual profitability sit alongside deteriorating recent revenue. The discount may reflect a weaker outlook; neither evidence set establishes undervaluation.']
+        elif isinstance(annual_margin, (int, float)) and annual_margin < 0 and re.search(r'\b(?:grew|increased|growth)\b', recent):
+            lines += ['', '**Evidence in conflict:** Recent revenue growth coexists with an annual operating loss. Growth has not yet established durable profitability.']
+    if outlook:
+        lines += ['', outlook]
+    elif guidance.get('guidance_action') in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
+        lines += ['', '**Guidance:** The saved monitor reports that management ' + str(guidance['guidance_action']) + ' its outlook. The exact metric, period and basis are in the guidance monitor; delivery is not established by the change alone.']
     else:
-        guidance_note = 'A comparable change is not established; see the guidance table for disclosed targets.'
-    action_match = re.search(r'Recommendation:\s*(Buy|Hold|Sell)', action)
-    action_label = action_match.group(1) if action_match else 'not established'
-    lines = [
-        "## Cross-feature investment synthesis",
-        "",
-        "| Question | What the saved evidence shows |",
-        "|---|---|",
-        "| Can the desk value the shares? | " + valuation_review(run_dir, thesis).replace('|', '/') + ". |",
-        "| How does the peer evidence compare? | " + peer_note.replace('|', '/') + ". See the peer table for companies and coverage. |",
-        "| What should the next filing test? | " + guidance_note + " See the thesis matrix for operating thresholds. |",
-        "",
-        f"**Worksheet action: {action_label}.** The worksheet gives the reason; peer, guidance, and analyst context do not replace it.",
-        "",
-    ]
-    return "\n".join(lines)
+        lines += ['', '**Guidance:** A comparable saved revenue revision is not established; see the guidance monitor for any disclosed targets.']
+    if highlights:
+        lines += ['', '**Strategic context:** ' + ' '.join(highlights)]
+    if consensus.get('status') == 'available':
+        label = str(consensus.get('recommendation') or 'not established')
+        action_match = re.search(r'Recommendation: (Buy|Hold|Sell)', rationale)
+        worksheet_action = action_match.group(1).lower() if action_match else ''
+        provider_action = 'buy' if 'buy' in label.lower() else 'sell' if 'sell' in label.lower() else 'hold' if label.lower() in ('hold', 'neutral') else ''
+        if limit_hold:
+            comparison = ('The provider label matches the Hold label' if provider_action == worksheet_action else 'The provider label differs from the Hold label') + ', but the worksheet Hold reflects a valuation limit and is not necessarily a neutral investment view.'
+        elif worksheet_action and provider_action:
+            comparison = ('The provider label matches' if provider_action == worksheet_action else 'The provider label differs from') + ' the worksheet action; provider dates and methods may differ.'
+        else:
+            comparison = 'The provider label cannot be compared reliably with the worksheet action.'
+        comparison += ' This snapshot cannot change the worksheet decision.'
+        lines += ['', '**External analyst context:** ' + label + '. ' + comparison]
+    else:
+        lines += ['', '**External analyst context:** not established from the saved provider snapshot.']
+    lines += ['', '**Decision priority:** The worksheet valuation and its evidence limits control the action. Operating, peer, guidance and strategic evidence explain the risks and conditions to monitor; they do not validate an illustrative value range.', '']
+    return '\n'.join(lines)
 
 
 def main() -> None:

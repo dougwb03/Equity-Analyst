@@ -312,10 +312,16 @@ with dashboard_tab:
                 st.markdown(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}")
             cols = st.columns([1, 3])
             cols[0].metric("Worksheet recommendation", recommendation.upper())
-            cols[1].markdown("**Why:** " + ("The valuation evidence is not sufficient to support a Buy or Sell." if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'], re.I) else data['rationale']))
+            cols[1].markdown("**Why:** " + data['rationale'])
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'] + ' ' + data['conviction'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
+        synthesis_path = report.parent / 'investment_synthesis.md'
+        if synthesis_path.exists():
+            synthesis_text = synthesis_path.read_text(encoding='utf-8', errors='replace')
+            conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', synthesis_text)
+            if conflict:
+                st.markdown(report_for_page(sanitize_client_text(conflict.group(0))), unsafe_allow_html=False)
         from scripts.peer_interpretation import interpretation, recent_context
         relative_packet = packet(report.parent / 'relative_value.json')
         if relative_packet:

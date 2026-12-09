@@ -134,7 +134,11 @@ class WorksheetTests(unittest.TestCase):
                               "cautions": ["cash conversion below 0.90x; requires normalization before it can support Sell"]}
         self.assertEqual(worksheet.recommendation(0.25, 0.36, strong, SETTINGS)[0], "Buy")
         self.assertEqual(worksheet.recommendation(0.36, 0.25, strong, SETTINGS)[0], "Hold")
-        self.assertEqual(worksheet.recommendation(0.36, 0.25, weak, SETTINGS)[0], "Sell")
+        self.assertEqual(worksheet.recommendation(0.36, 0.25, weak, SETTINGS)[0], "Hold")
+        independent_weakness = {"confirmed": [], "weaknesses": ["operating loss", "negative cash-flow proxy"]}
+        self.assertEqual(worksheet.recommendation(0.36, 0.25, independent_weakness, SETTINGS)[0], "Sell")
+        related_losses = {"confirmed": [], "weaknesses": ["operating loss", "net loss"]}
+        self.assertEqual(worksheet.recommendation(0.36, 0.25, related_losses, SETTINGS)[0], "Hold")
         action, rationale = worksheet.recommendation(0.36, 0.25, conversion_caution, SETTINGS)
         self.assertEqual(action, "Hold")
         self.assertIn("single-period cash-flow caution", rationale)

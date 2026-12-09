@@ -417,6 +417,13 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
             strategy = re.sub(r'<!--.*?-->', '', strategy).replace('**', '')
             company_context += '<section class="section"><h2>Strategic developments</h2>' + ''.join('<p>' + html.escape(line.strip()) + '</p>' for line in strategy.splitlines() if line.strip()) + '</section>'
 
+    synthesis_conflict = ''
+    synthesis_file = run_dir / 'investment_synthesis.md'
+    if synthesis_file.exists():
+        synthesis_text = synthesis_file.read_text(encoding='utf-8', errors='replace')
+        conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* (.+)$', synthesis_text)
+        if conflict:
+            synthesis_conflict = '<p><strong>Evidence in conflict:</strong> ' + html.escape(sanitize_client_text(conflict.group(1))) + '</p>'
     created = read_packet(run_dir / "run_manifest.json").get("created_at", "Saved run")
     growth_baseline = format_percent(derived.get("revenue_growth"))
     margin_baseline = format_percent(derived.get("operating_margin"))
@@ -456,7 +463,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 .note{{color:var(--muted);font-size:.92rem}} footer{{color:var(--muted);font-size:.82rem;margin-top:20px}} code{{background:#edf3f9;padding:2px 5px;border-radius:4px}} @media(max-width:600px){{main{{padding:14px}}header{{padding:22px}}}}
 </style></head><body><main>
 <header><div class="eyebrow">Team Ledger · client brief</div><h1>{text(ticker)} investment brief</h1><p>Readable companion to the saved, verified Markdown report · {text(created)}</p></header>
-<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
+<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p>{synthesis_conflict}<p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
 {company_context}
 <section class="section"><h2>Operating snapshot</h2><div class="grid">{cards}</div></section>
 <section class="section"><h2>Special-feature investor signals</h2>
@@ -505,6 +512,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
     analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
+          "## Client decision", decision, "",
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(), "", "## Pipeline timing"]

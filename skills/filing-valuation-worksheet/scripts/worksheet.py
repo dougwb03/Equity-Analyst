@@ -733,11 +733,14 @@ def financial_strength(operating_income: float | None, net_income: float | None,
     cash_floor = float(policy["cash_conversion_floor"])
     leverage_warning = float(policy["debt_to_free_cash_flow_warning"])
     if op_income is not None:
-        (confirmed if op_income > 0 else weaknesses).append("positive operating income" if op_income > 0 else "operating loss")
+        (confirmed if op_income > 0 else weaknesses if op_income < 0 else cautions).append(
+            'positive operating income' if op_income > 0 else 'operating loss' if op_income < 0 else 'zero operating income')
     if earnings is not None:
-        (confirmed if earnings > 0 else weaknesses).append("positive net income" if earnings > 0 else "net loss")
+        (confirmed if earnings > 0 else weaknesses if earnings < 0 else cautions).append(
+            'positive net income' if earnings > 0 else 'net loss' if earnings < 0 else 'zero net income')
     if fcf is not None:
-        (confirmed if fcf > 0 else weaknesses).append("positive cash-flow proxy" if fcf > 0 else "negative cash-flow proxy")
+        (confirmed if fcf > 0 else weaknesses if fcf < 0 else cautions).append(
+            'positive cash-flow proxy' if fcf > 0 else 'negative cash-flow proxy' if fcf < 0 else 'zero cash-flow proxy')
     conversion = None if cfo is None or earnings is None or earnings <= 0 else cfo / earnings
     if conversion is not None:
         if conversion >= cash_floor:
@@ -771,6 +774,9 @@ def recommendation(price: float | None, low_value: float | None,
     """
     policy = {**DEFAULT_DECISION_POLICY, **((config or {}).get("decision_policy") or {})}
     strength = strength or {"confirmed": [], "weaknesses": [], "cautions": []}
+    price, low_value = finite_number(price), finite_number(low_value)
+    if price is not None and price <= 0:
+        price = None
     if price is None or low_value is None:
         missing: list[str] = []
         if price is None:
@@ -794,16 +800,22 @@ def recommendation(price: float | None, low_value: float | None,
         return ("Buy", "The filing-time regular-way price is at least "
                 f"{float(policy['buy_min_margin_of_safety']):.0%} below the conservative filing-derived value anchor, and "
                 "the required financial-strength signals are established. External analyst context is reported separately and does not override this rule.")
-    if (downside >= float(policy["sell_min_overvaluation"]) and weaknesses
+    # Operating and net losses can describe the same underlying earnings
+    # weakness. Require a separate cash-flow or leverage concern for Sell.
+    earnings_risk = any(item in ('operating loss', 'net loss') for item in weaknesses)
+    cash_risk = 'negative cash-flow proxy' in weaknesses
+    leverage_risk = any(item.startswith('debt to cash-flow proxy above ') for item in weaknesses)
+    strong_weakness = sum((earnings_risk, cash_risk, leverage_risk)) >= 2
+    if (downside >= float(policy["sell_min_overvaluation"]) and strong_weakness
             and bool(policy["sell_requires_financial_weakness"])):
         return ("Sell", "The filing-time regular-way price is at least "
                 f"{float(policy['sell_min_overvaluation']):.0%} above the conservative filing-derived value anchor and the saved annual facts show "
                 + "; ".join(weaknesses) + ".")
-    if downside >= float(policy["sell_min_overvaluation"]) and not weaknesses:
+    if downside >= float(policy["sell_min_overvaluation"]) and not strong_weakness:
         cautions = strength.get("cautions", [])
-        if cautions:
+        if cautions and not weaknesses and all(item.startswith("cash conversion below") for item in cautions):
             return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the only adverse signal is a single-period cash-flow caution. The desk requires a persistent or independently supported financial weakness before Sell, so it preserves a neutral action pending normalization.")
-        return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the saved annual facts do not establish a required financial weakness for Sell. The desk preserves a neutral action until valuation and fundamentals point in the same direction.")
+        return ("Hold", "The filing-time regular-way price is above the conservative value anchor, but the saved annual facts do not establish at least two distinct financial-weakness categories for Sell. The desk preserves a neutral action until valuation and sufficiently strong fundamental evidence point in the same direction.")
     if upside >= float(policy["buy_min_margin_of_safety"]):
         return ("Hold", "The conservative value anchor is above the filing-time regular-way price, but the saved annual facts do not establish enough financial-strength signals for Buy.")
     return ("Hold", "The filing-time regular-way price is within the policy margin around the conservative value anchor, so the saved evidence does not establish the asymmetry required for Buy or Sell.")
@@ -843,6 +855,33 @@ def evidence_bounded_judgment(judgment: str) -> str:
             "The deterministic facts, valuation, price, and recommendation sections remain the authoritative evidence. "
             "The next filing can change the view only if it supplies supported operating, cash-flow, or valuation evidence.")
 
+
+
+def filing_bounded_judgment(strength: dict[str, Any], release_text: str) -> str:
+    """Replace rejected model prose with qualitative observations from saved facts."""
+    confirmed = strength.get('confirmed', [])
+    weaknesses = strength.get('weaknesses', [])
+    pieces = []
+    if 'positive operating income' in confirmed:
+        pieces.append('The annual filing reports positive operating income.')
+    elif 'operating loss' in weaknesses:
+        pieces.append('The annual filing reports an operating loss.')
+    if 'positive cash-flow proxy' in confirmed:
+        pieces.append('Annual operating cash flow exceeded capital spending, supporting funding capacity before financing and other cash needs.')
+    elif 'negative cash-flow proxy' in weaknesses:
+        pieces.append('Annual operating cash flow did not exceed capital spending, leaving no surplus from this cash-flow proxy.')
+    # Only a direct, consolidated revenue statement supports this observation.
+    for line in release_text.splitlines():
+        line = ' '.join(line.split())
+        match = re.match(r'^(?:net|total) revenues?\s+(increased|decreased|grew|declined)\s+\d', line, re.I)
+        if match:
+            verb = match.group(1).lower()
+            pieces.append('The latest release reports lower consolidated revenue, so historical annual strength should not be treated as a current demand trend.' if verb in ('decreased', 'declined') else 'The latest release reports higher consolidated revenue, although that change does not establish future growth.')
+            break
+    if not pieces:
+        return 'The saved annual facts do not establish sufficient operating or cash-flow evidence for a qualitative judgment.'
+    pieces.append('The next comparable filing can test demand and cash generation; the worksheet recommendation and its valuation limits remain authoritative.')
+    return ' '.join(pieces)
 
 def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | None, market_data: Path | None,
                     env: dict[str, str], persona: Path, model_name: str, test_judgment: str | None = None) -> Path:
@@ -951,6 +990,8 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
               "instruction": "Write judgment only; no numeric calculation or new number."}
     raw_judgment = test_judgment if test_judgment is not None else call_judgment(persona, packet, env, model_name)
     judgment = evidence_bounded_judgment(raw_judgment)
+    if judgment.startswith('Judgment not computed because'):
+        judgment = filing_bounded_judgment(strength, texts.get('8-K_exhibit_99_1.txt', ''))
     distribution_lines, parent_lines = spin_lines[:4], spin_lines[4:]
     period_lines = period_context(run_dir, facts)
     financial_lines = [
@@ -1000,7 +1041,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
               f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}." if forecast is not None else f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
               "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
               (("- Component forecast: unlevered operating profit less assumed tax, plus depreciation, less capital spending and working-capital investment. Terminal reinvestment depends on assumed growth and return on capital. Excess cash and a separate equity-method sum of parts are added; debt and an assumed award claim are deducted. Scenario inputs are assumptions, not reported facts; see worksheet settings and forecast_valuation.json. Equity-method quoted values are as of the filing date, and the tax adjustment is a proxy." if (automatic or scenario_settings is not None) else "- Forecast model: annual GAAP operating income less assumed taxes, plus depreciation, less capital spending; this approximates cash flow before incremental reinvestment. Revenue growth fades toward a terminal assumption. Cash and separately identified short-term investments less current, short-term, and long-term debt are added once. Long-term investments are excluded and operating cash requirements are not established. GAAP operating income retains the cost of future equity compensation; it is not added back or charged again as perpetual dilution. Outstanding awards and options are not separately valued and may reduce value per share. The model assumes reported capital spending represents maintenance and uses a separate reinvestment assumption for growth and working capital. It excludes non-operating assets and liabilities not mapped here. Rates and scenario assumptions are in worksheet settings, not management guidance. Convertible securities require review to prevent debt and conversion dilution being counted together.") if forecast is not None else "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting."),
-              ("- Decision standard: the current forecast is illustrative and does not support a Buy or Sell until its company-specific assumptions and equity bridge are validated. Hold is a valuation-method or data limit, not an affirmative investment judgment. External analyst consensus is context only." if forecast is not None else "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and a structural filing-derived financial weakness; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only.")]
+              ("- Decision standard: the current forecast is illustrative and does not support a Buy or Sell until its company-specific assumptions and equity bridge are validated. Hold is a valuation-method or data limit, not an affirmative investment judgment. External analyst consensus is context only." if forecast is not None else "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and at least two distinct filing-derived weakness categories: earnings, cash flow, or leverage. Operating and net losses count as one category; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only.")]
     if forecast is not None and excluded_valuation_filings:
         lines.append("- Valuation timing limit: " + ", ".join(excluded_valuation_filings) + " excluded because the filing was accepted after the earnings-release cutoff or its acceptance time was unavailable. The team report may discuss a later filing; those facts are not valuation inputs.")
     if forecast is not None and (run_dir / 'release_balance_evidence.json').exists():

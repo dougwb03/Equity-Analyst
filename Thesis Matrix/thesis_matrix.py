@@ -123,6 +123,13 @@ def guidance_status(run_dir: Path) -> dict[str, Any]:
         return {"status": "not established", "reason": "saved guidance monitor is unavailable"}
     packet = json.loads(path.read_text(encoding="utf-8"))
     comparisons = packet.get("result_vs_guidance", [])
+    delivery = [item for item in packet.get('guidance_delivery') or []
+                if item.get('actual', {}).get('accession') == packet.get('current_accession')
+                and item.get('outcome') in ('exceeded', 'met', 'missed')]
+    if delivery:
+        item = delivery[0]
+        return {'status': f"the latest comparable {item.get('metric', 'reported result')} {item['outcome']} its saved guidance for {item.get('period', 'the stated period')}",
+                'reason': 'matched saved management guidance and reported result; guidance revisions are assessed separately'}
     excerpts = packet.get("current_guidance_excerpts", [])
     action = packet.get('guidance_action')
     if comparisons:
@@ -133,6 +140,45 @@ def guidance_status(run_dir: Path) -> dict[str, Any]:
         return {"status": "guidance language disclosed; comparable result-versus-guidance check not established", "reason": "saved issuer Exhibit 99.1"}
     return {"status": "not established", "reason": "no comparable saved guidance disclosure"}
 
+
+
+def guidance_scenario(run_dir: Path) -> dict[str, str] | None:
+    """Use an existing current-period revenue target only when its saved line matches."""
+    path = run_dir / 'guidance_monitor.json'
+    release_path = run_dir / '8-K_exhibit_99_1.txt'
+    if not path.exists() or not release_path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        release = [' '.join(x.split()) for x in release_path.read_text(encoding='utf-8').splitlines()]
+    except (OSError, ValueError):
+        return None
+    for row in data.get('guidance_rows') or []:
+        period = ' '.join(str(row.get('period', '')).split())
+        metric = str(row.get('metric') or '')
+        target = str(row.get('target') or '')
+        disclosure = ' '.join(str(row.get('disclosure', '')).split())
+        if not period or period == 'period not established':
+            continue
+        if not metric and re.match(r'(?i)^product revenue of ', disclosure):
+            metric, target = 'product revenue', disclosure
+        if not re.fullmatch(r'(?:net |total |product )?revenue', metric, re.I) or not re.search(r'\d[\d,.]*\s*(?:million|billion|%)?\s+to\s+\$?\d', target, re.I):
+            continue
+        if row.get('accession') and row['accession'] != data.get('current_accession'):
+            continue
+        matches = [i for i, text in enumerate(release, 1) if target in text]
+        if len(matches) != 1:
+            continue
+        # A period stated in a nearby outlook heading or in the target line is required.
+        index = matches[0] - 1
+        nearby = ' '.join(release[max(0, index-12):index+1]).lower()
+        period_words = re.findall(r'(?:first|second|third|fourth|full.year|20\d{2})', period.lower())
+        if not period_words or any(word not in nearby for word in period_words):
+            continue
+        return {'period': period, 'metric': metric, 'target': target,
+                'basis': str(row.get('basis') or 'not established'),
+                'line': str(matches[0]), 'source_file': '8-K_exhibit_99_1.txt'}
+    return None
 
 def build_packet(run_dir: Path, settings: dict[str, Any]) -> dict[str, Any]:
     metrics = metrics_from_run(run_dir)
@@ -149,6 +195,7 @@ def build_packet(run_dir: Path, settings: dict[str, Any]) -> dict[str, Any]:
         "settings": settings,
         "worksheet_recommendation": worksheet_recommendation(run_dir),
         "guidance_status": guidance_status(run_dir),
+        "guidance_scenario": guidance_scenario(run_dir),
         "metrics": metrics,
         "derived": {**derived, "operating_margin_change": margin_change},
         "sources": {
@@ -179,16 +226,16 @@ def render(packet: dict[str, Any]) -> str:
     net_income = metrics["net_income"]["current"]
     conversion_base = ("not meaningful: net income is not positive" if net_income is not None and net_income <= 0
                        else fmt_x(conversion))
-    conversion_bull = (f"At least {float(settings['cash_conversion_floor']):.2f}x with positive net income"
-                       if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Reassess when net income is positive")
-    conversion_bear = (f"Below {float(settings['cash_conversion_floor']):.2f}x with positive net income"
-                       if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Watch operating cash flow and the cash-flow proxy instead")
+    conversion_bull = (f"Above {fmt_x(conversion)} on a comparable annual basis" if conversion is not None
+                       else "Not established: cash flow missing" if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Reassess when net income is positive")
+    conversion_bear = (f"Below {fmt_x(conversion)} on a comparable annual basis" if conversion is not None
+                       else "Not established: cash flow missing" if net_income is not None and net_income > 0 else "Not established: net income missing" if net_income is None else "Watch operating cash flow and the cash-flow proxy instead")
     debt_base = (f"Debt {fmt_money(debt_current)}; debt / FCF {fmt_x(debt_fcf)}" if debt_current is not None
                  else "Total debt not established; one or more debt components are missing")
     action_match = re.search(r'Recommendation:\s*(Buy|Hold|Sell)', packet['worksheet_recommendation'])
     action = action_match.group(1) if action_match else 'not established'
-    growth_bull = f"At least {fmt_pct(growth)} growth" if growth is not None else "Not established: prior revenue missing"
-    margin_bull = f"At least {fmt_pct(margin)} margin" if margin is not None else "Not established: operating margin missing"
+    growth_bull = f"Above {fmt_pct(growth)} annual growth" if growth is not None else "Not established: prior revenue missing"
+    margin_bull = f"Above {fmt_pct(margin)} annual margin" if margin is not None else "Not established: operating margin missing"
     margin_change_display = "not established" if margin_change is None else f"{margin_change * 100:.1f} percentage points"
     cash_debt_sources = "; ".join(dict.fromkeys((sources["cash"], sources["debt"])))
     lines = [
@@ -198,14 +245,19 @@ def render(packet: dict[str, Any]) -> str:
         "",
         "| Monitor | Latest annual baseline | Bull: next filing | Bear: next filing | Source |",
         "|---|---|---|---|---|",
-        f"| Revenue trend | {fmt_money(revenue_current)}; growth {fmt_pct(growth)} | {growth_bull} | Growth below zero | {sources['revenue']} |",
-        f"| Operating margin | {fmt_pct(margin)}; change {margin_change_display} | {margin_bull} | Decline of more than {abs(float(settings['operating_margin_warning_change'])) * 100:.1f} percentage points | {sources['operating']} |",
+        f"| Revenue trend | {fmt_money(revenue_current)}; growth {fmt_pct(growth)} | {growth_bull} | {('Below ' + fmt_pct(growth) + ' annual growth') if growth is not None else 'Not established: prior revenue missing'} | {sources['revenue']} |",
+        f"| Operating margin | {fmt_pct(margin)}; change {margin_change_display} | {margin_bull} | {('Below ' + fmt_pct(margin) + ' annual margin') if margin is not None else 'Not established: operating margin missing'} | {sources['operating']} |",
         f"| Cash conversion | Operating cash flow {fmt_money(cash_current)}; conversion {conversion_base} | {conversion_bull} | {conversion_bear} | {sources['cash']} |",
-        f"| Cash flow and debt | FCF proxy {fmt_money(fcf)}; {debt_base} | Positive FCF proxy; debt / FCF at or below {float(settings['debt_to_free_cash_flow_warning']):.2f}x if established | Negative FCF proxy or debt / FCF above the stated threshold if established | {cash_debt_sources} |",
+        f"| Cash flow and debt | FCF proxy {fmt_money(fcf)}; {debt_base} | {('FCF proxy above ' + fmt_money(fcf)) if fcf is not None else 'Not established: cash flow or capital spending missing'} | {('FCF proxy below ' + fmt_money(fcf)) if fcf is not None else 'Not established: cash flow or capital spending missing'} | {cash_debt_sources} |",
         "",
         f"**Guidance:** {packet['guidance_status']['status']}. See the guidance table for the specific metric and period.",
-        "Compare like periods and accounting definitions. A missing component is not zero; incomplete debt is not total debt.",
+        "The base case is the stated annual baseline; bull and bear conditions are above and below it on the same annual basis. These are conditions, not forecasts. Compare like periods and accounting definitions. A missing component is not zero; incomplete debt is not total debt.",
     ]
+    outlook = packet.get('guidance_scenario')
+    if outlook:
+        period = re.sub(r'(?i)^for the |, the company expects:?$', '', outlook['period']).strip()
+        lines += ['', f"**Guided operating scenario — {outlook['metric']}, {period}:** {outlook['target']} (basis: {outlook['basis']}; {outlook['source_file']} line {outlook['line']}).",
+                  'Bull: reported result above the disclosed range. Base: result within the disclosed range. Bear: result below the disclosed range. Compare the same metric, period, units and accounting basis; these are conditions, not predictions.']
     return "\n".join(lines) + "\n"
 
 

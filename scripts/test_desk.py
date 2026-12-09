@@ -128,6 +128,7 @@ class DeskTests(unittest.TestCase):
             self.assertIn("## Peer-relative valuation", text)
             self.assertIn("## Guidance credibility monitor", text)
             self.assertIn("## Verification record", text)
+            self.assertLess(text.index("## Client decision"), text.index("## Verification record"))
             self.assertIn("### Verification Marks", text)
             self.assertIn("### Verifier Semantic Check", text)
             self.assertLess(text.index("### Verification Marks"), text.index("## Overview"))
