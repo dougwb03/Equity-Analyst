@@ -1,5 +1,8 @@
 import importlib.util
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +30,26 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_direct_production_subprocess_resolves_project_imports(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            run, market, persona = self.make_run(root)
+            settings = root / 'settings.json'
+            settings.write_text((MODULE.resolve().parents[3] / 'worksheet_settings.json').read_text())
+            env_file = root / 'env'
+            env_file.write_text('')
+            environment = dict(os.environ)
+            environment.pop('PYTHONPATH', None)
+            result = subprocess.run(
+                [sys.executable, str(MODULE.resolve()), '--run-dir', str(run),
+                 '--settings', str(settings), '--persona', str(persona),
+                 '--market-data', str(market), '--env-file', str(env_file),
+                 '--test-judgment', 'The saved evidence supports a cautious assessment.'],
+                cwd=root, env=environment, text=True, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue(list(run.glob('worksheet_*.md')))
+            self.assertTrue((run / 'forecast_valuation.json').exists())
+
     def test_forecast_directional_decisions_require_strength_or_two_weaknesses(self):
         config={'valuation':{'method':'forecast_dcf'}, 'decision_policy':SETTINGS['decision_policy']}
         case={'status':'computed','model':'owner_earnings_scenarios','historical_growth':.05,

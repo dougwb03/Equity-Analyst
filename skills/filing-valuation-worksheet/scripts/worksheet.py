@@ -16,6 +16,10 @@ from typing import Any
 
 import requests
 
+ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 
 JUDGMENT_NUMBER = re.compile(r"(?<![A-Za-z])-?\$?\d[\d,]*(?:\.\d+)?%?")
 
@@ -1087,9 +1091,6 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     if liquidity is None:
         unknown.append("median daily dollar volume")
     if settings["valuation"]["method"] == "forecast_dcf":
-        root = Path(__file__).resolve().parents[3]
-        if str(root) not in sys.path:
-            sys.path.insert(0, str(root))
         from scripts.forecast_valuation import filing_forecast, owner_earnings_forecast
         from scripts.release_balance_sheet import extract_release_balance
         release = run_dir / '8-K_exhibit_99_1.html'
