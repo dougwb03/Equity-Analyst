@@ -59,6 +59,7 @@ class DecisionSynthesisTests(unittest.TestCase):
                 if ticker == 'LULU':
                     self.assertIn('Evidence in conflict', summary)
                     self.assertIn('lowered its full-year net revenue outlook repeatedly', summary)
+                    self.assertNotIn('This Hold reflects a valuation or evidence limit', summary)
                 if ticker == 'SNOW':
                     self.assertIn('Evidence in conflict', summary)
 

@@ -13,6 +13,77 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_saved_owner_forecasts_source_checks_and_directional_rules(self):
+        import sys
+        repo=Path(__file__).resolve().parents[2]
+        if str(repo) not in sys.path: sys.path.insert(0,str(repo))
+        spec=importlib.util.spec_from_file_location('owner_worksheet',repo/'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
+        settings=json.loads((repo/'worksheet_settings.json').read_text())
+        for ticker,name in (('LULU','LULU_2026-12-09_15-36-14_EST'),('ADBE','ADBE_2026-12-09_15-42-17_EST'),('NVDA','NVDA_2026-12-08_13-58-29_EST')):
+            with self.subTest(ticker=ticker), tempfile.TemporaryDirectory() as tmp:
+                run=Path(tmp)/'run';run.mkdir()
+                for p in (repo/'runs'/name).iterdir():
+                    if p.is_file():shutil.copy2(p,run/p.name)
+                def build(): return w.build_worksheet(run,settings,None,run/'market_data.json',{},repo/'worksheet_persona.md','unused','Judgment only.')
+                sheet=build();packet=json.loads((run/'forecast_valuation.json').read_text())
+                self.assertEqual(packet['model'],'owner_earnings_scenarios')
+                self.assertEqual(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'),[])
+                if ticker=='LULU':
+                    self.assertLess(packet['guidance_growth'],0)
+                    self.assertEqual(packet['annual_balance_evidence']['cash']['value'],1_807_202_000)
+                    filing=run/'10-K.txt';original=filing.read_text();rows=original.splitlines();index=packet['annual_balance_evidence']['cash']['line']-1
+                    rows[index+2]='1,807,203';filing.write_text('\n'.join(rows)+'\n')
+                    self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+                    filing.write_text(original)
+                    # Synthetic deterioration and price test the complete Sell path.
+                    # These are not the company's reported figures or market price.
+                    facts=json.loads((run/'facts.json').read_text());facts['concepts']['net_income']['prior']['val']=2_200_000_000
+                    (run/'facts.json').write_text(json.dumps(facts))
+                    filing.write_text(original.replace('1,814,616','2,200,000'))
+                    market=json.loads((run/'market_data.json').read_text());checker.filing_time_close(run,market)['close']=200
+                    (run/'market_data.json').write_text(json.dumps(market));sheet=build()
+                    self.assertIn('Recommendation: Sell',sheet.read_text())
+                    self.assertEqual(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'),[])
+                elif ticker=='ADBE':
+                    self.assertEqual(packet['annual_balance_evidence']['aggregate_debt']['value'],6_210_000_000)
+                    filing=run/'10-K.txt';original=filing.read_text();filing.write_text(original.replace('Debt\n6,210\n4,129','Debt\n6,211\n4,129',1))
+                    self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+                    filing.write_text(original)
+                    # A hypothetical lower filing-time close tests Buy; it is not a historical price.
+                    market=json.loads((run/'market_data.json').read_text()); row=checker.filing_time_close(run,market); row['close']=150
+                    (run/'market_data.json').write_text(json.dumps(market));sheet=build()
+                    self.assertIn('Recommendation: Buy',sheet.read_text())
+                    self.assertEqual(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'),[])
+                    original=sheet.read_text();sheet.write_text(original.replace('Recommendation: Buy','Recommendation: Sell'))
+                    self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+                    sheet.write_text(original)
+                else:
+                    self.assertEqual(packet['input_sources']['stock_compensation']['current']['val'],6_386_000_000)
+                    self.assertEqual(packet['interim_evidence']['cash_from_operations'][0],122_675_000_000)
+                    release=run/'8-K_exhibit_99_1.txt';release_original=release.read_text()
+                    release.write_text(release_original.replace('122,675\n66,530','122,676\n66,530',1))
+                    self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+                    release.write_text(release_original)
+                    filing=run/'10-K.txt';original=filing.read_text()
+                    filing.write_text(original.replace('Stock-based compensation expense\n6,386\n4,737','Stock-based compensation expense\n6,387\n4,737',1))
+                    self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+                    filing.write_text(original)
+                packet=json.loads((run/'forecast_valuation.json').read_text())
+                packet['scenarios']['base']['per_share']+=1
+                (run/'forecast_valuation.json').write_text(json.dumps(packet))
+                self.assertTrue(checker.verify(sheet,repo/'worksheet_settings.json',run/'market_data.json'))
+
+    def test_filing_time_close_uses_cutoff_not_cached_price(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '02_step_2_output.json').write_text(json.dumps({'8-K': {'accepted': '2026-01-05 08:00:00'}}))
+            market = {'rows': [{'date': '2026-01-02', 'close': 10}, {'date': '2026-01-05', 'close': 15}],
+                      'valuation_price': {'date': '2026-01-05', 'close': 15}}
+            self.assertEqual(checker.filing_time_close(run, market)['close'], 10)
+            (run / '02_step_2_output.json').write_text(json.dumps({'8-K': {'accepted': '2026-01-05 17:00:00'}}))
+            self.assertEqual(checker.filing_time_close(run, market)['close'], 15)
+
     def test_saved_ko_automatic_scenarios_and_filing_table_tampering(self):
         import sys
         repo = Path(__file__).resolve().parents[2]

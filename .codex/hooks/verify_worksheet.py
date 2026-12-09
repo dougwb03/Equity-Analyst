@@ -38,6 +38,24 @@ def market_values(data: dict) -> tuple[set[float], float | None]:
     return values, statistics.median(dollars) if dollars else None
 
 
+def filing_time_close(run_dir: Path, market: dict) -> dict | None:
+    """Independently select a saved close available before release acceptance."""
+    try:
+        from zoneinfo import ZoneInfo
+        selection = json.loads((run_dir / '02_step_2_output.json').read_text())
+        moment = dt.datetime.fromisoformat(str(selection['8-K']['accepted']).replace('Z', '+00:00'))
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(ZoneInfo('America/New_York')).replace(tzinfo=None)
+        cutoff = moment.date() if moment.time() > dt.time(16) else moment.date() - dt.timedelta(days=1)
+        eligible = [row for row in market.get('rows', [])
+                    if isinstance(row.get('close'), (int, float)) and not isinstance(row['close'], bool)
+                    and math.isfinite(row['close']) and row['close'] > 0
+                    and dt.date.fromisoformat(row['date']) <= cutoff]
+        return max(eligible, key=lambda row: row['date']) if eligible else None
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
 def filing_share_values(run_dir: Path, allowed_forms: set[str] | None = None) -> set[float]:
     """Read an explicit common-share total from saved filing text."""
     values: set[float] = set()
@@ -166,12 +184,222 @@ def as_of_filing_forms(run_dir: Path) -> set[str]:
     return result
 
 
+def checked_annual_balance(run_dir: Path, packet: dict) -> set[float]:
+    evidence=packet.get('annual_balance_evidence') or {}
+    if not evidence: return set()
+    if '10-K' not in as_of_filing_forms(run_dir): raise ValueError('annual balance is ineligible')
+    facts=json.loads((run_dir/'facts.json').read_text())
+    if evidence.get('period_end') != facts.get('fiscal_year_end'): raise ValueError('balance period mismatch')
+    text=(run_dir/'10-K.txt').read_text(); lines=text.splitlines()
+    headings=list(re.finditer(r'(?im)^CONSOLIDATED BALANCE SHEETS\s*\n\s*\((?:Amounts )?in (thousands|millions)[^\n]*\)',text))
+    candidates=[]
+    for h in headings:
+        part=text[h.end():h.end()+16000]; date=re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})',part[:500],re.I)
+        if date and dt.datetime.strptime(' '.join(date.groups()),'%B %d %Y').date().isoformat()==evidence['period_end']:
+            end=re.search(r'(?im)^Commitments and contingencies\s*$',part)
+            if end: candidates.append((h,part[:end.start()]))
+    if len(candidates)!=1: raise ValueError('ambiguous balance sheet')
+    h,body=candidates[0]; first_line=text.count('\n',0,h.end())+1; last_line=first_line+body.count('\n');scale=1000 if h.group(1).lower()=='thousands' else 1_000_000
+    def check(item,label):
+        if not item:return None
+        i=item['line']-1
+        if not first_line <= i+1 <= last_line or not re.fullmatch(label,lines[i],re.I): raise ValueError('balance row mismatch')
+        nums=[]
+        for s in lines[i+1:i+7]:
+            s=s.strip()
+            if s=='$' or not s: continue
+            if not re.fullmatch(r'[\d,]+|[—–-]',s): break
+            nums.append(0 if s in ('—','–','-') else int(s.replace(',',''))*scale)
+        if len(nums)<2 or item['value']!=nums[0] or item.get('label')!=lines[i]: raise ValueError('balance amount mismatch')
+        return nums[0]
+    values=set()
+    for key,label in (('cash',r'Cash and cash equivalents'),('short_term_investments',r'Short.term investments')):
+        v=check(evidence.get(key),label)
+        if v is not None:values.add(v)
+    debt=evidence.get('aggregate_debt')
+    if debt:
+        current=check(debt['current'],r'Debt');noncurrent=check(debt['noncurrent'],r'Debt')
+        c=re.search(r'(?ims)^Current liabilities:?\s*\n(.*?)(?=^Long.term liabilities:?\s*$)',body)
+        n=re.search(r'(?ims)^Long.term liabilities:?\s*\n(.*?)(?=^Total liabilities\s*$)',body)
+        if not c or not n or re.search(r'(?im)^.*(?:borrowings|notes payable|convertible|finance lease).*(?:debt|borrow|payable|convertible|lease)',c[1]+'\n'+n[1]): raise ValueError('debt is not aggregate')
+        cl=text.count('\n',0,h.end()+c.start(1))+1; nl=text.count('\n',0,h.end()+n.start(1))+1; ne=text.count('\n',0,h.end()+n.end(1))+1
+        if not cl <= debt['current']['line'] < nl <= debt['noncurrent']['line'] <= ne or debt['value']!=current+noncurrent: raise ValueError('debt sections mismatch')
+        values.update((current,noncurrent,debt['value']))
+    return values
+
+
+def checked_interim_cashflows(run_dir: Path, facts: dict, selection: dict, evidence: dict) -> dict:
+    """Check nine-month statement columns directly against the saved release."""
+    text=(run_dir/'8-K_exhibit_99_1.txt').read_text(); sections=[]
+    for kind in ('INCOME','CASH FLOWS'):
+        header=r'(?im)^CONDENSED CONSOLIDATED STATEMENTS OF '+kind+r'\s*\n\s*\(In millions[^\n]*\)\s*\n\s*\(Unaudited\)\s*\n\s*Three Months Ended\s*\n\s*Nine Months Ended\s*\n'
+        matches=list(re.finditer(header,text))
+        if len(matches)!=1:raise ValueError('interim statement missing or ambiguous')
+        start=matches[0].end(); chunk=text[start:start+400]
+        cols=re.match(r'\s*((?:[A-Za-z]+\s+\d{1,2},\s*\n\s*){4})((?:\d{4}\s*\n\s*){4})',chunk)
+        if not cols:raise ValueError('interim dates missing')
+        days=re.findall(r'([A-Za-z]+\s+\d{1,2}),',cols[1]); years=re.findall(r'\d{4}',cols[2])
+        current=dt.datetime.strptime(days[2]+' '+years[2],'%B %d %Y').date();previous=dt.datetime.strptime(days[3]+' '+years[3],'%B %d %Y').date()
+        cutoff=dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z','+00:00')).date()
+        if current>cutoff or not 250 <= (current-dt.date.fromisoformat(facts['fiscal_year_end'])).days <= 290 or not 350 <= (current-previous).days <= 380:raise ValueError('interim periods invalid')
+        body=text[start+cols.end():start+cols.end()+14000]
+        stop=re.search(r'(?im)^CONDENSED CONSOLIDATED STATEMENTS? OF ',body)
+        if stop:body=body[:stop.start()]
+        if kind=='CASH FLOWS':
+            stop=re.search(r'(?im)^Cash flows from financing activities:?\s*$',body)
+            if stop:body=body[:stop.start()]
+        sections.append((current,previous,body))
+    if sections[0][:2]!=sections[1][:2]:raise ValueError('interim dates do not align')
+    def row(body,label):
+        found=list(re.finditer(r'(?im)^'+label+r'\s*$',body))
+        if len(found)!=1:raise ValueError('interim row is ambiguous')
+        amounts=[]
+        for line in body[found[0].end():].splitlines():
+            value=line.strip()
+            if not value or value=='$':continue
+            if not re.fullmatch(r'\(?[\d,]+\)?',value):break
+            amounts.append(int(value.strip('()').replace(',',''))*(-1 if value.startswith('(') else 1)*1_000_000)
+            if len(amounts)==4:break
+        if len(amounts)!=4:raise ValueError('interim row incomplete')
+        return amounts[2:]
+    actual={'period_end':sections[0][0].isoformat(),'prior_period_end':sections[0][1].isoformat(),
+            'total_revenue':row(sections[0][2],r'Revenue'),
+            'cash_from_operations':row(sections[1][2],r'Net cash provided by operating activities'),
+            'capex':[-v for v in row(sections[1][2],r'Purchases related to property and equipment and intangible assets')],
+            'stock_compensation':row(sections[1][2],r'Stock.based compensation expense'),'source':'8-K_exhibit_99_1.txt'}
+    if (evidence is not None and actual!=evidence) or min(actual['total_revenue']+actual['cash_from_operations']+actual['stock_compensation']+actual['capex'])<=0:raise ValueError('interim evidence mismatch')
+    return actual
+
+
+def independently_checked_owner(run_dir: Path, settings: dict, packet: dict) -> tuple[set[float], list[str]]:
+    """Reconstruct the equity cash-flow sensitivity without the production calculator."""
+    try:
+        facts = json.loads((run_dir/'facts.json').read_text())
+        selection = json.loads((run_dir/'02_step_2_output.json').read_text())
+        if '10-K' not in as_of_filing_forms(run_dir): raise ValueError('ineligible filing')
+        acc = selection['10-K']['accession']; concepts = facts['concepts']; data = {}
+        keys = ('total_revenue','cash_from_operations','capex','stock_compensation','net_income')
+        for k in keys:
+            source = packet['input_sources'][k]; saved = concepts.get(k) or {}
+            if k=='stock_compensation' and ((saved.get('current') or {}).get('val') is None) and source.get('tag')=='filing:cash_flow_stock_compensation':
+                filing=(run_dir/'10-K.txt').read_text(); revenue=concepts['total_revenue']; candidates=[]
+                for h in re.finditer(r'(?im)^Consolidated Statements of Cash Flows\s*$',filing):
+                    part=filing[h.end():h.end()+16000]; end=re.search(r'(?im)^Cash flows from investing activities:?\s*$',part)
+                    if not end:continue
+                    body=part[:end.start()];head=body[:1000];unit=re.search(r'(?i)\((?:amounts )?in (thousands|millions)[^\n]*\)',head)
+                    if not unit:continue
+                    dates=[dt.date.fromisoformat(revenue[p]['end']) for p in ('current','prior')]
+                    def dp(d):return r'(?:'+d.strftime('%B')+'|'+d.strftime('%b')+r')\.?\s+'+str(d.day)+r',\s*'+str(d.year)
+                    if not re.search(dp(dates[0])+r'.{0,160}'+dp(dates[1]),head,re.I|re.S):continue
+                    rows=list(re.finditer(r'(?im)^(?:stock|share)[- ]based compensation(?: expense)?\s*\n\s*([\d,]+)\s*\n\s*([\d,]+)\s*(?:\n|$)',body))
+                    if len(rows)==1:
+                        scale=1000 if unit[1].lower()=='thousands' else 1_000_000
+                        candidates.append(tuple(int(rows[0][i].replace(',',''))*scale for i in (1,2)))
+                if len(candidates)!=1:raise ValueError('stock compensation source missing or ambiguous')
+                saved={'tag':'filing:cash_flow_stock_compensation'}
+                for i,p in enumerate(('current','prior')):
+                    saved[p]={'val':candidates[0][i],'start':revenue[p]['start'],'end':revenue[p]['end'],'accn':acc}
+            if source != {x:saved.get(x) for x in ('tag','current','prior')}:
+                raise ValueError('source mismatch')
+            for period, end in (('current', facts['fiscal_year_end']), ('prior', facts['prior_fiscal_year_end'])):
+                item = saved[period]; v = item['val']
+                if item.get('accn') != acc or item.get('end') != end or isinstance(v, bool) or not isinstance(v, (int,float)) or not math.isfinite(v):
+                    raise ValueError('ineligible input')
+                if not 350 <= (dt.date.fromisoformat(item['end'])-dt.date.fromisoformat(item['start'])).days+1 <= 380:
+                    raise ValueError('nonannual input')
+                data[k+'_'+period] = float(v)
+        # Require the two amounts to appear together on a named filing row.
+        # The period and accession checks above prevent mixing annual packets;
+        # this additional check catches changes to the saved facts JSON.
+        filing=(run_dir/'10-K.txt').read_text()
+        patterns={'total_revenue':re.escape(str(concepts['total_revenue'].get('reported_label') or 'total revenue')),
+                  'cash_from_operations':r'net cash (?:provided by|from) operating activities',
+                  'capex':r'(?:purchases? (?:of|related to)|payments? (?:to acquire|for))\s*(?:property (?:and|&) equipment|property, plant and equipment)(?: and intangible assets)?',
+                  'stock_compensation':r'(?:stock|share)[- ]based compensation(?: expense)?',
+                  'net_income':r'net income(?: \(loss\))?'}
+        for k,pattern in patterns.items():
+            found=False
+            for scale in (1,1000,1_000_000,1_000_000_000):
+                a,b=data[k+'_current']/scale,data[k+'_prior']/scale
+                if not a.is_integer() or not b.is_integer(): continue
+                aa,bb=re.escape(format(abs(int(a)),',')),re.escape(format(abs(int(b)),','))
+                token=lambda x:r'(?:\$\s*\n\s*)?(?:\(\s*\n\s*)?'+x+r'\s*\n\s*(?:\)\s*\n\s*)?'
+                if re.search(r'(?im)^'+pattern+r'\s*\n\s*'+token(aa)+r'\s*'+token(bb),filing): found=True; break
+            if not found: raise ValueError('annual source row is not supported')
+        if packet['inputs'] != data or packet['assumptions'] != settings['valuation']['forecast']:
+            raise ValueError('input mismatch')
+        if any(min(data[k+'_current'],data[k+'_prior']) < 0 for k in ('total_revenue','capex','stock_compensation')) or min(data['total_revenue_current'],data['total_revenue_prior'],data['net_income_current'],data['net_income_prior']) <= 0:
+            raise ValueError('invalid annual input')
+        shares = packet['shares']
+        if shares not in filing_share_values(run_dir, as_of_filing_forms(run_dir)) or shares <= 0:
+            raise ValueError('unsupported shares')
+        cash = [data['cash_from_operations_'+p]-data['capex_'+p]-data['stock_compensation_'+p] for p in ('current','prior')]
+        historical = data['total_revenue_current']/data['total_revenue_prior']-1
+        try: interim=checked_interim_cashflows(run_dir,facts,selection,None)
+        except (OSError,KeyError,TypeError,ValueError,OverflowError):interim=None
+        if packet.get('interim_evidence') != interim:raise ValueError('interim evidence mismatch')
+        if interim:
+            ttm={k:data[k+'_current']+interim[k][0]-interim[k][1] for k in ('total_revenue','cash_from_operations','capex','stock_compensation')}
+            if min(ttm.values())<=0:raise ValueError('invalid trailing period')
+            cash=[ttm['cash_from_operations']-ttm['capex']-ttm['stock_compensation'],cash[0]]
+            historical=ttm['total_revenue']/data['total_revenue_current']-1
+        if min(cash) <= 0: raise ValueError('loss-making cash flow')
+        base = min(cash[0],sum(cash)/2)
+        guided = None
+        try:
+            g = json.loads((run_dir/'guidance_monitor.json').read_text()); text = ' '.join((run_dir/'8-K_exhibit_99_1.txt').read_text().split()); candidates=[]
+            year = dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z','+00:00')).year
+            if g.get('current_accession') == selection['8-K']['accession']:
+                for row in g.get('guidance_rows', []):
+                    if row.get('source_file') != '8-K_exhibit_99_1.txt' or row.get('accession') != selection['8-K']['accession']: continue
+                    if not re.fullmatch(r'(?:full[- ]year(?: of)? |fiscal )?'+str(year), str(row.get('period','')).strip(), re.I): continue
+                    if not re.fullmatch(r'(?:net |total )?(?:revenue|revenues|sales)', str(row.get('metric','')).strip(), re.I): continue
+                    target=str(row.get('target',''))
+                    if ' '.join(target.split()) not in text: continue
+                    m=re.fullmatch(r'\$\s*([\d,.]+)\s*(billion|million)\s+to\s+\$\s*([\d,.]+)\s*(billion|million)',target,re.I)
+                    if not m: continue
+                    scale={'million':1e6,'billion':1e9}; low=float(m[1].replace(',',''))*scale[m[2].lower()]; high=float(m[3].replace(',',''))*scale[m[4].lower()]
+                    guidance_base = ttm['total_revenue'] if interim else data['total_revenue_current']
+                    if 0 < low <= high and guidance_base > 0: candidates.append((low+high)/2/guidance_base-1)
+            if len(candidates)==1: guided=candidates[0]
+        except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError): pass
+        if guided is not None and not -.5 <= guided <= .5: raise ValueError('invalid guidance')
+        initial=max(-.10,min(.25,guided if guided is not None else historical)); config=settings['valuation']['forecast']; terminal=float(config['terminal_growth']); rate=float(config['discount_rate']); spread=float(config['discount_spread']); years=int(config['forecast_years'])
+        if not 2 <= years <= 20 or not 0 <= terminal < rate-spread or spread < 0: raise ValueError('invalid assumptions')
+        def close(a,b): return isinstance(a,(int,float)) and math.isfinite(a) and abs(a-b)<=max(1e-5,abs(b)*1e-10)
+        for key,expected in (('base_cash',base),('historical_growth',historical),('initial_growth',initial)):
+            if not close(packet[key],expected): raise ValueError('basis mismatch')
+        if packet.get('guidance_growth') != guided: raise ValueError('guidance mismatch')
+        supported=set(data.values()) | {initial*100, rate*100, terminal*100}
+        supported |= {v/1_000_000 for v in data.values()} | {v/1_000_000_000 for v in data.values()}
+        def verify_case(case,growth,discount):
+            flow=base; pv=0.
+            if not close(case['discount_rate'],discount) or len(case['rows'])!=years: raise ValueError('scenario mismatch')
+            for i,row in enumerate(case['rows']):
+                gr=growth+(terminal-growth)*i/(years-1); flow*=1+gr;pv+=flow/(1+discount)**(i+1)
+                if row.get('year')!=i+1 or not close(row['growth'],gr) or not close(row['cash_flow'],flow): raise ValueError('row mismatch')
+            tv=flow*(1+terminal)/(discount-terminal)/(1+discount)**years; per=(pv+tv)/shares
+            if not close(case['terminal_present_value'],tv) or not close(case['per_share'],per): raise ValueError('value mismatch')
+            supported.update((per,discount*100)); return per
+        for label,offset,dr,output in (('low',-.03,spread,'low'),('base',0,0,'mid'),('high',.03,-spread,'high')):
+            value=verify_case(packet['scenarios'][label],max(-.10,min(.25,initial+offset)),rate+dr)
+            if not close(packet[output],value): raise ValueError('range mismatch')
+        for label,dr in (('lower_rate',-.01),('higher_rate',.01)):
+            verify_case(packet['discount_sensitivity'][label],initial,rate+dr)
+        supported.add(packet['scenarios']['base']['terminal_present_value']/(packet['mid']*shares)*100)
+        return supported, []
+    except (OSError,KeyError,TypeError,ValueError,OverflowError,ZeroDivisionError):
+        return set(), ['refused: owner-earnings sources, assumptions or calculations are invalid']
+
+
 def independently_checked_forecast(run_dir: Path, settings: dict, market: dict | None = None) -> tuple[set[float], list[str]]:
     """Recalculate each scenario from saved facts without using the model output."""
     packet_path = run_dir / "forecast_valuation.json"
     if not packet_path.exists():
         return set(), ["refused: forecast packet is missing"]
     packet = json.loads(packet_path.read_text())
+    if packet.get('model') == 'owner_earnings_scenarios':
+        return independently_checked_owner(run_dir, settings, packet)
     if settings.get('valuation', {}).get('component_scenarios') is not None or settings.get('valuation', {}).get('automatic_component_scenarios'):
         return independently_checked_component(run_dir, settings, market, packet)
     saved_facts = json.loads((run_dir / "facts.json").read_text())
@@ -190,10 +418,13 @@ def independently_checked_forecast(run_dir: Path, settings: dict, market: dict |
     saved_shares = packet.get("inputs", {}).get("shares")
     safe_forms = as_of_filing_forms(run_dir)
     share_candidates = filing_share_values(run_dir, safe_forms)
-    eligible = ("10-K" in safe_forms) and (all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals.values())
+    required = tuple(k for k in names if k != 'stock_compensation')
+    stock = vals['stock_compensation']
+    eligible = ("10-K" in safe_forms) and (all(isinstance(vals[k], (int, float)) and not isinstance(vals[k], bool) and math.isfinite(vals[k]) for k in required)
+                and (stock is None or (isinstance(stock, (int, float)) and not isinstance(stock, bool) and math.isfinite(stock) and stock >= 0))
                 and isinstance(prior, (int, float)) and prior > 0 and vals.get("total_revenue", 0) > 0
                 and isinstance(saved_shares, (int, float)) and saved_shares in share_candidates
-                and all(vals[k] >= 0 for k in ("depreciation", "capex", "stock_compensation", "cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt"))
+                and all(vals[k] >= 0 for k in ("depreciation", "capex", "cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt"))
                 and not any("convertible" in str((facts.get(k) or {}).get("tag", "")).lower() for k in ("long_term_debt", "current_debt", "short_term_debt")))
     if not eligible:
         return (set(), [] if packet.get("status") == "not computed" else ["refused: forecast packet has unsupported or missing inputs"])
@@ -202,7 +433,7 @@ def independently_checked_forecast(run_dir: Path, settings: dict, market: dict |
         return (set(), [] if packet.get("status") == "not computed" else ["refused: forecast investment balance may overlap cash"])
     selected = json.loads((run_dir / "02_step_2_output.json").read_text())
     annual_accession = (selected.get("10-K") or {}).get("accession")
-    if not annual_accession or any(((facts.get(k) or {}).get("current") or {}).get("accn") != annual_accession for k in names) or ((facts.get("total_revenue") or {}).get("prior") or {}).get("accn") != annual_accession:
+    if not annual_accession or any(((facts.get(k) or {}).get("current") or {}).get("accn") != annual_accession for k in required) or ((facts.get("total_revenue") or {}).get("prior") or {}).get("accn") != annual_accession:
         return (set(), [] if packet.get("status") == "not computed" else ["refused: forecast annual facts do not match selected filing"])
     fiscal_end = saved_facts.get("fiscal_year_end")
     if fiscal_end and any(((facts.get(k) or {}).get("current") or {}).get("end") != fiscal_end for k in ("cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt")):
@@ -272,10 +503,7 @@ def independently_checked_forecast(run_dir: Path, settings: dict, market: dict |
         if "implied_cash_margin" in packet:
             if not market:
                 return set(), ["refused: forecast reverse check lacks market evidence"]
-            selected = market.get("valuation_price")
-            if not isinstance(selected, dict) or not isinstance(selected.get("close"), (int, float)):
-                rows = sorted((row for row in market.get("rows", []) if isinstance(row.get("close"), (int, float)) and row.get("date")), key=lambda row: row['date'])
-                selected = rows[-1] if rows else {}
+            selected = filing_time_close(run_dir, market) or {}
             price = selected.get("close")
             if not isinstance(price, (int, float)) or price <= 0 or packet.get("reference_price") != price or not base_margin_multiplier:
                 return set(), ["refused: forecast reverse-check price is unsupported"]
@@ -318,7 +546,7 @@ def independently_checked_component(run_dir: Path, settings: dict, market: dict 
                 raise ValueError('public investment table not aligned')
             for key, label, amount in (('public_equity_method_fair_value', 'Public equity-method fair value', fair), ('public_equity_method_carrying_value', 'Public equity-method carrying value', book)):
                 concepts[key] = {'label': label, 'tag': 'filing:equity_method_public_total', 'current': {'val':amount,'end':end,'accn':accn}, 'prior':None}
-        names = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation',
+        names = ('total_revenue', 'operating_income', 'depreciation', 'capex',
                  'cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt', 'equity_method_investments')
         def fact(k):
             entry = concepts[k]['current']
@@ -346,7 +574,7 @@ def independently_checked_component(run_dir: Path, settings: dict, market: dict 
             balance += ('public_equity_method_carrying_value','public_equity_method_fair_value') if v['equity_method_investments'] else ()
             if any(concepts[k]['current'].get('end') != end for k in balance):
                 raise ValueError('balance sheet dates differ')
-            flows = ('total_revenue','operating_income','depreciation','capex','stock_compensation')
+            flows = ('total_revenue','operating_income','depreciation','capex')
             start = concepts['total_revenue']['current']['start']
             if not 350 <= (dt.date.fromisoformat(end)-dt.date.fromisoformat(start)).days+1 <= 380 or any(concepts[k]['current'].get('start') != start or concepts[k]['current'].get('end') != end for k in flows):
                 raise ValueError('annual flow periods differ')
@@ -363,6 +591,11 @@ def independently_checked_component(run_dir: Path, settings: dict, market: dict 
         for k in names[:-1]:
             if packet['inputs'].get(k) != v[k]:
                 raise ValueError('inputs differ from facts')
+        stock = ((concepts.get('stock_compensation') or {}).get('current') or {}).get('val')
+        if stock is not None and (not isinstance(stock, (int, float)) or isinstance(stock, bool) or not math.isfinite(stock) or stock < 0):
+            raise ValueError('invalid stock compensation')
+        if packet['inputs'].get('stock_compensation') != stock:
+            raise ValueError('stock compensation differs from facts')
         if packet['inputs'].get('prior_revenue') != prior['val']:
             raise ValueError('prior revenue differs')
         for k, source in packet.get('input_sources', {}).items():
@@ -488,6 +721,32 @@ def independently_checked_component(run_dir: Path, settings: dict, market: dict 
         return set(), ['refused: component forecast inputs, sources, assumptions, or calculations are invalid']
 
 
+def checked_owner_action(run_dir: Path, settings: dict, market: dict, packet: dict) -> str:
+    """Apply the decision rule again to the independently verified packet."""
+    selected = filing_time_close(run_dir, market)
+    if not selected: return 'Hold'
+    facts=json.loads((run_dir/'facts.json').read_text()); concepts=facts['concepts']
+    accession=json.loads((run_dir/'02_step_2_output.json').read_text())['10-K']['accession']
+    def value(key):
+        item=(concepts.get(key) or {}).get('current') or {}; v=item.get('val')
+        if v is None: return None
+        if item.get('accn') != accession or item.get('end') != facts.get('fiscal_year_end') or isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v):
+            raise ValueError('ineligible financial-strength input')
+        return v
+    op, net, cfo, capex = (value(k) for k in ('operating_income','net_income','cash_from_operations','capex'))
+    fcf = None if cfo is None or capex is None else cfo-capex
+    policy=settings.get('decision_policy',{}); confirmed=sum((op is not None and op>0, net is not None and net>0, fcf is not None and fcf>0))
+    if net is not None and net>0 and cfo is not None and cfo/net >= float(policy.get('cash_conversion_floor',.9)): confirmed+=1
+    debt=[value(k) for k in ('long_term_debt','current_debt','short_term_debt')]
+    aggregate=sum(debt) if all(v is not None and v>=0 for v in debt) else (packet.get('annual_balance_evidence',{}).get('aggregate_debt') or {}).get('value')
+    if aggregate is not None and fcf is not None and fcf>0 and aggregate/fcf <= float(policy.get('debt_to_free_cash_flow_warning',4.)): confirmed+=1
+    p=selected['close']; demand=packet['historical_growth']<0 or (packet.get('guidance_growth') is not None and packet['guidance_growth']<0)
+    if (packet['low']-p)/p >= float(policy.get('buy_min_margin_of_safety',.15)) and confirmed >= int(policy.get('buy_min_financial_strength_signals',3)) and not demand: return 'Buy'
+    earnings=packet['inputs']['net_income_current'] < .8*packet['inputs']['net_income_prior']
+    if (p-packet['high'])/p >= float(policy.get('sell_min_overvaluation',.2)) and policy.get('sell_requires_financial_weakness',True) and demand and earnings: return 'Sell'
+    return 'Hold'
+
+
 def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]:
     run_dir = worksheet.parent
     settings = json.loads(settings_path.read_text())
@@ -497,9 +756,28 @@ def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]
     shares = filing_share_values(run_dir)
     failures = []
     if settings.get("valuation", {}).get("method") == "forecast_dcf":
+        price_line = re.search(r'^- Price: ([0-9,.]+) on (\d{4}-\d{2}-\d{2});', worksheet.read_text(), re.M)
+        if price_line:
+            selected = filing_time_close(run_dir, market)
+            if not selected or numeric(price_line.group(1)) != selected['close'] or price_line.group(2) != selected['date']:
+                failures.append('refused: valuation price is not the saved filing-time close')
         forecast_values, forecast_failures = independently_checked_forecast(run_dir, settings, market)
         failures.extend(forecast_failures)
-        if re.search(r"\bRecommendation:\s*(?:Buy|Sell)\b", worksheet.read_text(), re.I):
+        match = re.search(r"\bRecommendation:\s*(Buy|Hold|Sell)\b", worksheet.read_text(), re.I)
+        packet_path=run_dir/'forecast_valuation.json'
+        packet=json.loads(packet_path.read_text()) if packet_path.exists() else {}
+        try:
+            balance_values=checked_annual_balance(run_dir, packet)
+            values |= balance_values | {v/1_000_000 for v in balance_values} | {v/1_000_000_000 for v in balance_values}
+        except (OSError,KeyError,TypeError,ValueError,IndexError,OverflowError):
+            failures.append('refused: annual balance-sheet evidence is invalid')
+        if match and packet.get('model') == 'owner_earnings_scenarios' and not forecast_failures:
+            try:
+                if match.group(1).lower() != checked_owner_action(run_dir,settings,market,packet).lower():
+                    failures.append('refused: recommendation does not match independently checked decision criteria')
+            except (OSError,KeyError,TypeError,ValueError,ZeroDivisionError):
+                failures.append('refused: recommendation inputs are not supported by the selected filing')
+        elif match and match.group(1).lower() in ('buy','sell'):
             failures.append("refused: unvalidated forecast cannot support a directional recommendation")
         values |= forecast_values
         values |= {v - close for v in forecast_values for close in closes}

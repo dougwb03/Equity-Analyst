@@ -27,6 +27,18 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_forecast_directional_decisions_require_strength_or_two_weaknesses(self):
+        config={'valuation':{'method':'forecast_dcf'}, 'decision_policy':SETTINGS['decision_policy']}
+        case={'status':'computed','model':'owner_earnings_scenarios','historical_growth':.05,
+              'guidance_growth':.03,'inputs':{'net_income_current':100,'net_income_prior':100}}
+        strength={'confirmed':['operating','net income','cash flow'],'weaknesses':[],'cautions':[]}
+        self.assertEqual(worksheet.recommendation(50,70,strength,config,90,case)[0],'Buy')
+        case.update(historical_growth=-.1,guidance_growth=-.12,inputs={'net_income_current':70,'net_income_prior':100})
+        self.assertEqual(worksheet.recommendation(150,60,strength,config,90,case)[0],'Sell')
+        case['inputs']['net_income_current']=90
+        self.assertEqual(worksheet.recommendation(150,60,strength,config,90,case)[0],'Hold')
+        case['inputs']['net_income_current']=70
+        self.assertEqual(worksheet.recommendation(100,60,strength,config,90,case)[0],'Hold')
     def make_run(self, root: Path, close_available=True):
         run = root / "saved_run"
         run.mkdir()
@@ -230,6 +242,20 @@ class WorksheetTests(unittest.TestCase):
             price, _, _ = worksheet.market_inputs(market)
             self.assertEqual(price["value"], 0.20)
             self.assertEqual(price["date"], "2026-01-02")
+
+    def test_filing_cutoff_is_recomputed_from_rows_not_cached_selection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            market = Path(temporary) / 'market.json'
+            market.write_text(json.dumps({'rows': [
+                {'date': '2026-01-02', 'close': 10, 'volume': 100},
+                {'date': '2026-01-05', 'close': 15, 'volume': 100}],
+                'valuation_price': {'date': '2026-01-05', 'close': 15}}))
+            before, _, _ = worksheet.market_inputs(market, '2026-01-05 08:00:00', require_filing_time=True)
+            after, _, _ = worksheet.market_inputs(market, '2026-01-05 17:00:00', require_filing_time=True)
+            unknown, _, _ = worksheet.market_inputs(market, None, require_filing_time=True)
+            self.assertEqual((before['date'], before['value']), ('2026-01-02', 10))
+            self.assertEqual((after['date'], after['value']), ('2026-01-05', 15))
+            self.assertIsNone(unknown)
 
     def test_period_context_labels_the_annual_valuation_and_saved_current_filings(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description
 from desk import sanitize_client_text
 import os
 import shlex
@@ -158,60 +158,108 @@ st.set_page_config(page_title="Team Ledger | Equity Research Desk", page_icon="�
 st.markdown("""
 <style>
     :root {
-        --ledger-navy: #071f3d;
-        --ledger-blue: #0b3a6e;
-        --ledger-sky: #1d70b7;
-        --ledger-ice: #f3f7fb;
-        --ledger-line: #d7e2ef;
-        --ledger-ink: #11243a;
+        --ledger-navy: #101d2e;
+        --ledger-blue: #213b57;
+        --ledger-sky: #3e7776;
+        --ledger-ice: #f4f6f7;
+        --ledger-line: #dce4e7;
+        --ledger-ink: #172b3d;
     }
     .stApp { background: var(--ledger-ice); color: var(--ledger-ink); }
-    [data-testid="stHeader"] { background: rgba(243, 247, 251, 0.95); }
+    [data-testid="stHeader"] { background: rgba(244, 246, 247, 0.96); }
+    [data-testid="stMainBlockContainer"] { max-width: 1440px; padding-top: 4.5rem; }
     [data-testid="stSidebar"] { background: var(--ledger-navy); }
-    .ledger-hero {
-        background: linear-gradient(115deg, #061a33 0%, #0b3a6e 62%, #1d70b7 100%);
-        border-radius: 14px;
-        box-shadow: 0 8px 24px rgba(7, 31, 61, 0.18);
-        color: #ffffff;
-        margin: 0.25rem 0 1.25rem 0;
-        padding: 1.45rem 1.75rem;
-    }
-    .ledger-hero h1 { color: #ffffff; font-size: 2rem; line-height: 1.15; margin: 0; }
-    .ledger-hero p { color: #d8e9fb; font-size: 1rem; margin: 0.45rem 0 0; }
-    .ledger-card { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 12px;
-        min-height: 150px; padding: 1rem 1.15rem; box-shadow: 0 4px 12px rgba(7, 31, 61, 0.06); }
-    .ledger-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
-    .ledger-card p { color: #53687e; font-size: 0.94rem; margin: 0; }
-    .ledger-card { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 12px;
-        min-height: 150px; padding: 1rem 1.15rem; box-shadow: 0 4px 12px rgba(7, 31, 61, 0.06); }
-    .ledger-card h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
-    .ledger-card p { color: #53687e; font-size: 0.94rem; margin: 0; }
-    .stTabs [data-baseweb="tab-list"] { gap: 0.45rem; border-bottom: 1px solid var(--ledger-line); }
-    .stTabs [data-baseweb="tab"] {
-        background: #ffffff; border: 1px solid var(--ledger-line); border-bottom: 0;
-        border-radius: 8px 8px 0 0; color: var(--ledger-blue); font-weight: 650;
-        padding: 0.55rem 0.95rem;
-    }
-    .stTabs [aria-selected="true"] { background: var(--ledger-navy); color: #ffffff; }
-    .stButton > button, .stFormSubmitButton > button {
-        background: var(--ledger-navy); border: 1px solid var(--ledger-navy); border-radius: 7px;
-        color: #ffffff; font-weight: 700;
-    }
-    .stButton > button:hover, .stFormSubmitButton > button:hover {
-        background: var(--ledger-blue); border-color: var(--ledger-blue); color: #ffffff;
-    }
-    [data-testid="stTextInput"] input { background: #ffffff; border-color: #a9bfd7; border-radius: 7px; }
-    [data-testid="stExpander"] { background: #ffffff; border: 1px solid var(--ledger-line); border-radius: 8px; }
-    [data-testid="stMetric"] { background: #ffffff; border-left: 4px solid var(--ledger-sky); padding: 0.5rem 0.75rem; }
+    .ledger-masthead { display: flex; justify-content: space-between; align-items: center;
+        padding: 0 0 1.15rem; gap: 1rem; }
+    .ledger-brand { display: flex; align-items: center; gap: 0.75rem; }
+    .ledger-mark { display: grid; place-items: center; width: 38px; height: 38px;
+        border: 1px solid #42655f; border-radius: 9px; color: #315f59;
+        font-size: 0.92rem; font-weight: 800; letter-spacing: 0.02em; }
+    .ledger-brand-name { color: #16283a; font-size: 0.94rem; font-weight: 750;
+        letter-spacing: 0.025em; line-height: 1.1; }
+    .ledger-brand-sub { color: #70828e; font-size: 0.65rem; font-weight: 700;
+        letter-spacing: 0.15em; text-transform: uppercase; margin-top: 0.3rem; }
+    .ledger-masthead-note { color: #6b7f89; font-size: 0.72rem; font-weight: 650;
+        letter-spacing: 0.11em; text-transform: uppercase; }
+    .ledger-hero { position: relative; overflow: hidden; background: #102339;
+        border: 1px solid #263c4e; border-radius: 16px; color: #ffffff;
+        display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.65fr);
+        gap: 2.5rem; margin: 0 0 1.35rem; padding: 2.35rem 2.65rem;
+        box-shadow: 0 12px 30px rgba(15, 32, 48, 0.12); }
+    .ledger-hero:before { content: ""; position: absolute; inset: 0;
+        background: radial-gradient(ellipse at 82% 8%, rgba(99, 157, 146, 0.16), transparent 43%);
+        pointer-events: none; }
+    .ledger-hero-copy, .ledger-hero-aside { position: relative; }
+    .ledger-kicker { color: #a8d0c5; font-size: 0.68rem; font-weight: 800;
+        letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 0.85rem; }
+    .ledger-hero h1 { color: #ffffff; font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(2rem, 3.5vw, 3.1rem); font-weight: 500; letter-spacing: -0.025em;
+        line-height: 1.1; margin: 0; }
+    .ledger-hero p { color: #c4d2da; font-size: 0.99rem; line-height: 1.6;
+        margin: 0.95rem 0 0; max-width: 620px; }
+    .ledger-hero-aside { align-self: center; border-left: 1px solid rgba(214,232,226,.2);
+        padding-left: 1.6rem; }
+    .ledger-aside-label { color: #a8d0c5; font-size: 0.66rem; font-weight: 800;
+        letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 1rem; }
+    .ledger-aside-row { display: flex; justify-content: space-between; gap: 1rem;
+        border-top: 1px solid rgba(214,232,226,.15); padding: 0.7rem 0;
+        color: #ecf3f2; font-size: 0.83rem; }
+    .ledger-aside-row span { color: #b9cacd; }
+    .ledger-section-kicker { color: #55766f; font-size: 0.68rem; font-weight: 800;
+        letter-spacing: 0.14em; text-transform: uppercase; margin: 1.15rem 0 0.3rem; }
+    .ledger-empty { background: #fff; border: 1px solid var(--ledger-line); border-radius: 12px;
+        padding: 1.4rem 1.5rem; margin: 1rem 0; }
+    .ledger-empty h3 { color: var(--ledger-navy); font-size: 1.08rem; margin: 0 0 0.45rem; }
+    .ledger-empty p { color: #607482; font-size: 0.9rem; line-height: 1.55; margin: 0; }
+    .ledger-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.9rem; margin: 0.9rem 0 0.5rem; }
+    .ledger-feature { background: #fff; border: 1px solid var(--ledger-line); border-radius: 12px;
+        padding: 1.1rem 1.2rem; min-height: 132px; }
+    .ledger-feature-number { color: #5a8b80; font-size: 0.68rem; font-weight: 800;
+        letter-spacing: 0.1em; margin-bottom: 0.55rem; }
+    .ledger-feature h4 { color: #203647; font-size: 0.94rem; margin: 0 0 0.4rem; }
+    .ledger-feature p { color: #657b88; font-size: 0.83rem; line-height: 1.5; margin: 0; }
+    .stTabs [data-baseweb="tab-list"] { gap: 0.35rem; border-bottom: 1px solid var(--ledger-line); }
+    .stTabs [data-baseweb="tab"] { background: transparent; border: 0; border-radius: 6px 6px 0 0;
+        color: #536a78; font-weight: 650; padding: 0.7rem 1rem; }
+    .stTabs [aria-selected="true"] { background: #e4eeeb; color: #163f3b; }
+    .stButton > button, .stFormSubmitButton > button { background: #173e3b; border: 1px solid #173e3b;
+        border-radius: 7px; color: #fff; font-weight: 700; }
+    .stButton > button:hover, .stFormSubmitButton > button:hover { background: #285b55;
+        border-color: #285b55; color: #fff; }
+    [data-testid="stTextInput"] input { background: #fff; border-color: #b8c9cd; border-radius: 7px; }
+    [data-testid="stExpander"] { background: #fff; border: 1px solid var(--ledger-line); border-radius: 10px; }
+    [data-testid="stMetric"] { background: #fff; border: 1px solid var(--ledger-line);
+        border-radius: 9px; padding: 0.75rem 0.9rem; }
     .stProgress > div > div > div > div { background: var(--ledger-sky); }
     h2, h3 { color: var(--ledger-navy); }
+    @media (max-width: 700px) {
+        .ledger-masthead-note { display: none; }
+        .ledger-hero { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.65rem; }
+        .ledger-hero-aside { border-left: 0; border-top: 1px solid rgba(214,232,226,.2);
+            padding: 1rem 0 0; }
+        .ledger-features { grid-template-columns: 1fr; }
+        .ledger-feature { min-height: 0; }
+    }
 </style>
-""", unsafe_allow_html=True)
-
-st.markdown("""
+<div class="ledger-masthead">
+  <div class="ledger-brand"><div class="ledger-mark">TL</div><div>
+    <div class="ledger-brand-name">TEAM LEDGER</div><div class="ledger-brand-sub">Equity Research Desk</div>
+  </div></div>
+  <div class="ledger-masthead-note">Independent research workspace</div>
+</div>
 <div class="ledger-hero">
-  <h1>Team Ledger Equity Research Desk</h1>
-  <p>Filing-backed equity research, deterministic verification, and evidence-bounded client decisions.</p>
+  <div class="ledger-hero-copy">
+    <div class="ledger-kicker">Equity research · Filing first</div>
+    <h1>Research with<br>the evidence in view.</h1>
+    <p>Explore a company through its filings, financials, and market context. Bring the research together in one decision-focused workspace.</p>
+  </div>
+  <div class="ledger-hero-aside">
+    <div class="ledger-aside-label">Inside the desk</div>
+    <div class="ledger-aside-row"><span>Company evidence</span><strong>SEC filings</strong></div>
+    <div class="ledger-aside-row"><span>Market context</span><strong>LSEG data</strong></div>
+    <div class="ledger-aside-row"><span>Client view</span><strong>Worksheet led</strong></div>
+  </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -243,7 +291,7 @@ def metric(label: str, value: str, help_text: str | None = None) -> None:
     st.metric(label, value, help=help_text)
 
 
-st.caption("Filing-backed research · Worksheet-led decisions · Saved evidence")
+st.markdown('<div class="ledger-section-kicker">Research workspace</div>', unsafe_allow_html=True)
 saved_reports = sorted([*(ROOT / "runs").glob("**/final_desk_report.md"), *(ROOT / "runs").glob("**/desk_report.md")], reverse=True)
 saved_options = {str(path.relative_to(ROOT)): path for path in saved_reports}
 with st.expander("Run the desk or open saved research", expanded=not bool(selected_report())):
@@ -282,13 +330,21 @@ with st.expander("Run the desk or open saved research", expanded=not bool(select
 report = selected_report()
 if report:
     st.caption(f"Selected saved run: {report.parent.name}")
-dashboard_tab, report_tab, brief_tab, features_tab, statements_tab = st.tabs(["Dashboard", "Final Desk Report", "Client Brief", "Unique Features", "Financial Statements"])
+dashboard_tab, summary_tab, report_tab, brief_tab, features_tab, statements_tab = st.tabs(["Dashboard", "Report Summary", "Final Desk Report", "Client Brief", "Unique Features", "Financial Statements"])
 
 with dashboard_tab:
     if not report:
-        st.info("Open a saved run or run the desk to see the investment dashboard.")
+        st.markdown("""
+        <div class="ledger-empty"><h3>Your research starts here</h3>
+        <p>Enter a ticker or open a saved run above to see its investment dashboard, research report, and financial statements.</p></div>
+        <div class="ledger-features">
+          <div class="ledger-feature"><div class="ledger-feature-number">01 / COMPANY</div><h4>Understand the business</h4><p>Read reported results, operating trends, and management guidance in context.</p></div>
+          <div class="ledger-feature"><div class="ledger-feature-number">02 / VALUATION</div><h4>Examine the evidence</h4><p>Review the worksheet, peer comparisons, and the assumptions behind the analysis.</p></div>
+          <div class="ledger-feature"><div class="ledger-feature-number">03 / DECISION</div><h4>Follow the investment view</h4><p>See the desk’s recommendation, its supporting reasons, and the risks to monitor.</p></div>
+        </div>
+        """, unsafe_allow_html=True)
     else:
-        data = dashboard_data(report.parent)
+        data = dashboard_data(report.parent, report)
         recommendation = data['recommendation']
         manifest, annual, forecast, peer = data['manifest'], data['annual'], data['forecast'], data['peer']
         semantic = report.parent / 'semantic_verification.json'
@@ -337,6 +393,17 @@ with dashboard_tab:
                 for line in positioning.splitlines():
                     if line.startswith(('**Demand momentum:', '**Expansion capacity:', '**Strategic durability:', '**Guidance revision:', 'Management outlook:')) and 'not scored' not in line:
                         st.markdown(report_for_page(sanitize_client_text(line)), unsafe_allow_html=False)
+        if 'Analytical assessments, not issuer-reported facts.' in positioning:
+            assessments = []
+            for label in ('Demand momentum', 'Expansion capacity', 'Strategic durability'):
+                match = re.search(r'(?im)^\*\*' + re.escape(label) + r':\s*([1-5]/5)\*\*', positioning)
+                if match:
+                    assessments.append((label, match.group(1)))
+            if assessments:
+                st.markdown('### Strategic positioning')
+                score_columns = st.columns(len(assessments))
+                for column, (label, score) in zip(score_columns, assessments):
+                    column.metric(label, score, help='Analytical assessment from the saved research report; not a reported company fact.')
         strategy = strategy_highlights(section(report_body, 'Future Developments and Strategic Recommendations'))
         if strategy:
             with st.expander('Strategic developments'):
@@ -347,15 +414,19 @@ with dashboard_tab:
         with strengths:
             st.markdown('**Strengths**')
             margin = derived.get('operating_margin')
-            if isinstance(margin, (int, float)):
+            if isinstance(margin, (int, float)) and margin > 0:
                 st.write(f"Annual operating margin: {percent(margin)}.")
             cash = derived.get('free_cash_flow_proxy')
-            if isinstance(cash, (int, float)):
+            if isinstance(cash, (int, float)) and cash > 0:
                 st.write(f"Annual operating cash flow after capital spending: {money(cash)}.")
         with risks:
             st.markdown('**Risks**')
+            if isinstance(derived.get('operating_margin'), (int, float)) and derived['operating_margin'] < 0:
+                st.write(f"Annual operating margin: {percent(derived['operating_margin'])}.")
+            if isinstance(derived.get('free_cash_flow_proxy'), (int, float)) and derived['free_cash_flow_proxy'] < 0:
+                st.write(f"Annual operating cash flow after capital spending: {money(derived['free_cash_flow_proxy'])}.")
             growth = derived.get('revenue_growth')
-            if isinstance(growth, (int, float)):
+            if isinstance(growth, (int, float)) and growth < 0:
                 st.write(f"Annual revenue change: {percent(growth)}; monitor demand in the next comparable period.")
             conversion = derived.get('cash_conversion')
             if isinstance(conversion, (int, float)) and conversion < 1:
@@ -368,8 +439,9 @@ with dashboard_tab:
                 st.write(f"{target_row.get('period', 'Next period')}: {target_row['metric']} guidance {target_row['target']}.")
             else:
                 st.write('The next earnings release can update the operating outlook.')
-        if forecast.get('status') == 'computed' and all(isinstance(forecast.get(k), (int, float)) for k in ('low', 'mid', 'high')):
-            st.caption('Illustrative valuation range: ' + ' / '.join(money(forecast[k]) for k in ('low', 'mid', 'high')) + ' per share (low / base / high). This is not a validated price target.')
+        valuation_text = valuation_description(data)
+        if valuation_text:
+            st.caption(valuation_text)
         st.markdown("### Company snapshot")
         fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end') or 'period not established'
         st.caption(f"Annual filing figures · year ended {fperiod}. Ratios use the saved annual financial evidence; they are not current-quarter measures.")
@@ -380,9 +452,45 @@ with dashboard_tab:
             cols = st.columns(3)
             for col, (label, value) in zip(cols, values[start:start+3]):
                 col.metric(label, value)
+        quarter_rows = quarterly_income(report.parent)
+        if quarter_rows:
+            def quarter_order(row):
+                match = re.fullmatch(r'Q([1-4]) FY(\d{4})', row.get('Fiscal period', ''))
+                return (int(match.group(2)), int(match.group(1))) if match else (0, 0)
+            latest_quarter = max(quarter_order(row) for row in quarter_rows)
+            latest_rows = [row for row in quarter_rows if quarter_order(row) == latest_quarter]
+            if latest_rows:
+                st.markdown('### Recent reported quarter')
+                quarter_columns = st.columns(min(len(latest_rows), 3))
+                for column, row in zip(quarter_columns, latest_rows[:3]):
+                    column.metric(row['Line item'].capitalize(), f"{row['Value']:,.2f} {row['Units']}", help=f"{row['Fiscal period']} · {row['Basis']} · {row['Source']}")
+                st.caption(f"{latest_rows[0]['Fiscal period']} · metric units and accounting basis appear in each card's details.")
         target = peer.get('target', {})
         if isinstance(target.get('p_e'), (int, float)):
             st.caption(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target.get('price_date', 'date not established')}.")
+        st.markdown('### Research signals')
+        signal_cards = []
+        relative_result = relative_packet.get('result', {}) if isinstance(relative_packet.get('result'), dict) else {}
+        target_peer = relative_packet.get('target', {}) if isinstance(relative_packet.get('target'), dict) else {}
+        if relative_result.get('status') == 'computed' and isinstance(relative_result.get('peer_median_p_e'), (int, float)) and isinstance(target_peer.get('p_e'), (int, float)):
+            signal_cards.append(('Trailing P/E', f"{target_peer['p_e']:.1f}×", f"Eligible-peer median {relative_result['peer_median_p_e']:.1f}×; filing-time comparison, not intrinsic value."))
+        revisions = data['guidance'].get('guidance_revisions') or []
+        current_revisions = [row for row in revisions if data['guidance'].get('current_accession') and isinstance(row, dict) and isinstance(row.get('current'), dict) and row['current'].get('accession') == data['guidance'].get('current_accession') and row.get('change') in ('raised', 'cut', 'reaffirmed', 'mixed')]
+        if current_revisions:
+            item = current_revisions[0]
+            signal_cards.append(('Guidance revision', item['change'].capitalize(), f"{item.get('metric', 'Metric')} · {item.get('period', 'period not established')} · {item.get('basis', 'basis not established')}. See Unique Features for the targets."))
+        analyst = packet(report.parent / 'analyst_consensus.json')
+        if analyst.get('status') == 'available' and analyst.get('recommendation'):
+            signal_cards.append(('Analyst consensus', str(analyst['recommendation']).replace('_', ' ').title(), 'External provider snapshot; it does not determine the worksheet action.'))
+        if signal_cards:
+            columns = st.columns(len(signal_cards))
+            for column, (label, value, explanation) in zip(columns, signal_cards):
+                column.metric(label, value, help=explanation)
+        else:
+            st.caption('Research signals will appear when comparable saved evidence is available.')
+        if data['thesis']:
+            with st.expander('Bull / Base / Bear investor monitors'):
+                st.markdown(report_for_page(sanitize_client_text(data['thesis'])))
         st.markdown("### Stock performance")
         symbol = str(manifest.get('ticker') or '')
         if st.button('Refresh LSEG market data', disabled=not bool(symbol), help='Requests current daily history from LSEG; does not rerun the desk.'):
@@ -416,37 +524,65 @@ with dashboard_tab:
         else:
             st.info('Daily price and volume history is unavailable in this run. You can retry the LSEG refresh.')
 
+with summary_tab:
+    st.subheader('Report Summary')
+    if report:
+        summary = sanitize_client_text(report_summary(report.parent, report))
+        st.download_button('Download report summary (Markdown)', data=summary.encode('utf-8'),
+                           file_name=f'{report.parent.name}_summary.md', mime='text/markdown')
+        st.markdown(report_for_page(summary), unsafe_allow_html=False)
+    else:
+        st.info('Choose a saved run or run the desk first.')
+
 with report_tab:
     st.subheader('Final Desk Report')
     if report:
         st.download_button('Download Markdown report', data=sanitize_client_text(report.read_text(encoding='utf-8')).encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
         report_text = sanitize_client_text(report.read_text(encoding='utf-8'))
+        if not re.search(r'(?m)^## Client decision\s*$', report_text):
+            saved_decision = dashboard_data(report.parent, report)
+            if saved_decision['recommendation']:
+                st.markdown(f"### Worksheet decision: {saved_decision['recommendation'].upper()}\n\n{saved_decision['rationale']}")
         headings = re.findall(r'(?m)^## ([^\n]+)$', report_text)
         with st.expander('Report section navigation'):
             for heading in headings:
                 anchor = re.sub(r'[^a-z0-9 -]', '', heading.lower()).strip().replace(' ', '-')
                 st.markdown(f'- [{heading}](#{anchor})')
         evidence = [p for p in (report.parent / 'verified_report.md', report.parent / 'semantic_verification.json', *sorted(report.parent.glob('worksheet_*.md'))) if p.exists()]
+        verification = section(report_text, 'Verification record')
         with st.expander('Verification records and worksheet'):
+            compact_marks = verification_rows_for_display(report.parent)
+            if compact_marks:
+                for row in compact_marks:
+                    row['Claim'] = sanitize_client_text(row['Claim'])
+                st.dataframe(pd.DataFrame(compact_marks), hide_index=True, use_container_width=True)
+            if verification and st.checkbox('Show full verification commentary', key='full_verification'):
+                st.markdown(report_for_page(verification), unsafe_allow_html=False)
             for item in evidence:
                 st.download_button(f'Download {item.name}', data=item.read_bytes(), file_name=item.name, key='evidence_'+item.name)
-        st.markdown(report_for_page(report_text), unsafe_allow_html=False)
+        displayed_report = re.sub(r'(?ms)^## Verification record\s*\n.*?(?=^## |\Z)', '', report_text, count=1)
+        if re.search(r'Spinoff status:\s*not applicable', displayed_report, re.I):
+            for heading in ('Distribution mechanics', 'What the parent pushed into it'):
+                displayed_report = re.sub(r'(?ms)^## ' + re.escape(heading) + r'\s*\n.*?(?=^## |\Z)', '', displayed_report, count=1)
+        st.markdown(report_for_page(displayed_report), unsafe_allow_html=False)
     else:
         st.info('Choose a saved run or run the desk first.')
 
 with brief_tab:
     st.subheader('Client Brief')
-    brief = report.parent / 'client_brief.html' if report else None
-    if brief and brief.exists():
-        brief_text = brief.read_text(encoding='utf-8')
-        plain = BeautifulSoup(brief_text, 'html.parser').get_text('\n')
-        if re.search(r'(?im)^\s*(?:system\s*:|how i read a company|what i receive|criteria i score|numeric decision triggers)\s*$', plain):
-            st.warning('This saved client brief contains internal instructions and cannot be safely displayed. Use the worksheet and Final Desk Report instead.')
-        else:
-            st.download_button('Download client brief (HTML)', data=brief_text.encode('utf-8'), file_name=f'{report.parent.name}_client_brief.html', mime='text/html')
-            components.html(brief_text, height=1050, scrolling=True)
-    elif report:
-        st.warning('This saved run has no client brief.')
+    if report:
+        brief_text = investment_factsheet(report.parent, report)
+        st.download_button('Download client brief (HTML)', data=brief_text.encode('utf-8'),
+                           file_name=f'{report.parent.name}_client_brief.html', mime='text/html')
+        components.html(brief_text, height=950, scrolling=True)
+        saved_brief = report.parent / 'client_brief.html'
+        if saved_brief.exists():
+            original = saved_brief.read_text(encoding='utf-8')
+            plain = BeautifulSoup(original, 'html.parser').get_text('\n')
+            if not re.search(r'(?im)^\s*(?:system\s*:|how i read a company|what i receive|criteria i score|numeric decision triggers)\s*$', plain):
+                with st.expander('Original saved brief'):
+                    st.download_button('Download original saved brief (HTML)', data=original.encode('utf-8'),
+                                       file_name=f'{report.parent.name}_original_brief.html', mime='text/html')
     else:
         st.info('Choose a saved run or run the desk first.')
 
@@ -455,8 +591,12 @@ with features_tab:
     if not report:
         st.info('Choose a saved run or run the desk first.')
     else:
-        data = dashboard_data(report.parent)
+        data = dashboard_data(report.parent, report)
         guidance = data['guidance']
+        positioning = section(report.read_text(encoding='utf-8'), 'Market Positioning and Growth Outlook')
+        if 'Analytical assessments, not issuer-reported facts.' in positioning:
+            with st.expander('Strategic positioning assessments'):
+                st.markdown(report_for_page(sanitize_client_text(positioning)))
         delivery = guidance.get('guidance_delivery', [])
         st.markdown('### Guidance delivery')
         if delivery:
@@ -530,8 +670,25 @@ with statements_tab:
         rows = financial_statement(report.parent, statement) if frequency == 'Annual' else (quarterly_income(report.parent) if statement == 'Income Statement' else [])
         if rows:
             frame = pd.DataFrame(rows)
+            if frequency == 'Annual':
+                dollars = frame['Units'] == 'USD'
+                frame.loc[dollars, 'Value'] = frame.loc[dollars, 'Value'] / 1_000_000
+                frame.loc[dollars, 'Units'] = 'USD millions'
+                frame = frame.rename(columns={'Year-over-year change': 'Year-over-year change (%)'})
             st.caption('Reported figures in the units shown. Periods and sources are listed on each row; unavailable facts are omitted, not treated as zero.')
-            st.dataframe(frame, hide_index=True, use_container_width=True)
+            st.dataframe(frame, hide_index=True, use_container_width=True,
+                         column_config={'Value': st.column_config.NumberColumn(format='%.2f'), 'Year-over-year change (%)': st.column_config.NumberColumn(format='%.1f')})
             st.download_button('Download statement (CSV)', frame.to_csv(index=False).encode('utf-8'), file_name=f'{statement.lower().replace(" ", "_")}_{frequency.lower()}.csv', mime='text/csv')
+            if frequency == 'Annual':
+                groups = frame.groupby(['Line item', 'Units', 'Basis'], dropna=False).filter(lambda group: len(group) >= 2)
+                if not groups.empty:
+                    choices = sorted(groups['Line item'].unique().tolist())
+                    trend = st.selectbox('Trend line item', choices, key='statement_trend')
+                    points = groups[groups['Line item'] == trend].sort_values('Period end')
+                    if points['Units'].nunique() == 1 and points['Basis'].nunique() == 1:
+                        st.altair_chart(alt.Chart(points).mark_line(point=True, color='#3e7776').encode(
+                            x=alt.X('Period end:T', title='Period end'), y=alt.Y('Value:Q', title=str(points.iloc[0]['Units']), scale=alt.Scale(zero=False)),
+                            tooltip=['Period end', 'Value', 'Units', 'Basis', 'Source']).properties(height=220), use_container_width=True)
+
         else:
             st.info('Comparable saved facts are not available for this statement and period. See the filing in the run artifacts.')

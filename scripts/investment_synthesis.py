@@ -27,6 +27,10 @@ def valuation_review(run_dir: Path, thesis: dict) -> str:
         forecast = read(forecast_path)
         if forecast.get("status") != "computed":
             return "forecast not computed because " + str(forecast.get("reason", "required evidence is missing"))
+        if forecast.get('model') == 'owner_earnings_scenarios':
+            return ('an owner-earnings approximation based on operating cash flow less capital spending and stock compensation; '
+                    'it is not conventional FCFE because net new borrowing is assumed to be zero. '
+                    'The worksheet states growth and discount assumptions and rate sensitivity; the result is an estimate, not a price target')
         return "an assumption-driven operating-cash-flow forecast with growth, reinvestment and equity-bridge assumptions; the worksheet does not treat it as a validated valuation"
     derived = thesis.get("derived", {})
     worksheet = next(iter(sorted(run_dir.glob("worksheet_*.md"), reverse=True)), None)
@@ -81,8 +85,10 @@ def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) 
         signal = "limited cautionary context from " + " and ".join(cautionary)
     else:
         signal = "neutral add-on context because no independent filing-backed signal is established"
-    if "Recommendation: Hold" in action:
+    if "Recommendation: Hold" in action and re.search(r'data limit|method.limit|not computed|unavailable|unresolved equity.bridge', action, re.I):
         return "**Decision context: deliberate Hold pending core valuation inputs.** " + signal + ". The add-ons do not fill a missing price or owner-cash-flow value."
+    if "Recommendation: Hold" in action:
+        return "**Decision context: Hold within the worksheet assumptions.** " + signal + ". The worksheet remains the source of the decision."
     return "**Decision context: valuation action with add-on cross-check.** " + signal + ". The worksheet remains the only source of the Buy or Sell action."
 
 
@@ -110,7 +116,8 @@ def render(run_dir: Path) -> str:
     action_lines = re.findall(r'(?m)^- \*\*Recommendation: (?:Buy|Hold|Sell)\.\*\* .+$', worksheet)
     decision = action_lines[-1].removeprefix('- ') if action_lines else 'Worksheet recommendation not established.'
     rationale = re.sub(r'\*', '', decision)
-    limit_hold = bool(re.search(r'Recommendation: Hold', rationale) and re.search(r'limit|not.*valid|not establish|not computed|unavailable', rationale, re.I))
+    limit_hold = bool(re.search(r'Recommendation: Hold', rationale) and re.search(
+        r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', rationale, re.I))
     outlook = guidance_context(run_dir)
     overview, positioning = company_analysis(run_dir)
     reported = [line for line in overview.splitlines() if line.startswith(('Latest release, reported result:', 'Geographic result:'))]

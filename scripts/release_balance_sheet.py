@@ -24,6 +24,44 @@ LABELS = {
 }
 
 
+def extract_annual_balance(text: str, fiscal_end: str) -> dict:
+    """Read explicit annual balance-sheet rows, retaining source line numbers.
+
+    A blank or missing row is unknown. An aggregate debt figure is emitted
+    only when both current and noncurrent sections report a single Debt row.
+    """
+    headings = list(re.finditer(r'(?im)^CONSOLIDATED BALANCE SHEETS\s*\n\s*\((?:Amounts )?in (thousands|millions)[^\n]*\)', text))
+    results = []
+    for h in headings:
+        tail = text[h.end():h.end()+16000]
+        date_match = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})', tail[:500], re.I)
+        if not date_match: continue
+        try:
+            if dt.datetime.strptime(' '.join(date_match.groups()), '%B %d %Y').date().isoformat() != fiscal_end: continue
+        except ValueError: continue
+        end = re.search(r'(?im)^Commitments and contingencies\s*$', tail)
+        if not end: continue
+        body = tail[:end.start()]; scale = 1000 if h.group(1).lower() == 'thousands' else 1_000_000
+        def row(label, section=body):
+            pattern = r'(?im)^'+label+r'\s*\n\s*(?:\$\s*\n\s*)?([\d,]+|[—–-])\s*\n\s*(?:\$\s*\n\s*)?([\d,]+|[—–-])\s*(?:\n|$)'
+            matches=list(re.finditer(pattern,section))
+            if len(matches)!=1:return None
+            m=matches[0]; value=0 if m[1] in ('—','–','-') else int(m[1].replace(',',''))*scale
+            pos=h.end()+tail.find(section)+m.start()
+            return {'value':value,'line':text.count('\n',0,pos)+1,'label':m[0].splitlines()[0]}
+        cash=row(r'Cash and cash equivalents')
+        investments=row(r'Short.term investments')
+        current=re.search(r'(?ims)^Current liabilities:?\s*\n(.*?)(?=^Long.term liabilities:?\s*$)',body)
+        noncurrent=re.search(r'(?ims)^Long.term liabilities:?\s*\n(.*?)(?=^Total liabilities\s*$)',body)
+        debt=None
+        if current and noncurrent:
+            c,n=row(r'Debt',current[1]),row(r'Debt',noncurrent[1])
+            if c and n and not re.search(r'(?im)^.*(?:borrowings|notes payable|convertible|finance lease).*(?:debt|borrow|payable|convertible|lease)',current[1]+'\n'+noncurrent[1]):
+                debt={'value':c['value']+n['value'],'current':c,'noncurrent':n}
+        results.append({'cash':cash,'short_term_investments':investments,'aggregate_debt':debt,'period_end':fiscal_end})
+    return results[0] if len(results)==1 else {}
+
+
 def extract_release_balance(path: Path) -> dict:
     soup = BeautifulSoup(path.read_bytes(), 'lxml')
     matches = []

@@ -10,6 +10,86 @@ import math
 from datetime import date
 
 
+def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, guidance_growth: float | None = None, interim: dict | None = None) -> dict:
+    """Value equity cash flows when an enterprise-value bridge is incomplete.
+
+    CFO is after interest. Subtract capex and share compensation, assume debt
+    is refinanced with no net new borrowing, and do not add cash a second time.
+    This is a sensitivity, not a reconstruction of reported FCFE.
+    """
+    concepts = facts.get('concepts', {})
+    keys = ('total_revenue', 'cash_from_operations', 'capex', 'stock_compensation', 'net_income')
+    values = {}
+    end = facts.get('fiscal_year_end')
+    try:
+        for key in keys:
+            entry = concepts[key]
+            for period in ('current', 'prior'):
+                item = entry[period]
+                v = item['val']
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                    raise ValueError('missing ' + key.replace('_', ' ') + ' ' + period)
+                values[key + '_' + period] = float(v)
+                start, finish = date.fromisoformat(item['start']), date.fromisoformat(item['end'])
+                if not 350 <= (finish-start).days+1 <= 380:
+                    raise ValueError('annual periods are not comparable')
+                if period == 'current' and item['end'] != end:
+                    raise ValueError('current annual periods differ')
+                if period == 'prior' and item['end'] != facts.get('prior_fiscal_year_end'):
+                    raise ValueError('prior annual periods differ')
+        if not isinstance(shares, (int, float)) or isinstance(shares, bool) or not math.isfinite(shares) or shares <= 0:
+            raise ValueError('filing share count is missing')
+        for key in ('total_revenue', 'capex', 'stock_compensation'):
+            if min(values[key+'_current'], values[key+'_prior']) < 0:
+                raise ValueError('invalid annual input')
+        if min(values['total_revenue_current'], values['total_revenue_prior']) <= 0:
+            raise ValueError('annual revenue is not positive')
+        if min(values['net_income_current'], values['net_income_prior']) <= 0:
+            raise ValueError('losses require a separately supported recovery forecast')
+        current = values['cash_from_operations_current'] - values['capex_current'] - values['stock_compensation_current']
+        prior = values['cash_from_operations_prior'] - values['capex_prior'] - values['stock_compensation_prior']
+        historical_growth = values['total_revenue_current']/values['total_revenue_prior']-1
+        if interim:
+            # Latest annual + current nine months - comparable prior nine months.
+            ttm = {k:values[k+'_current']+interim[k][0]-interim[k][1]
+                   for k in ('total_revenue','cash_from_operations','capex','stock_compensation')}
+            if min(ttm.values()) <= 0: raise ValueError('trailing inputs require review')
+            prior=current
+            current=ttm['cash_from_operations']-ttm['capex']-ttm['stock_compensation']
+            historical_growth=ttm['total_revenue']/values['total_revenue_current']-1
+        if min(current, prior) <= 0:
+            raise ValueError('nonpositive owner cash flow requires a separately supported recovery forecast')
+        base_cash = min(current, (current+prior)/2)
+        if guidance_growth is not None and (not math.isfinite(guidance_growth) or not -.5 <= guidance_growth <= .5):
+            raise ValueError('guidance growth is invalid')
+        initial = max(-.10, min(.25, guidance_growth if guidance_growth is not None else historical_growth))
+        terminal, rate, spread, years = float(config['terminal_growth']), float(config['discount_rate']), float(config['discount_spread']), int(config['forecast_years'])
+        if not 2 <= years <= 20 or not 0 <= terminal < rate-spread or spread < 0:
+            raise ValueError('discount or growth assumptions are invalid')
+        def calculate(growth, discount):
+            flow = base_cash; pv = 0.; rows = []
+            for i in range(years):
+                g = growth+(terminal-growth)*i/(years-1)
+                flow *= 1+g
+                pv += flow/(1+discount)**(i+1)
+                rows.append({'year':i+1, 'growth':g, 'cash_flow':flow})
+            terminal_pv = flow*(1+terminal)/(discount-terminal)/(1+discount)**years
+            return {'per_share':(pv+terminal_pv)/shares, 'terminal_present_value':terminal_pv, 'rows':rows, 'discount_rate':discount}
+        cases = {name: calculate(max(-.10, min(.25, initial+offset)), rate+rate_offset)
+                 for name, offset, rate_offset in (('low',-.03,spread),('base',0,0),('high',.03,-spread))}
+        sensitivity = {name: calculate(initial, rate+offset) for name,offset in (('lower_rate',-.01),('higher_rate',.01))}
+        result = [cases[x]['per_share'] for x in ('low','base','high')]
+        if not result[0] <= result[1] <= result[2]: raise ValueError('scenario values are not ordered')
+        return {'status':'computed','model':'owner_earnings_scenarios','inputs':values,'shares':shares,
+                'base_cash':base_cash,'historical_growth':historical_growth,'guidance_growth':guidance_growth,
+                'initial_growth':initial,'interim_evidence':interim,'low':result[0],'mid':result[1],'high':result[2],
+                'scenarios':cases,'discount_sensitivity':sensitivity}
+    except KeyError as exc:
+        return {'status':'not computed','reason':'missing or incomplete annual ' + str(exc.args[0]).replace('_', ' '),'inputs':values}
+    except (TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+        return {'status':'not computed','reason':str(exc),'inputs':values}
+
+
 def forecast_value(*, revenue: float, cash_margin: float, growth_rates: list[float],
                    reinvestment_rate: float, discount_rate: float, terminal_growth: float,
                    net_cash: float, shares: float, annual_dilution: float) -> dict:
@@ -67,7 +147,9 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
     inputs = {key: get(key) for key in keys}
     inputs['prior_revenue'] = get('total_revenue', 'prior')
     inputs['shares'] = shares
-    missing = [key.replace('_', ' ') for key, value in inputs.items() if value is None]
+    # GAAP operating income already includes share-based compensation. Its
+    # separate reported amount is not an input to this calculation.
+    missing = [key.replace('_', ' ') for key, value in inputs.items() if value is None and key != 'stock_compensation']
     convertible = any('convertible' in str((concepts.get(key) or {}).get('tag', '')).lower() and get(key) is not None for key in ('long_term_debt', 'current_debt', 'short_term_debt'))
     limits = (['missing ' + ', '.join(missing)] if missing else [])
     if convertible:
@@ -91,7 +173,7 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         balance_keys = ('cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt')
         if any(((concepts.get(key) or {}).get('current') or {}).get('end') != fiscal_end for key in balance_keys):
             return {'status': 'not computed', 'reason': 'balance-sheet components do not share the annual fiscal period', 'inputs': inputs}
-        flow_keys = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation')
+        flow_keys = ('total_revenue', 'operating_income', 'depreciation', 'capex')
         periods = [((concepts.get(key) or {}).get('current') or {}) for key in flow_keys]
         start = periods[0].get('start')
         try:
@@ -112,7 +194,7 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
     revenue, prior = inputs['total_revenue'], inputs['prior_revenue']
     if revenue <= 0 or prior <= 0 or shares <= 0:
         return {'status': 'not computed', 'reason': 'revenue, prior revenue, or shares are not positive', 'inputs': inputs}
-    if any(inputs[k] < 0 for k in ('depreciation','capex','stock_compensation','cash_and_equivalents','marketable_securities','long_term_debt','current_debt','short_term_debt')):
+    if any(inputs[k] < 0 for k in ('depreciation','capex','cash_and_equivalents','marketable_securities','long_term_debt','current_debt','short_term_debt')) or (inputs['stock_compensation'] is not None and inputs['stock_compensation'] < 0):
         return {'status': 'not computed', 'reason': 'negative asset, debt, or expense input requires manual review', 'inputs': inputs}
     tax_rate = float(config['tax_rate'])
     tax = max(0.0, inputs['operating_income']) * tax_rate

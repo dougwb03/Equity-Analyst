@@ -67,7 +67,7 @@ checks do not remove the need for human review of interpretation.
 | Deterministic facts | Selects SEC facts and executes stated arithmetic. | `facts.json`; calculation records. |
 | LSEG reader | Saves daily close and volume; selects the close before EDGAR Accepted time. | `market_data.json`. |
 | Worksheet | Forecasts operating cash flow under declared assumptions and compares scenario values with the price when required inputs are available. | Dated `worksheet_*.md` and `forecast_valuation.json`. |
-| Recommendation policy | The current forecast issues Hold as a valuation-method or data limit. Its assumptions and equity bridge are not validated for a Buy or Sell. | `worksheet_settings.json`; dated `worksheet_*.md`. |
+| Recommendation policy | The owner-earnings estimate can support Buy, Hold, or Sell under the worksheet rules. Sell requires the high estimate to be below the filing-time price by the policy margin, plus demand and earnings deterioration. An incomplete estimate or unresolved component bridge produces a limit-based Hold. | `worksheet_settings.json`; dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
@@ -76,8 +76,8 @@ checks do not remove the need for human review of interpretation.
 | Analyst-consensus context | Saves a labeled public-provider snapshot for a reader's reasonableness check. It does not enter the valuation calculation or alter the final action. | `analyst_consensus.md` and JSON. |
 | Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
 
-Debt-based strength is left unknown if either current or long-term debt is
-missing. The worksheet hook checks arithmetic operands against its supported
+Debt-based strength is left unknown when the required debt components and a
+supported reported aggregate are unavailable. The worksheet hook checks arithmetic operands against its supported
 number set as well as checking arithmetic; this does not establish that a
 number has the correct accounting meaning.
 
@@ -108,7 +108,7 @@ pipeline; it is not a separate report generator.
 
 For the UI, open the local address printed by Streamlit, enter a U.S. ticker,
 and select **Run desk**. A successful run prints and saves one timestamped run
-folder. The UI has five tabs: **Dashboard**, **Final Desk Report**, **Client Brief**, **Unique Features**, and **Financial Statements**.
+folder. The UI has six tabs: **Dashboard**, **Report Summary**, **Final Desk Report**, **Client Brief**, **Unique Features**, and **Financial Statements**.
 The reviewer can use `client_brief.html` for a readable summary of the
 supported action, operating metrics, verification counts, and add-on signals.
 It is a presentation layer only: `final_desk_report.md` remains the complete
@@ -121,30 +121,31 @@ number manually.
 
 ## Client method and limits
 
-The production worksheet uses an assumption-driven operating cash-flow
-forecast. It starts with annual GAAP operating income, applies the configured
-tax assumption to positive operating income, adds depreciation and deducts
-capital spending. It treats that spending as maintenance; an explicit
-incremental-reinvestment assumption represents growth spending and working
-capital. Revenue growth starts from the reported annual change and fades to
-the configured terminal rate. Cash and the separately identified short-term investment line, less current,
-short-term and long-term debt, are added once. Long-term investments are
-excluded, and required operating cash is not established. The model retains the operating
-expense for future stock compensation and does not also apply perpetual
-future-grant dilution. It does not separately value outstanding equity awards
-or options; those claims may reduce value per share. Cash and investment
-balances must be reviewed for overlap. These are estimates, not management
-guidance or a validated intrinsic value. Low, base and high scenarios vary
-growth and discount rate. Assumptions and annual cash flows are saved in
-`forecast_valuation.json` and configured in `worksheet_settings.json`.
+The worksheet selects an operating-cash-flow component forecast when its
+required enterprise bridge is available. Where that bridge is incomplete, it
+can use an owner-earnings approximation for a company with positive annual
+earnings and cash flows. The approximation deducts capital spending and stock
+compensation from operating cash flow. It assumes no net new borrowing and
+does not separately add cash or deduct debt. It is **not conventional free
+cash flow to equity**. It uses the lower of the latest annual or supported
+trailing cash flow and its average with the preceding annual cash flow.
+
+The default base case uses a 10% equity discount rate and 2.5% terminal
+growth. Initial revenue growth is bounded and fades toward the terminal rate;
+source-matched full-year revenue guidance is used where available. The low and
+high cases vary growth and discount rates. The worksheet also shows a
+one-percentage-point discount-rate sensitivity. These are assumptions, not
+management forecasts or price targets. `forecast_valuation.json` records the
+inputs, cases and calculations; `worksheet_settings.json` records the common
+settings.
 
 Valuation facts and the filing-sourced share count must come from a filing
 accepted no later than the selected earnings release. The desk selects eligible
 annual and quarterly filings and matches annual facts to the selected accession.
 It excludes later events and undated calls from the release-time research packet.
-The current forecast uses annual balance-sheet amounts and does not yet apply a
-date-aligned release or later-quarter bridge. Peer and add-on timing still needs
-a full audit.
+The component forecast uses annual balance-sheet amounts. The owner-earnings
+method can use a trailing period when the saved release contains a uniquely
+matched nine-month comparison. Peer and add-on timing still needs a full audit.
 
 The desk leaves value not computed when it cannot establish every required
 input, and refuses a forecast when convertible debt requires a separate
@@ -156,16 +157,45 @@ independently recomputes scenario values from saved facts and assumptions.
 It does not establish whether accounting classifications or assumptions are
 appropriate. Human review is required.
 
-The current forecast cannot support Buy or Sell: the worksheet issues Hold as
-a valuation-method or data limit, not an affirmative investment judgment. It
-also refuses a computed forecast when it detects unvalued equity-method
-investments. A missing tag does not establish that such investments are zero.
-The component forecast and convertible settlement calculators are experimental
-and are not connected to the worksheet's decision. The external analyst-consensus snapshot is a labeled reader check,
+The owner-earnings model can support a directional decision when the hook
+independently checks its sources, calculations and policy. Buy requires the
+policy margin above the filing-time price, sufficient annual financial
+strength, and no demonstrated revenue contraction. Sell requires the price to
+exceed the high scenario by the policy margin, as well as declining demand and
+materially lower annual earnings. Component scenarios remain illustrative when
+the equity bridge is unresolved; convertible debt requires further settlement
+analysis. The external analyst-consensus snapshot is a labeled reader check,
 not a decision input. The cross-feature synthesis can describe supportive,
 cautionary, mixed, or neutral context from the peer, guidance, scenario, and
 consensus modules, but it cannot supply a missing valuation input or replace
 the worksheet action.
+
+### Saved-evidence valuation replay, December 9, 2026
+
+The following estimates use saved filing-time prices. They are not current
+prices or targets. Each replay passed the worksheet hook.
+
+| Company | Filing-time price | Low / base / high | Worksheet decision and limit |
+|---|---:|---:|---|
+| KO | $92.70 | $24.25 / $35.22 / $54.43 | Hold; component equity bridge remains unresolved. |
+| LULU | $96.12 | $65.54 / $88.63 / $129.58 | Hold; price is in the range and guidance indicates lower revenue. |
+| ADBE | $248.83 | $211.51 / $286.56 / $418.39 | Hold; price is in the range. |
+| SNOW | $298.75 | Not computed | Hold due to missing inputs, losses and convertible-debt treatment. |
+| NVDA | $155.46 | $78.11 / $105.73 / $145.30 | Hold; the Sell weakness requirements are not met. |
+| CRWD | Saved run | Not computed | Hold due to missing valuation inputs. |
+
+The replay recovered LULU annual cash of $1.807202 billion and ADBE reported
+current and noncurrent debt of $6.21 billion from their saved balance sheets.
+The latter excludes leases and other liabilities. NVIDIA's saved release
+supported a trailing cash-flow calculation; its initial growth assumption
+reached the 25% cap. The hook, worksheet, forecast, component, scenario,
+balance extraction, market reader, decision synthesis, dashboard and report
+summary suites passed: 30, 34, 19, 6, 4, 4, 7, 6, 6 and 5 tests respectively.
+Hypothetical Buy and Sell tests exercised the rules; they are not historical
+recommendations. The owner-earnings method can misstate value when cash,
+financing, dilution, or reinvestment differ from its assumptions. Its
+trailing-period extractor supports limited filing layouts, and banks and
+insurers need further methodology review.
 
 The separate spinoff seeker uses filing-backed distribution facts, first
 regular-way prices, and a declared factor file. The team’s factor check is

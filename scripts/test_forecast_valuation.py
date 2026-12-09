@@ -35,6 +35,20 @@ class ForecastValuationTests(unittest.TestCase):
             forecast_value(**args)
 
 class FilingForecastTests(unittest.TestCase):
+    def test_missing_separate_stock_compensation_does_not_block_gaap_operating_forecast(self):
+        from scripts.forecast_valuation import filing_forecast
+        values = {'total_revenue': (1000, 900), 'operating_income': (200, None),
+                  'depreciation': (30, None), 'capex': (40, None),
+                  'cash_and_equivalents': (100, None), 'marketable_securities': (50, None),
+                  'long_term_debt': (30, None), 'current_debt': (10, None), 'short_term_debt': (0, None)}
+        concepts = {k: {'current': {'val': v}, 'prior': {'val': p} if p is not None else None}
+                    for k, (v, p) in values.items()}
+        config = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21,
+                  'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast({'concepts': concepts}, 100, config)
+        self.assertEqual(result['status'], 'computed')
+        self.assertIsNone(result['inputs']['stock_compensation'])
+
     def test_equity_method_investments_are_not_silently_omitted(self):
         from scripts.forecast_valuation import filing_forecast
         vals = {'total_revenue': (1000, 800), 'operating_income': (200, None),

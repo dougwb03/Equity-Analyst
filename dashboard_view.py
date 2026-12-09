@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import html
 import math
 import re
 from datetime import date, timedelta
@@ -27,12 +28,21 @@ def strategy_highlights(text: str, limit: int = 2) -> str:
     blocks = re.findall(r'(?ms)^\*\*(?:Expansion|Product development|Capital allocation|Operating action|Forward outlook):\*\*.*?(?=^\*\*(?:Expansion|Product development|Capital allocation|Operating action|Forward outlook):\*\*|\Z)', text)
     return '\n\n'.join(block.strip() for block in blocks[:limit])
 
-def dashboard_data(run: Path) -> dict:
+def dashboard_data(run: Path, report_path: Path | None = None) -> dict:
     sheets = sorted(run.glob('worksheet_*.md'))
     try:
         worksheet = sheets[-1].read_text(encoding='utf-8') if sheets else ''
     except OSError:
         worksheet = ''
+    if report_path is not None:
+        try:
+            report_text = report_path.read_text(encoding='utf-8', errors='replace')
+            marker = re.search(r'(?m)^## Worksheet(?: — sole authoritative client view)?\s*$', report_text)
+            # A selected report is authoritative for its own embedded worksheet.
+            # Do not silently substitute a newer worksheet from the same folder.
+            worksheet = report_text[marker.end():] if marker else ''
+        except OSError:
+            worksheet = ''
     rec = re.search(r'(?m)^- \*\*Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)$', worksheet)
     conviction = re.search(r'(?im)^- Conviction:\s*(.*)$', worksheet)
     annual = packet(run / 'bull_bear_thesis.json')
@@ -79,17 +89,48 @@ def price_window(rows: list[dict], days: int) -> list[dict]:
 
 
 def money(value) -> str:
-    if not isinstance(value, (int, float)) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         return 'Not available'
     if abs(value) >= 1e9:
-        return f'${value / 1e9:,.2f}B'
+        return f"{'-' if value < 0 else ''}${abs(value) / 1e9:,.2f}B"
     if abs(value) >= 1e6:
-        return f'${value / 1e6:,.2f}M'
-    return f'${value:,.2f}'
+        return f"{'-' if value < 0 else ''}${abs(value) / 1e6:,.2f}M"
+    return f"{'-' if value < 0 else ''}${abs(value):,.2f}"
 
 
 def percent(value) -> str:
-    return f'{value * 100:,.1f}%' if isinstance(value, (int, float)) and math.isfinite(value) else 'Not available'
+    return f'{value * 100:,.1f}%' if not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value) else 'Not available'
+
+
+def valuation_description(data: dict) -> str:
+    """Describe only a range that belongs to the selected worksheet."""
+    forecast = data.get('forecast') or {}
+    worksheet = data.get('worksheet') or ''
+    if forecast.get('status') != 'computed' or not all(
+            not isinstance(forecast.get(k), bool) and isinstance(forecast.get(k), (int, float)) and math.isfinite(forecast[k])
+            for k in ('low', 'mid', 'high')):
+        return ''
+    range_line = (f"Low value per share: {forecast['low']:.4f}; mid value per share: {forecast['mid']:.4f}; "
+                  f"high value per share: {forecast['high']:.4f}.")
+    if range_line not in worksheet:
+        return ''
+    values = ' / '.join(money(forecast[k]) for k in ('low', 'mid', 'high'))
+    if forecast.get('model') == 'owner_earnings_scenarios' and '- Owner-earnings forecast:' in worksheet:
+        text = ('Owner-earnings estimate, low / base / high: ' + values + ' per share. '
+                'This approximation deducts capital spending and stock compensation from operating cash flow. '
+                'It is not conventional free cash flow to equity: it assumes no net new borrowing and does not separately add cash or deduct debt. '
+                'Growth, discount rates and future cash conversion are assumptions; the range is not a price target.')
+        sensitivity = forecast.get('discount_sensitivity') or {}
+        lower, higher = sensitivity.get('lower_rate') or {}, sensitivity.get('higher_rate') or {}
+        if all(not isinstance(item.get(key), bool) and isinstance(item.get(key), (int, float)) and math.isfinite(item[key])
+               for item in (lower, higher) for key in ('discount_rate', 'per_share')) and (
+                f"{lower['discount_rate']*100:.2f}% gives {lower['per_share']:.4f} per share; "
+                f"{higher['discount_rate']*100:.2f}% gives {higher['per_share']:.4f} per share.") in worksheet:
+            text += (f" Holding other base assumptions fixed, {percent(lower['discount_rate'])} and {percent(higher['discount_rate'])} "
+                     f"discount rates give {money(lower['per_share'])} and {money(higher['per_share'])} per share.")
+        return text
+    return ('Illustrative valuation, low / base / high: ' + values +
+            ' per share. The component model has unresolved equity-bridge limits; this is not a validated price target.')
 
 
 def safe_error(stage: str) -> str:
@@ -111,7 +152,7 @@ def financial_statement(run: Path, statement: str) -> list[dict]:
         concept = facts.get(key) or {}
         for version in ('current', 'prior'):
             fact = concept.get(version)
-            if not isinstance(fact, dict) or not isinstance(fact.get('val'), (int, float)):
+            if not isinstance(fact, dict) or isinstance(fact.get('val'), bool) or not isinstance(fact.get('val'), (int, float)) or not math.isfinite(fact['val']):
                 continue
             try:
                 end = date.fromisoformat(fact['end'])
@@ -145,8 +186,10 @@ def quarterly_income(run: Path) -> list[dict]:
     """Reuse matched quarterly actuals from the saved guidance packet without inference."""
     guidance = packet(run / 'guidance_monitor.json')
     rows, seen = [], set()
-    for item in guidance.get('guidance_delivery', []):
-        actual = item.get('actual', {})
+    for item in guidance.get('guidance_delivery') or []:
+        if not isinstance(item, dict) or not isinstance(item.get('actual'), dict):
+            continue
+        actual = item['actual']
         metric = actual.get('metric')
         if metric not in ('net revenue', 'product revenue', 'diluted earnings per share', 'non-GAAP operating margin'):
             continue
@@ -166,3 +209,217 @@ def quarterly_income(run: Path) -> list[dict]:
                      'Source': f"{actual.get('accession', 'accession not established')} · {actual.get('source_file', '')} line {actual.get('line', '')}",
                      'Note': (str(actual.get('note', '')) + (f" (line {actual['note_line']})" if actual.get('note_line') else ''))})
     return rows
+
+
+def report_summary(run: Path, report_path: Path | None = None) -> str:
+    """Condense saved research artifacts without producing a new recommendation."""
+    data = dashboard_data(run, report_path)
+    company = str(data['manifest'].get('company') or data['manifest'].get('ticker') or 'Company')
+    ticker = str(data['manifest'].get('ticker') or '')
+    lines = [f'# Research summary: {company}' + (f' ({ticker})' if ticker else ''), '', '## Investment decision']
+    semantic = packet(run / 'semantic_verification.json')
+    marks = verification_rows_for_display(run)
+    unresolved = sum(item['Result'].lower() in ('wrong', 'unsupported') for item in marks)
+    if semantic.get('status') != 'completed' or not (run / 'verified_report.md').exists() or not marks or unresolved:
+        lines += ['', '**Evidence status:** The saved verification record is incomplete or contains unresolved marks. Review it before relying on this summary.']
+    if data['recommendation']:
+        lines.append(f"**{data['recommendation'].upper()}** — {data['rationale']}")
+        if data['conviction'] != 'Not established':
+            lines.append('Conviction: ' + data['conviction'])
+    else:
+        lines.append('The saved worksheet does not establish a recommendation.')
+    selected_price = data['market'].get('valuation_price') or {}
+    if isinstance(selected_price, dict) and isinstance(selected_price.get('close'), (int, float)):
+        lines += ['', f"Filing-time reference close: {money(selected_price['close'])} on {selected_price.get('date', 'date not established')}. Source: saved LSEG market data."]
+    annual = data['annual']
+    metrics, derived = annual.get('metrics') or {}, annual.get('derived') or {}
+    period = data['filings'].get('10-K', {}).get('report_period') or data['peer'].get('target', {}).get('fiscal_year_end')
+    facts = [('Revenue', money((metrics.get('total_revenue') or {}).get('current'))),
+             ('Revenue change', percent(derived.get('revenue_growth'))),
+             ('Operating margin', percent(derived.get('operating_margin'))),
+             ('Net income', money((metrics.get('net_income') or {}).get('current'))),
+             ('Operating cash flow after capital spending', money(derived.get('free_cash_flow_proxy')))]
+    facts = [(k, v) for k, v in facts if v != 'Not available']
+    if facts:
+        lines += ['', '## Annual financial profile', 'Annual filing' + (f' — year ended {period}' if period else ' — period not established') + '.',
+                  *[f'- **{label}:** {value}' for label, value in facts]]
+    report_path = run / 'investment_report.md'
+    try:
+        saved_report = report_path.read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        saved_report = ''
+    from scripts.company_position import build as saved_company_context
+    overview, _ = saved_company_context(run)
+    sourced = [x.strip() for x in overview.splitlines() if '[source:' in x]
+    if sourced:
+        lines += ['', '## Company overview and recent performance', '\n\n'.join(sourced[:5])]
+    quarterly = quarterly_income(run)
+    if quarterly:
+        def fiscal_key(item):
+            match = re.fullmatch(r'Q([1-4]) FY(\d{4})', item.get('Fiscal period', ''))
+            return (int(match.group(2)), int(match.group(1))) if match else (0, 0)
+        latest = max(fiscal_key(item) for item in quarterly)
+        latest_rows = [item for item in quarterly if fiscal_key(item) == latest]
+        if latest_rows:
+            lines += ['', '## Recent reported quarter', *[f"- {row['Fiscal period']} {row['Line item']}: {row['Value']:,.2f} {row['Units']} ({row['Basis']}; {row['Source']})" for row in latest_rows[:4]]]
+    positioning = section(saved_report, 'Market Positioning and Growth Outlook')
+    if 'Analytical assessments, not issuer-reported facts.' in positioning:
+        scores = [x.strip() for x in positioning.splitlines() if re.match(r'^\*\*(?:Demand momentum|Expansion capacity|Strategic durability):', x) and 'not scored' not in x]
+        if scores:
+            lines += ['', '## Market positioning', 'Scores are analytical assessments.', '\n\n'.join(scores)]
+    valuation = valuation_description(data)
+    if valuation:
+        lines += ['', '## Valuation', valuation]
+    relative = packet(run / 'relative_value.json')
+    if relative:
+        from scripts.peer_interpretation import interpretation
+        result = relative.get('result') if isinstance(relative.get('result'), dict) else {}
+        try:
+            peer_text = interpretation(relative.get('target') or {}, relative.get('peers') or [], result)
+            lines += ['', '## Peer and relative valuation', peer_text,
+                      'The relative comparison is not intrinsic value or a validated price target.']
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            pass
+    guidance = data['guidance']
+    from scripts.company_position import guidance_context
+    try:
+        revision = guidance_context(run)
+    except (TypeError, KeyError, AttributeError, ValueError):
+        revision = ''
+    delivery = guidance.get('guidance_delivery') or []
+    guidance_action = guidance.get('guidance_action')
+    if revision or delivery or guidance_action in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
+        lines += ['', '## Management guidance and delivery']
+        if revision:
+            lines.append(revision)
+        elif guidance_action in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
+            lines.append(f"The saved guidance monitor records management's outlook as {guidance_action}. See the guidance record for the metric, period and basis.")
+        recent = [x for x in delivery if isinstance(x, dict) and x.get('actual', {}).get('accession') == guidance.get('current_accession') and x.get('outcome') in ('exceeded', 'met', 'missed')]
+        for item in recent[:2]:
+            lines.append(f"- {item.get('metric', 'Reported result')} — {item.get('period', 'period not established')}: {item['outcome']} the comparable saved guidance.")
+    strategy = strategy_highlights(section(saved_report, 'Future Developments and Strategic Recommendations'), limit=2)
+    if not strategy:
+        from scripts.company_position import strategy_section
+        strategy = strategy_highlights(strategy_section(run), limit=2)
+    if strategy:
+        lines += ['', '## Strategic developments', strategy]
+    thesis = data['thesis']
+    table = re.search(r'(?ms)^\| Monitor \|.*?(?=\n\s*\n|\Z)', thesis)
+    if table:
+        lines += ['', '## Bull / base / bear conditions', table.group(0), 'These are monitoring conditions, not predictions.']
+    guided = re.search(r'(?m)^\*\*Guided operating scenario[^\n]+', thesis)
+    if guided:
+        lines.append(guided.group(0))
+    synthesis_path = run / 'investment_synthesis.md'
+    try:
+        synthesis = synthesis_path.read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        synthesis = ''
+    conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', synthesis)
+    if not conflict and (run / 'investment_synthesis.md').exists():
+        # Older saved summaries may predate the current deterministic synthesis.
+        # Reuse the existing renderer on the saved packets without writing files.
+        try:
+            from scripts.investment_synthesis import render as render_synthesis
+            conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', render_synthesis(run))
+        except (OSError, ValueError, TypeError, KeyError):
+            conflict = None
+    if conflict:
+        lines += ['', '## Investment synthesis', conflict.group(0)]
+    analyst = packet(run / 'analyst_consensus.json')
+    if analyst.get('status') == 'available' and analyst.get('recommendation'):
+        lines += ['', '## Analyst consensus', f"Provider category: {analyst['recommendation']}; worksheet action: {data['recommendation'] or 'not established'}. The provider snapshot is external context and does not determine the worksheet action."]
+    lines += ['', 'The saved final desk report and verification records contain the full analysis and source evidence.', '']
+    return '\n'.join(lines)
+
+
+def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
+    """Render a compact HTML brief from the same saved worksheet and packets."""
+    data = dashboard_data(run, report_path)
+    summary = report_summary(run, report_path)
+    def clean(value):
+        value = str(value)
+        value = re.sub(r'<!--\s*\[source: line\|file=([^|]+)\|line=(\d+)\]\s*-->', r'[\1:L\2]', value)
+        value = re.sub(r'<!--\s*\[source: xbrl\|tag=([^|]+)\|period=([^|]+)\|value=[^]]+\]\s*-->', r'[\1, \2]', value)
+        value = re.sub(r'<!--.*?-->', '', value)
+        return html.escape(value.replace('**', '').strip(), quote=True)
+    company = clean(data['manifest'].get('company') or data['manifest'].get('ticker') or 'Company')
+    ticker = clean(data['manifest'].get('ticker') or '')
+    decision = clean((data['recommendation'] or 'Not established').upper())
+    rationale = clean(data['rationale'] or 'The saved worksheet does not establish a recommendation.')
+    decision_class = str(data['recommendation'] or '').lower() if data['recommendation'] in ('Buy', 'Hold', 'Sell') else 'unknown'
+    evidence_warning = '<p><strong>Evidence status:</strong> Review the saved verification record before relying on this brief.</p>' if '**Evidence status:**' in summary else ''
+    annual = data['annual']; metrics, derived = annual.get('metrics') or {}, annual.get('derived') or {}
+    values = [('Revenue', money((metrics.get('total_revenue') or {}).get('current'))),
+              ('Revenue change', percent(derived.get('revenue_growth'))),
+              ('Operating margin', percent(derived.get('operating_margin'))),
+              ('Cash after capital spending', money(derived.get('free_cash_flow_proxy')))]
+    cards = ''.join(f'<div class="card"><span>{clean(k)}</span><strong>{clean(v)}</strong></div>' for k,v in values if v != 'Not available')
+    annual_period = (data['filings'].get('10-K') or {}).get('report_period') or (data['peer'].get('target') or {}).get('fiscal_year_end')
+    annual_label = f"Annual filing, year ended {clean(annual_period)}." if annual_period else 'Annual filing; fiscal period not established.'
+    annual_section = f'<section><h2>Annual financial profile</h2><div class="cards">{cards}</div><small>{annual_label} See the final report for sources.</small></section>' if cards else ''
+    rows = price_rows(data['market'])
+    price = f"Latest available daily close: {money(rows[-1]['close'])} · {rows[-1]['date']}" if rows else ''
+    def paragraphs(heading, limit=2):
+        body = section(summary, heading)
+        blocks = [x.strip() for x in body.split('\n\n')]
+        return [x for x in blocks if x and not x.startswith('|')][:limit]
+    overview_lines = section(summary, 'Company overview and recent performance').splitlines()
+    overview = [x for x in overview_lines if x.startswith('Annual filing, business model:')][:1]
+    takeaways = []
+    operating = (metrics.get('operating_income') or {}).get('current')
+    cash = derived.get('free_cash_flow_proxy')
+    if isinstance(operating, (int, float)) and math.isfinite(operating):
+        takeaways.append('The annual filing reports an operating profit.' if operating > 0 else 'The annual filing reports an operating loss.' if operating < 0 else 'Annual operating income was zero.')
+    if isinstance(cash, (int, float)) and math.isfinite(cash):
+        takeaways.append('Annual operating cash flow exceeded capital spending.' if cash > 0 else 'Annual operating cash flow did not exceed capital spending.')
+    takeaways += [x for x in overview_lines if x.startswith('Latest release, reported result:')][:1]
+    valuation = paragraphs('Valuation', 1)
+    peer = paragraphs('Peer and relative valuation', 1)
+    if peer:
+        peer = [' '.join(re.split(r'(?<=[.!?])\s+', peer[0])[:2])]
+    guidance = [x.lstrip('- ').strip() for x in section(summary, 'Management guidance and delivery').splitlines() if x.strip()][:3]
+    strategy = paragraphs('Strategic developments', 2)
+    analyst = packet(run / 'analyst_consensus.json')
+    consensus = [f"Provider category: {analyst['recommendation']}. External context does not determine the worksheet decision."] if analyst.get('status') == 'available' and analyst.get('recommendation') else []
+    monitors = []
+    for line in data['thesis'].splitlines():
+        cells = [x.strip() for x in line.strip().strip('|').split('|')]
+        if len(cells) == 5 and cells[0] in ('Revenue trend', 'Operating margin', 'Cash flow and debt'):
+            monitors.append(f"{cells[0]} — bull: {cells[2]}; bear: {cells[3]}.")
+    if monitors:
+        monitors.append('Compare like periods and accounting definitions; these are conditions, not forecasts.')
+
+    def blocks(title, items):
+        if not items:
+            return ''
+        return f'<section><h2>{clean(title)}</h2>' + ''.join(f'<p>{clean(item)}</p>' for item in items) + '</section>'
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{company} investment brief</title><style>
+body{{margin:0;background:#f3f6f6;color:#203345;font:15px/1.5 Arial,sans-serif}}main{{max-width:950px;margin:auto;padding:24px}}header{{background:#102339;color:white;border-radius:14px;padding:24px}}h1{{margin:0;font-size:26px}}header p{{margin:5px 0;color:#c4d2da}}section{{background:white;border:1px solid #dce5e4;border-radius:10px;padding:18px;margin-top:14px}}h2{{font-size:16px;margin:0 0 8px}}p{{margin:7px 0}}.decision{{border-left:5px solid #87959a}}.decision.buy{{border-left-color:#208360}}.decision.hold{{border-left-color:#b18434}}.decision.sell{{border-left-color:#b05050}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}}.card{{background:#f5f8f7;border-radius:7px;padding:12px}}.card span{{display:block;color:#617782;font-size:12px}}.card strong{{font-size:18px}}.label{{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a8d0c5}}.action{{font-size:25px;font-weight:bold}}small{{color:#627581}}
+</style></head><body><main><header><div class="label">Team Ledger · Investment brief</div><h1>{company} {ticker}</h1><p>{clean(price)}</p></header><section class="decision {decision_class}"><div class="action">{decision}</div><p>{rationale}</p>{evidence_warning}</section>{blocks('Investment takeaways',takeaways[:3])}{annual_section}{blocks('Company overview',overview)}{blocks('Valuation',valuation)}{blocks('Peer valuation',peer)}{blocks('Guidance',guidance)}{blocks('Strategic developments',strategy)}{blocks('Investor monitors',monitors[:4])}{blocks('External analyst context',consensus)}<section><small>Based on saved research. The worksheet is the authoritative client decision; forecasts and relative prices are not validated targets. See the final report and verification records for sources and limitations.</small></section></main></body></html>'''
+
+
+def verification_rows_for_display(run: Path) -> list[dict]:
+    """Reformat saved verifier marks for display; do not reinterpret the marks."""
+    try:
+        verified = (run / 'verified_report.md').read_text(encoding='utf-8', errors='replace')
+        report = (run / 'investment_report.md').read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        return []
+    table = section(verified, 'Verification Marks')
+    result = []
+    for line in table.splitlines():
+        cells = [x.strip().replace('\\|', '|') for x in re.split(r'(?<!\\)\|', line.strip().strip('|'))]
+        if len(cells) < 6 or not cells[0].isdigit() or cells[2].lower() not in ('correct', 'wrong', 'unsupported'):
+            continue
+        index = int(cells[0]) - 1
+        claim = re.sub(r'<!--.*?-->', '', report[index]).strip() if 0 <= index < len(report) else ''
+        claim = re.sub(r'\s+', ' ', claim)
+        if len(claim) > 160:
+            claim = claim[:157].rstrip() + '…'
+        file = re.search(r'file=([^|\s]+)', cells[4])
+        source_line = re.search(r'(?:^|\|)\s*line=(\d+)', cells[4])
+        tag = re.search(r'tag=([^|\s]+)', cells[4])
+        source = (file.group(1) + (':' + source_line.group(1) if source_line else '')) if file else (tag.group(1) if tag else cells[4])
+        result.append({'Claim': claim or f'Report line {cells[0]}', 'Value': cells[1], 'Result': cells[2], 'Source': source, 'Correction': cells[5]})
+    return result

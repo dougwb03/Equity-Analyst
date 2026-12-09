@@ -83,7 +83,7 @@ class DashboardStreamlitTests(unittest.TestCase):
             self.skipTest('Streamlit is not installed')
         app = AppTest.from_file(str(ROOT / 'app.py'), default_timeout=30).run()
         self.assertFalse(app.exception)
-        self.assertEqual([tab.label for tab in app.tabs], ['Dashboard', 'Final Desk Report', 'Client Brief', 'Unique Features', 'Financial Statements'])
+        self.assertEqual([tab.label for tab in app.tabs], ['Dashboard', 'Report Summary', 'Final Desk Report', 'Client Brief', 'Unique Features', 'Financial Statements'])
         for run_name in ('KO_2026-12-09_10-18-35_EST', 'LULU_2026-12-09_13-36-03_EST', 'SNOW_2026-12-09_10-18-35_EST'):
             run = ROOT / 'runs' / run_name
             if not run.exists():
@@ -100,8 +100,18 @@ class DashboardStreamlitTests(unittest.TestCase):
                 next(x for x in app.selectbox if x.label == 'Statement').select('Balance Sheet').run()
                 self.assertFalse(app.exception)
                 self.assertEqual(app.session_state['last_report'], report)
+                trends = [x for x in app.selectbox if x.label == 'Trend line item']
+                if trends:
+                    trends[0].select(trends[0].options[-1]).run()
+                    self.assertFalse(app.exception)
+                    self.assertEqual(app.session_state['last_report'], report)
+                next(x for x in app.selectbox if x.label == 'Statement').select('Income Statement').run()
+                next(x for x in app.radio if x.label == 'Reporting period').set_value('Quarterly').run()
+                self.assertFalse(app.exception)
+                self.assertEqual(app.session_state['last_report'], report)
                 self.assertTrue(any(x.label == 'Download Markdown report' for x in app.get('download_button')))
                 self.assertTrue(any(x.label == 'Download client brief (HTML)' for x in app.get('download_button')))
+                self.assertTrue(any(x.label == 'Download report summary (Markdown)' for x in app.get('download_button')))
                 rendered = '\n'.join(str(x.value) for x in app.markdown)
                 self.assertNotIn('## Identity', rendered)
                 self.assertNotIn('### System:', rendered)

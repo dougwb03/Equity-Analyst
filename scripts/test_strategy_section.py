@@ -71,7 +71,7 @@ class StrategySectionTests(unittest.TestCase):
             output = '\n'.join(str(item.value) for item in app.markdown)
             self.assertIn('new retail locations', output)
             self.assertIn('repurchased 2.6 million shares', output)
-            self.assertEqual([tab.label for tab in app.tabs], ['Dashboard', 'Final Desk Report', 'Client Brief', 'Unique Features', 'Financial Statements'])
+            self.assertEqual([tab.label for tab in app.tabs], ['Dashboard', 'Report Summary', 'Final Desk Report', 'Client Brief', 'Unique Features', 'Financial Statements'])
 
     def test_empty_evidence_does_not_invent_a_plan(self):
         with tempfile.TemporaryDirectory() as folder:
