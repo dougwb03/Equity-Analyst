@@ -1,14 +1,16 @@
 # Project — Team Ledger (Douglas Buckeridge, Alex Lisitsas, Kole Williams)
 
-1. Desk: https://github.com/dougwb03/Equity-Analyst/tree/d51e194c65862fd79b2473d19d4e5aa3764ff430
-2. Live record: https://github.com/dougwb03/Equity-Analyst/tree/d51e194c65862fd79b2473d19d4e5aa3764ff430/runs/live
-3. Audits: https://github.com/dougwb03/Equity-Analyst/blob/d51e194c65862fd79b2473d19d4e5aa3764ff430/checkpoint_4/audits.md
-4. Product manual: https://github.com/dougwb03/Equity-Analyst/blob/d51e194c65862fd79b2473d19d4e5aa3764ff430/checkpoint_4/product_manual.md
+1. Desk: https://github.com/dougwb03/Equity-Analyst/tree/87d1a42d95a008c619cb84865bc1bde840abcf10
+2. Live record: https://github.com/dougwb03/Equity-Analyst/tree/87d1a42d95a008c619cb84865bc1bde840abcf10/runs/live
+3. Audits: https://github.com/dougwb03/Equity-Analyst/blob/87d1a42d95a008c619cb84865bc1bde840abcf10/checkpoint_4/audits.md
+4. Product manual: https://github.com/dougwb03/Equity-Analyst/blob/87d1a42d95a008c619cb84865bc1bde840abcf10/checkpoint_4/product_manual.md
 5. We presented in Session 13.
 
-The linked snapshot strengthens source checks, separates numeric and semantic verification, blocks the final hook when semantic review is incomplete, and corrects negative-growth scenario labels and annual-period handling. See the [valuation implementation review](https://github.com/dougwb03/Equity-Analyst/blob/d51e194c65862fd79b2473d19d4e5aa3764ff430/submission/valuation_implementation_review.md).
+The linked snapshot is the stable recovery checkpoint. It restores one semantic review request, retains the numeric checks, and discloses an unavailable semantic review rather than treating it as completed. A completed model review can still identify unresolved issues and is not proof that every claim is supported. See the [valuation implementation review](https://github.com/dougwb03/Equity-Analyst/blob/87d1a42d95a008c619cb84865bc1bde840abcf10/submission/valuation_implementation_review.md).
 
-The latest completed automated suites passed 183 script tests, 39 worksheet tests, 26 hook tests, and 26 spinoff tests. A Streamlit AppTest opened a saved report and brief with no exceptions; this was not a browser or fresh-clone ready check. A completed SNOW attempt passed numeric verification but failed semantic verification because the provider returned malformed JSON. A later KO check also failed semantic verification on malformed provider JSON. A further full SNOW run is still in progress. The valuation model is not validated or submission-ready; the worksheet retains its Hold/data-limit safeguard. No new human audit is claimed.
+The full SNOW desk run saved locally at `runs/SNOW_2026-12-08_22-56-19_EST/` completed with the worksheet and final report hooks passing. Its numeric record shows 16 correct, 0 wrong, and 0 unsupported marks; the semantic model review completed. The worksheet action remains Hold because the filing-supported valuation inputs are insufficient. Independent semantic checks on saved SNOW and KO reports completed and raised evidence concerns.
+
+The regression suites passed 183 script tests, 39 worksheet tests, 25 hook tests, and 26 spinoff tests. A Streamlit AppTest opened the new report and brief without exceptions; this was not a browser or fresh-clone ready check. The report still contains an empty Main risk label and malformed citation shorthand. The valuation model remains unvalidated and is not submission-ready. No new human audit is claimed.
 
 This is a learning exercise, not financial advice.
 
