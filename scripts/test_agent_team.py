@@ -111,6 +111,12 @@ class AgentTeamTests(unittest.TestCase):
             self.assertNotIn('is positive', result)
             self.assertIn('did not exceed', result)
 
+    def test_model_process_note_does_not_enter_client_narrative(self):
+        text = 'The filing reports revenue. Note: The comparable_sales_table field in the JSON packet was empty, so it was not included.\n'
+        clean = agent_team.sanitize_role_output(text)
+        self.assertIn('The filing reports revenue.', clean)
+        self.assertNotIn('JSON packet', clean)
+
     def test_malformed_insight_heading_is_normalized(self):
         text = '### **Insight: * **Demand momentum:** Customers adopted the platform.**'
         clean = agent_team.sanitize_role_output(text)

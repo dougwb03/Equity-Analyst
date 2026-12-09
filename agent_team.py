@@ -236,6 +236,8 @@ def sanitize_role_output(text: str) -> str:
     or recommendation. Some model providers append the citation instructions
     to the answer, or render required labels as Markdown headings.
     """
+    # Provider process notes are not issuer evidence or client analysis.
+    text = re.sub(r"(?i)\bNote(?: that)?:?\s+[^.\n]*(?:json packet|model context limit|markdown format|citation contract)[^.\n]*\.(?:[ \t]*)", "", text)
     # The citation contract is system-provided guidance, not issuer evidence.
     # If a model echoes its heading, the remaining text is instructions too.
     text = re.split(r"(?im)^\s*#{0,6}\s*Citation Contract\s*$", text, maxsplit=1)[0]
