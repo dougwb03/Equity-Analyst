@@ -188,7 +188,8 @@ def call_role(state: DeskState, role: str, packet: dict[str, Any], attempt: int 
         output = sanitize_role_output(direct_model_completion(
             api_key, state["model"], role_instructions(role), packet, 4_000
         ))
-    except Exception:
+    except Exception as error:
+        print(f"{role} provider request failed ({type(error).__name__}); using the deterministic fallback.", flush=True)
         output = deterministic_role_fallback(role, packet)
     if not output:
         raise ValueError(f"{role} returned an empty response.")
@@ -472,7 +473,8 @@ def step_3(state: DeskState) -> dict[str, Any]:
 
 def step_4(state: DeskState) -> dict[str, Any]:
     print("Step 4 starting...")
-    facts = sec.collect_facts(sec.EdgarClient(), state["cik"])
+    filing = state["filings"].get("10-K") or state["filings"].get("10-Q")
+    facts = sec.collect_facts(sec.EdgarClient(), state["cik"], selected_filing=filing)
     save_json(Path(state["run_dir"]) / "facts.json", facts)
     return record(state, "04_step_4", {"cik": state["cik"]}, facts) | {"facts": facts}
 
@@ -507,23 +509,18 @@ def step_7(state: DeskState) -> dict[str, Any]:
 def research_node(state: DeskState) -> dict[str, Any]:
     run_dir = Path(state["run_dir"]); sources = {form: sec.filing_source(item) for form, item in state["filings"].items()}
     periodic = run_dir / ("10-K.txt" if (run_dir / "10-K.txt").exists() else "10-Q.txt")
-    call = run_dir / "conference_call.txt"
-    call_source = run_dir / "conference_call_source.json"
-    event = state.get("recent_event")
-    event_path = run_dir / "recent_material_event_8-K.txt"
     packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
         # A live desk needs the relevant evidence, not an entire 10-K in one
         # model request. Smaller packets avoid shared-provider queue timeouts.
         "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
         "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
         "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
-        "recent_material_sec_event": (
-            {"filing": sec.filing_source(event), "evidence": evidence_excerpt(event_path, 6_000)}
-            if event is not None and event_path.exists()
-            else "not applicable: no later material SEC 8-K was saved after the earnings release"
-        ),
-        "company_call": evidence_excerpt(call, 8_000) if call.exists() else "not supplied; do not claim conference-call evidence",
-        "company_call_source": json.loads(call_source.read_text()) if call_source.exists() else "not supplied",
+        # The separately saved event is later than the release. A supplied
+        # transcript has no verified publication time. Neither can support
+        # a decision dated at the release cutoff.
+        "recent_material_sec_event": "excluded from the release-time analysis: any saved event is later than the earnings release",
+        "company_call": "excluded from the release-time analysis: publication time has not been established",
+        "company_call_source": "not used in release-time analysis",
         "comparable_sales_table": comparable_sales_table(run_dir / "8-K_exhibit_99_1.txt")}, "expected_output": "Markdown material for the assigned report parts."}
     output = call_role(state, "Research Analyst", packet)
     roles = dict(state.get("role_outputs", {})); roles["Research Analyst"] = output

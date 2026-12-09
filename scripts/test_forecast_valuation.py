@@ -33,3 +33,114 @@ class ForecastValuationTests(unittest.TestCase):
         args.update(terminal_growth=0.02, net_cash=None)
         with self.assertRaises(ValueError):
             forecast_value(**args)
+
+class FilingForecastTests(unittest.TestCase):
+    def test_equity_method_investments_are_not_silently_omitted(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000, 800), 'operating_income': (200, None),
+                'depreciation': (30, None), 'capex': (40, None), 'stock_compensation': (20, None),
+                'cash_and_equivalents': (100, None), 'marketable_securities': (50, None),
+                'long_term_debt': (30, None), 'current_debt': (10, None), 'short_term_debt': (0, None),
+                'equity_method_investments': (500, None)}
+        facts = {'concepts': {k: {'current': {'val': v[0]}, 'prior': {'val': v[1]} if v[1] is not None else None} for k, v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts, 100, cfg)
+        self.assertEqual(result['status'], 'not computed')
+        self.assertIn('equity-method', result['reason'])
+
+    def test_missing_balance_sheet_is_not_assumed_zero(self):
+        from scripts.forecast_valuation import filing_forecast
+        facts = {'concepts': {}}
+        result = filing_forecast(facts, 100, {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5})
+        self.assertEqual(result['status'], 'not computed')
+        self.assertIn('cash', result['reason'])
+
+    def test_loss_limitation_is_not_hidden_by_missing_debt(self):
+        from scripts.forecast_valuation import filing_forecast
+        facts = {'concepts': {k: {'current': {'val': v}} for k, v in
+                             {'operating_income': -100, 'depreciation': 10, 'capex': 20}.items()}}
+        result = filing_forecast(facts, 100, {'tax_rate': .21})
+        self.assertIn('missing', result['reason'])
+        self.assertIn('recovery model', result['reason'])
+
+    def test_future_equity_compensation_is_expensed_not_diluted_again(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None), 'weighted_average_shares': (105,100)}
+        facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts,100,cfg)
+        self.assertEqual(result['dilution_rate'], 0)
+        self.assertAlmostEqual(result['cash_margin'], (200 * .79 + 30 - 40) / 1000)
+
+    def test_misaligned_balance_sheet_dates_are_not_combined(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'fiscal_year_end':'2025-12-31','concepts': {k:{'current':{'val':v[0], 'end':'2025-12-31'},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        facts['concepts']['current_debt']['current']['end'] = '2026-09-30'
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts,100,cfg)
+        self.assertEqual(result['status'],'not computed')
+        self.assertIn('period',result['reason'])
+
+    def test_aggregate_investment_tag_is_not_assumed_separate_from_cash(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        facts['concepts']['marketable_securities']['tag'] = 'us-gaap:AvailableForSaleSecuritiesDebtSecurities'
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts,100,cfg)
+        self.assertEqual(result['status'],'not computed')
+        self.assertIn('overlap',result['reason'])
+
+    def test_reverse_margin_reproduces_reference_price_without_changing_value(self):
+        from scripts.forecast_valuation import filing_forecast, forecast_value
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        base = filing_forecast(facts,100,cfg)
+        reverse = filing_forecast(facts,100,cfg,reference_price=40)
+        self.assertEqual(base['mid'], reverse['mid'])
+        rates = [row['growth'] for row in reverse['scenarios']['base']['rows']]
+        reproduced = forecast_value(revenue=1000,cash_margin=reverse['implied_cash_margin'],growth_rates=rates,reinvestment_rate=.5,discount_rate=.1,terminal_growth=.02,net_cash=110,shares=100,annual_dilution=0)
+        self.assertAlmostEqual(reproduced['equity_per_share'],40)
+
+    def test_permanent_negative_operating_proxy_requires_recovery_assumptions(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (-500,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        self.assertEqual(filing_forecast(facts,100,cfg)['status'], 'not computed')
+
+    def test_forward_scenarios_use_filing_inputs_and_increase_with_growth(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000,800), 'operating_income': (200,None), 'depreciation': (30,None), 'capex': (40,None), 'stock_compensation': (20,None), 'cash_and_equivalents': (100,None), 'marketable_securities': (50,None), 'long_term_debt': (30,None), 'current_debt': (10,None), 'short_term_debt': (0,None)}
+        facts = {'concepts': {k:{'current':{'val':v[0]},'prior':{'val':v[1]} if v[1] is not None else None} for k,v in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        r = filing_forecast(facts,100,cfg)
+        self.assertEqual(r['status'],'computed')
+        self.assertLess(r['low'],r['mid'])
+        self.assertLess(r['mid'],r['high'])
+        self.assertEqual(r['net_cash'],110)
+        widened = filing_forecast(facts,100,{**cfg, 'discount_spread': .02})
+        self.assertLess(widened['low'], r['low'])
+        self.assertGreater(widened['high'], r['high'])
+
+class ConvertibleBridgeTests(unittest.TestCase):
+    def test_cash_and_share_settlement_are_distinct_without_double_count(self):
+        from scripts.forecast_valuation import convertible_settlement_scenarios
+        result = convertible_settlement_scenarios(equity_before_convertible=1200, shares=100,
+                                                 principal=200, conversion_shares=25,
+                                                 capped_call_shares=5)
+        self.assertAlmostEqual(result['cash_settled'], 10)
+        self.assertAlmostEqual(result['share_settled'], 10)
+
+    def test_missing_or_invalid_convertible_inputs_refuse(self):
+        from scripts.forecast_valuation import convertible_settlement_scenarios
+        with self.assertRaises(ValueError):
+            convertible_settlement_scenarios(equity_before_convertible=1200, shares=100,
+                                             principal=None, conversion_shares=25,
+                                             capped_call_shares=5)
+        with self.assertRaises(ValueError):
+            convertible_settlement_scenarios(equity_before_convertible=1200, shares=100,
+                                             principal=200, conversion_shares=25,
+                                             capped_call_shares=26)

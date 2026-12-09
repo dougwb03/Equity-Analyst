@@ -44,3 +44,116 @@ def forecast_value(*, revenue: float, cash_margin: float, growth_rates: list[flo
     terminal_pv_per_share = terminal_value / (1 + discount_rate) ** len(rows) / rows[-1]['shares']
     return {'equity_per_share': per_share_pv + terminal_pv_per_share,
             'terminal_pv_per_share': terminal_pv_per_share, 'rows': rows}
+
+
+def filing_forecast(facts: dict, shares: float | None, config: dict, reference_price: float | None = None) -> dict:
+    """Build an explicit, assumption-driven operating forecast from annual facts.
+
+    Treat reported capital expenditure as maintenance spending; incremental
+    reinvestment is an explicit fraction of additional revenue. GAAP operating
+    income retains employee equity compensation as an ongoing economic cost;
+    future grants are not also modeled as perpetual share dilution. Outstanding
+    awards and option proceeds require a separate equity-claims adjustment.
+    Working capital and cash taxes are assumptions, not issuer guidance.
+    """
+    concepts = facts.get('concepts', {})
+    def get(name, period='current'):
+        item = (concepts.get(name) or {}).get(period) or {}
+        value = item.get('val')
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    keys = ('total_revenue', 'operating_income', 'depreciation', 'capex', 'stock_compensation',
+            'cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt')
+    inputs = {key: get(key) for key in keys}
+    inputs['prior_revenue'] = get('total_revenue', 'prior')
+    inputs['shares'] = shares
+    missing = [key.replace('_', ' ') for key, value in inputs.items() if value is None]
+    convertible = any('convertible' in str((concepts.get(key) or {}).get('tag', '')).lower() and get(key) is not None for key in ('long_term_debt', 'current_debt', 'short_term_debt'))
+    limits = (['missing ' + ', '.join(missing)] if missing else [])
+    if convertible:
+        limits.append('convertible debt requires a settlement and dilution model')
+    if all(inputs[k] is not None for k in ('operating_income', 'depreciation', 'capex')):
+        operating = inputs['operating_income']
+        proxy = operating - max(0.0, operating) * float(config['tax_rate']) + inputs['depreciation'] - inputs['capex']
+        if proxy <= 0:
+            limits.append('negative operating cash-flow proxy requires an explicit recovery model')
+    if limits:
+        return {'status': 'not computed', 'reason': '; '.join(limits), 'inputs': inputs}
+    equity_method = get('equity_method_investments')
+    if equity_method is not None and equity_method != 0:
+        inputs['equity_method_investments'] = equity_method
+        return {'status': 'not computed', 'reason': 'equity-method investments require a separately sourced valuation; operating income excludes equity-method earnings and carrying value is not fair value', 'inputs': inputs}
+    investments_tag = str((concepts.get('marketable_securities') or {}).get('tag') or '').split(':')[-1]
+    if investments_tag and investments_tag not in {'OtherShortTermInvestments', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent', 'ShortTermInvestments'}:
+        return {'status': 'not computed', 'reason': 'investment balance may overlap with cash equivalents', 'inputs': inputs}
+    fiscal_end = facts.get('fiscal_year_end')
+    if fiscal_end:
+        balance_keys = ('cash_and_equivalents', 'marketable_securities', 'long_term_debt', 'current_debt', 'short_term_debt')
+        if any(((concepts.get(key) or {}).get('current') or {}).get('end') != fiscal_end for key in balance_keys):
+            return {'status': 'not computed', 'reason': 'balance-sheet components do not share the annual fiscal period', 'inputs': inputs}
+    revenue, prior = inputs['total_revenue'], inputs['prior_revenue']
+    if revenue <= 0 or prior <= 0 or shares <= 0:
+        return {'status': 'not computed', 'reason': 'revenue, prior revenue, or shares are not positive', 'inputs': inputs}
+    if any(inputs[k] < 0 for k in ('depreciation','capex','stock_compensation','cash_and_equivalents','marketable_securities','long_term_debt','current_debt','short_term_debt')):
+        return {'status': 'not computed', 'reason': 'negative asset, debt, or expense input requires manual review', 'inputs': inputs}
+    tax_rate = float(config['tax_rate'])
+    tax = max(0.0, inputs['operating_income']) * tax_rate
+    pre_reinvestment = inputs['operating_income'] - tax + inputs['depreciation'] - inputs['capex']
+    if pre_reinvestment <= 0:
+        return {'status': 'not computed', 'reason': 'negative operating cash-flow proxy requires an explicit recovery model', 'inputs': inputs}
+    margin = pre_reinvestment / revenue
+    net_cash = inputs['cash_and_equivalents'] + inputs['marketable_securities'] - inputs['long_term_debt'] - inputs['current_debt'] - inputs['short_term_debt']
+    growth = min(float(config['growth_cap']), max(-0.2, revenue / prior - 1))
+    years = int(config['forecast_years']); terminal = float(config['terminal_growth'])
+    if years < 2 or years > 20 or not 0 <= tax_rate <= 1:
+        raise ValueError('forecast years or tax rate invalid')
+    # Existing GAAP operating income already expensed equity grants. Retain that
+    # expense as the cost of future grants; a second perpetual dilution charge
+    # would charge those future grants twice. This does not value past awards.
+    dilution = 0.0
+    scenarios = {}
+    for label, multiplier in [('growth_downside', .5), ('base', 1.0), ('growth_upside', 1.3)]:
+        initial = max(-0.2, min(float(config['growth_cap']), growth * multiplier))
+        rates = [initial + (terminal - initial) * (i / (years - 1)) for i in range(years)]
+        spread = float(config.get('discount_spread', 0))
+        discount = float(config['discount_rate']) + (spread if label == 'growth_downside' else -spread if label == 'growth_upside' else 0)
+        scenarios[label] = forecast_value(revenue=revenue, cash_margin=margin, growth_rates=rates,
+            reinvestment_rate=float(config['reinvestment_rate']), discount_rate=discount,
+            terminal_growth=terminal, net_cash=net_cash, shares=shares, annual_dilution=dilution)
+        scenarios[label]['discount_rate'] = discount
+    if any(scenario['terminal_pv_per_share'] <= 0 for scenario in scenarios.values()):
+        return {'status': 'not computed', 'reason': 'terminal operating cash flow is not positive under the assumptions', 'inputs': inputs}
+    values = {k: v['equity_per_share'] for k,v in scenarios.items()}
+    result = {'status': 'computed', 'low': min(values.values()), 'mid': values['base'], 'high': max(values.values()), 'inputs': inputs, 'net_cash': net_cash,
+              'initial_growth': growth, 'cash_margin': margin, 'tax': tax, 'dilution_rate': dilution, 'assumptions': dict(config), 'scenarios': scenarios}
+    if isinstance(reference_price, (int, float)) and not isinstance(reference_price, bool) and math.isfinite(reference_price) and reference_price > 0:
+        base_rates = [row['growth'] for row in scenarios['base']['rows']]
+        args = dict(revenue=revenue, growth_rates=base_rates, reinvestment_rate=float(config['reinvestment_rate']),
+                    discount_rate=float(config['discount_rate']), terminal_growth=terminal, net_cash=net_cash,
+                    shares=shares, annual_dilution=dilution)
+        zero = forecast_value(cash_margin=0, **args)['equity_per_share']
+        one = forecast_value(cash_margin=1, **args)['equity_per_share']
+        if one > zero:
+            result['reference_price'] = float(reference_price)
+            result['implied_cash_margin'] = (reference_price - zero) / (one - zero)
+    return result
+
+
+def convertible_settlement_scenarios(*, equity_before_convertible: float,
+                                    shares: float, principal: float,
+                                    conversion_shares: float,
+                                    capped_call_shares: float) -> dict:
+    """Compare stylized cash and share settlement without counting both.
+
+    All inputs must be sourced for the same balance-sheet date. The cash case
+    assumes principal is settled for cash with no conversion premium. The share
+    case assumes the whole convertible is settled in gross shares and deducts
+    explicitly established capped-call shares. Actual settlement may be mixed;
+    this function does not model premium cash or price-dependent cap outcomes.
+    """
+    values = (equity_before_convertible, shares, principal, conversion_shares, capped_call_shares)
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) for x in values):
+        raise ValueError('all convertible scenario inputs must be known finite values')
+    if shares <= 0 or principal < 0 or conversion_shares < 0 or capped_call_shares < 0 or capped_call_shares > conversion_shares:
+        raise ValueError('invalid convertible settlement inputs')
+    return {'cash_settled': (equity_before_convertible - principal) / shares,
+            'share_settled': equity_before_convertible / (shares + conversion_shares - capped_call_shares)}

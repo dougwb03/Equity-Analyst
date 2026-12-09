@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import os
 import shlex
 import subprocess
 import sys
@@ -17,7 +18,8 @@ import streamlit.components.v1 as components
 
 
 ROOT = Path(__file__).resolve().parent
-NODE_PATTERN = re.compile(r"^(?:Step [1-7]|Research Analyst|Financial Analyst|Investment Advisor|Strategy Manager|Permitted rework|Verifier) starting")
+NODE_PATTERN = re.compile(r"^(?:Step [1-7]|Research Analyst|Financial Analyst|Investment Advisor|Strategy Manager(?: compile)?|Permitted rework|Verifier(?: model check)?) starting")
+STALL_SECONDS = max(1, int(os.environ.get("DESK_STALL_SECONDS", "120")))
 
 
 def peers_from_text(value: str) -> list[str]:
@@ -50,9 +52,9 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
     log: list[str] = []
     report_path: Path | None = None
     status = st.empty()
+    provider_notice = st.empty()
     terminal = st.empty()
-    completed = st.progress(0, text="Starting the agent team")
-    stages: list[str] = []
+    active = "Starting desk"
 
     with subprocess.Popen(
         command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -70,17 +72,19 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
         reader = threading.Thread(target=collect_output, daemon=True)
         reader.start()
         started = time.monotonic()
+        step_started = last_progress = started
         stream_closed = False
         while not stream_closed:
             try:
                 raw_line = events.get(timeout=0.4)
             except queue.Empty:
-                elapsed = int(time.monotonic() - started)
-                active = stages[-1] if stages else "filing and model pipeline"
-                if active in {"Research Analyst", "Investment Advisor", "Strategy Manager", "Verifier", "Verifier model check"}:
-                    status.info(f"Waiting for Purdue GenAI: {active} ({elapsed}s elapsed). The full evidence request is still active.")
+                now = time.monotonic()
+                elapsed, step_elapsed, quiet = (int(now - value) for value in (started, step_started, last_progress))
+                detail = f"{active} · run {elapsed}s · step {step_elapsed}s · no progress update for {quiet}s"
+                if quiet >= STALL_SECONDS:
+                    status.warning(f"Possible stall: {detail}. The process is still running; the cause is unknown. Check the log below and allow more time.")
                 else:
-                    status.info(f"Running: {active} ({elapsed}s elapsed).")
+                    status.info(f"Running: {detail}")
                 terminal.code("\n".join(log[-80:]) or "Waiting for desk output…", language="text")
                 continue
             if raw_line is None:
@@ -88,10 +92,16 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
                 continue
             line = raw_line.rstrip()
             log.append(line)
+            if "provider request failed (" in line and "deterministic fallback" in line:
+                provider_notice.warning("A model request failed. The desk used a deterministic fallback for that role. Review the run log and report.")
+            if line:
+                last_progress = time.monotonic()
             if NODE_PATTERN.match(line):
-                stages.append(line.removesuffix(" starting..."))
-                status.info(f"Running: {stages[-1]}")
-                completed.progress(min(len(stages) * 7, 98), text=f"Running: {stages[-1]}")
+                active = line.removesuffix(" starting...")
+                step_started = time.monotonic()
+            elif line.startswith("Desk stage starting: "):
+                active = line.removeprefix("Desk stage starting: ")
+                step_started = time.monotonic()
             if line.startswith("Final desk report:"):
                 report_path = Path(line.removeprefix("Final desk report:").strip())
             elif line.startswith("Desk report:"):
@@ -101,13 +111,11 @@ def run_desk(input_value: str, live: bool, peers: list[str]) -> tuple[int, str, 
         exit_code = process.wait()
 
     if report_path and report_path.exists():
-        completed.progress(100, text="Final desk report complete")
         if exit_code == 0:
             status.success("The fixed pipeline completed.")
         else:
             status.warning("The core verified report completed; a later enrichment recorded a limitation. Review the terminal log.")
     else:
-        completed.empty()
         status.error("The run did not complete. Copy the terminal output below for debugging.")
     return exit_code, "\n".join(log), report_path
 

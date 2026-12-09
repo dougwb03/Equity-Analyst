@@ -68,13 +68,77 @@ def guidance_excerpts(text: str, limit: int = 3) -> list[str]:
 
 def outlook_block(text: str) -> str:
     """Keep the issuer's outlook table with periods, metrics and units intact."""
-    match = re.search(r"(?im)^\s*(?:financial )?(?:outlook|guidance)\s*:?\s*$", text)
+    match = re.search(r"(?im)^[ \t]*(?:(?:fourth|third|second|first) quarter of fiscal(?: year)? \d{4} )?(?:financial )?(?:outlook|guidance)[ \t]*:?[ \t]*$", text)
     if not match:
         return ""
     tail = text[match.end():]
-    end = re.search(r"(?im)^\s*(?:a reconciliation of|this release and|(?:first|second|third|fourth) quarter.*(?:results|highlights))", tail)
+    end = re.search(r"(?im)^[ \t]*(?:a reconciliation of|this release and|conference call|(?:first|second|third|fourth) quarter.*(?:results|highlights))", tail)
     block = tail[:end.start()] if end else tail[:4000]
     return re.sub(r"\n{3,}", "\n\n", block).strip()[:4000]
+
+
+def guidance_rows(text: str, limit: int = 8) -> list[dict[str, str]]:
+    """Extract complete bullet disclosures without inventing comparisons."""
+    block = outlook_block(text)
+    if not block:
+        return []
+    rows: list[dict[str, str]] = []
+    heading_match = re.search(r"(?im)^[ \t]*(?:(?:fourth|third|second|first) quarter of fiscal(?: year)? \d{4} )?(?:financial )?(?:outlook|guidance)[ \t]*:?[ \t]*$", text)
+    source_line = str(text.count("\n", 0, heading_match.start()) + 1) if heading_match else "not known"
+    heading = re.search(r"(?im)^[ \t]*((?:fourth|third|second|first) quarter of fiscal(?: year)? \d{4} financial outlook)", text)
+    period = heading.group(1) if heading else "period not established"
+    parts = re.split(r"(?m)^[ \t]*[•·][ \t]*$", block)
+    for part in parts:
+        period_match = re.search(r"(?im)^\s*(For (?:the )?[^\n]{2,120}?(?:expects|outlook|guidance)[^\n]*:)\s*$", part)
+        before_period = part[:period_match.start()] if period_match else part
+        disclosure = re.sub(r"\s+", " ", re.sub(r"(?m)^\s*\(\d+(?:\),\(\d+)*\)\s*$", "", before_period)).strip()
+        if rows or period != "period not established" or re.search(r"\b(?:FY\d{2}|fiscal|quarter|year)\b", disclosure, re.I):
+            if re.search(r"\d", disclosure) and len(disclosure) < 500:
+                rows.append({"period": period, "disclosure": disclosure, "line": source_line})
+        if period_match:
+            period = re.sub(r"\s+", " ", period_match.group(1)).strip()
+            after = re.sub(r"\s+", " ", part[period_match.end():]).strip()
+            if re.search(r"\d", after) and len(after) < 500:
+                rows.append({"period": period, "disclosure": after, "line": source_line})
+        if len(rows) >= limit:
+            break
+    return rows[:limit]
+
+
+def target_comparison(disclosure: str) -> tuple[str, str, str]:
+    """Separate a prior target only when the issuer explicitly links it."""
+    match = re.search(r"\b(up|down) from (?:the )?previous guidance of\s+(\$?[\d,]+(?:\.\d+)?\s*(?:billion|million|%|m\b)?)", disclosure, re.I)
+    if not match:
+        return disclosure, "not stated", "not established"
+    return disclosure[:match.start()].rstrip(" ,"), match.group(2).strip(), "raised" if match.group(1).lower() == "up" else "lowered"
+
+
+def investor_monitors(rows: list[dict[str, str]]) -> list[str]:
+    """Tie monitors to disclosed metrics; never infer numeric thresholds."""
+    rules = ((r"\brevenue\b", "revenue", "test demand and execution"),
+             (r"\b(?:operating|gross) margin\b", "margin", "test whether growth converts into operating profit"),
+             (r"\b(?:free )?cash flow\b", "cash flow", "test cash generation after reinvestment"),
+             (r"\bshares?\b", "share count", "test dilution of each owner's claim"))
+    monitors = []
+    for pattern, label, reason in rules:
+        match = next((row for row in rows if re.search(pattern, row['disclosure'], re.I)), None)
+        if match:
+            period = re.sub(r"(?i)^for\s+(?:the\s+)?", "", match["period"]).rstrip(": ")
+            period = re.sub(r"(?i),?\s+the company expects$", "", period)
+            monitors.append(f"{label.capitalize()}: compare the next matching reported result with the disclosed target for {period} to {reason}; keep GAAP and non-GAAP measures separate.")
+    return monitors
+
+
+def management_quotes(text: str, limit: int = 2) -> list[dict[str, str]]:
+    """Extract only a short exact quotation immediately attributed by issuer."""
+    pattern = re.compile(r'[“"]([^”"\n]{15,300})[”"]\s*,?\s*said\s+([A-Z][A-Za-z.\-]+(?:\s+[A-Z][A-Za-z.\-]+){1,3}),\s*([^\n.]{3,100})', re.I)
+    result = []
+    for match in pattern.finditer(text):
+        result.append({"quote": match.group(1), "speaker": match.group(2) + ", " + match.group(3).strip(),
+                       "line": str(text.count("\n", 0, match.start()) + 1)})
+        if len(result) >= limit:
+            break
+    return result
 
 
 def result_vs_guidance_excerpts(text: str, limit: int = 2) -> list[str]:
@@ -130,10 +194,14 @@ def historic_earnings_releases(client: sec.EdgarClient, cik: str, current_access
 def render(result: dict[str, Any]) -> str:
     history = result.get("history", [])
     disclosures = sum(bool(item.get("guidance_excerpts")) for item in history)
+    action = result.get("guidance_action", "not established")
+    signal = result.get("guidance_signal", "not established")
     lines = [
         "## Earnings versus filed projection",
         "",
-        "- Method: the desk reports an earnings-versus-projection result only when the issuer's saved Exhibit 99.1 explicitly compares reported performance with its own prior guidance. It does not treat a filing disclosure as an analyst-consensus estimate.",
+        f"**Investment takeaway:** Management guidance was {action}; {signal}. The outlook is an operating signal, not a valuation or proof of delivery.",
+        "",
+        "- Result versus prior guidance is reported only when the issuer explicitly makes a comparable comparison; it is not analyst consensus.",
     ]
     comparisons = result.get("result_vs_guidance", [])
     if comparisons:
@@ -144,7 +212,7 @@ def render(result: dict[str, Any]) -> str:
         lines += [f"- **Investor interpretation: {interpretation} operating context.** Check the metric and period in each cited comparison and monitor the next reported result against the new outlook."]
     else:
         lines += ["- **Result versus filed projection: not established.** The saved release does not contain an explicit, comparable reported result versus the issuer's stated guidance midpoint."]
-        lines += ["- **Investor interpretation: neutral.** Guidance language alone does not establish a comparable beat, miss, raise, or cut. The worksheet valuation decision remains unchanged."]
+        lines += ["- **Investor interpretation: neutral on delivery.** No comparable result versus prior guidance was established. Any disclosed change to the outlook is assessed separately below."]
     lines += ["- **Pricing-in monitor:** not established from the filing alone. The desk records the filing-time regular-way close; it treats the first regular close after the filing as the future reaction check, not as proof that guidance was already priced in.", "",
         "## Guidance credibility monitor",
         "",
@@ -152,19 +220,23 @@ def render(result: dict[str, Any]) -> str:
         f"- Current release: {result.get('current_accession', 'not known')}. Guidance-language excerpts found: {len(result.get('current_guidance_excerpts', []))}.",
         f"- Historical releases reviewed: {len(history)}. Releases with guidance-language excerpts: {disclosures}.",
     ]
-    if result.get("outlook_block"):
-        lines += ["", "### Management outlook: metrics and periods", "", result["outlook_block"], "", f"[Exhibit 99.1, {result.get('current_accession', 'not known')}]", "", "Investor monitor: compare each target with the next reported result using the same period, metric, and GAAP or non-GAAP basis. Check whether revenue growth converts into cash after reinvestment, and whether stock compensation and share issuance dilute owners."]
-    if result.get("current_guidance_excerpts"):
-        lines += ["", "### Current filing disclosure"]
-        lines += [f"- {excerpt} [Exhibit 99.1, {result.get('current_accession', 'not known')}]" for excerpt in result["current_guidance_excerpts"]]
-    if history:
-        lines += ["", "### Historical filing disclosures"]
-        for item in history:
-            excerpts = item.get("guidance_excerpts", [])
-            if excerpts:
-                lines += [f"- {excerpt} [Exhibit 99.1, {item['accession']}; filed {item['filed']}]" for excerpt in excerpts]
-            else:
-                lines.append(f"- No guidance-language excerpt located in saved Exhibit 99.1 [{item['accession']}; filed {item['filed']}].")
+    rows = result.get("guidance_rows", [])
+    if rows:
+        lines += ["", "### Guidance to monitor", "", "| Period | Metric and current disclosure | Previous target | Change |", "|---|---|---|---|"]
+        for row in rows:
+            current, prior, change = target_comparison(row['disclosure'])
+            lines.append(f"| {row['period'].replace('|', '/')} | {current.replace('|', '/')} | {prior} | {change} |")
+        lines += ["", f"Source: saved Exhibit 99.1, {result.get('current_accession', 'not known')}, outlook beginning at line {rows[0]['line']}. Compare the next reported metric on the same period and accounting basis."]
+    else:
+        lines += ["", "- Guidance table: not established from a safely parsed outlook; review the saved release."]
+    quotes = result.get("management_quotes", [])
+    if quotes:
+        lines += ["", "### Management on the business"]
+        for quote in quotes:
+            lines.append(f"- “{quote['quote']}” — {quote['speaker']} [saved Exhibit 99.1, line {quote['line']}].")
+    lines += ["", "### Investor monitors"]
+    monitors = investor_monitors(rows)
+    lines += [f"- {item}" for item in monitors] if monitors else ["- No safely parsed metric is available. Read the saved release before setting a monitor."]
     credibility = ("not established" if not comparisons else "limited to the explicit comparison above")
     action, signal = result.get("guidance_action", "not established"), result.get("guidance_signal", "not established")
     lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a filing-based operating signal, not a forecast or a change to the worksheet decision.",
@@ -187,6 +259,8 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         "current_accession": current_accession,
         "current_guidance_excerpts": guidance_excerpts(current_text),
         "outlook_block": outlook_block(current_text),
+        "guidance_rows": guidance_rows(current_text),
+        "management_quotes": management_quotes(current_text),
         "result_vs_guidance": result_vs_guidance_excerpts(current_text),
         "history": [],
         "errors": [],

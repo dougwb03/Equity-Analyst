@@ -1,0 +1,32 @@
+import tempfile
+import unittest
+from pathlib import Path
+from scripts.release_balance_sheet import extract_release_balance
+
+
+class ReleaseBalanceTests(unittest.TestCase):
+    def test_columns_and_units_are_preserved_without_inventing_zero(self):
+        html = '''<p>Condensed Consolidated Balance Sheets</p><p>(in thousands)</p>
+        <table><tr><td>October 31, 2026</td><td>January 31, 2026</td></tr>
+        <tr><td>Cash and cash equivalents</td><td>4,850,102</td><td>2,828,163</td></tr>
+        <tr><td>Short-term investments</td><td>—</td><td>1,201,523</td></tr>
+        <tr><td>Convertible senior notes, net, current</td><td>884,756</td><td>—</td></tr></table>'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'release.html'; path.write_text(html)
+            packet = extract_release_balance(path)
+        self.assertEqual(packet['period_end'], '2026-10-31')
+        self.assertEqual(packet['amounts']['cash_and_equivalents']['value'], 4_850_102_000)
+        self.assertEqual(packet['amounts']['convertible_current']['value'], 884_756_000)
+        self.assertNotIn('short_term_investments', packet['amounts'])
+
+    def test_reversed_or_ambiguous_dates_are_rejected(self):
+        html = '''<p>Condensed Consolidated Balance Sheets</p><p>(in thousands)</p><table>
+        <tr><td>January 31, 2026</td><td>October 31, 2026</td></tr>
+        <tr><td>Cash and cash equivalents</td><td>10</td><td>20</td></tr></table>'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'release.html'; path.write_text(html)
+            self.assertEqual(extract_release_balance(path)['status'], 'not extracted')
+
+
+if __name__ == '__main__':
+    unittest.main()

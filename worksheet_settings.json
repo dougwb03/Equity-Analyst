@@ -1,17 +1,24 @@
 {
   "client_purchase_size": 100000,
   "valuation": {
-    "method": "capitalization_rate",
-    "low_rate": 0.06,
-    "mid_rate": 0.05
+    "method": "forecast_dcf",
+    "forecast": {
+      "discount_rate": 0.1,
+      "terminal_growth": 0.025,
+      "tax_rate": 0.21,
+      "reinvestment_rate": 0.5,
+      "growth_cap": 0.4,
+      "forecast_years": 5,
+      "discount_spread": 0.02
+    }
   },
   "decision_policy": {
     "buy_min_margin_of_safety": 0.15,
-    "sell_min_overvaluation": 0.20,
+    "sell_min_overvaluation": 0.2,
     "buy_min_financial_strength_signals": 3,
     "sell_requires_financial_weakness": true,
-    "cash_conversion_floor": 0.90,
-    "debt_to_free_cash_flow_warning": 4.00
+    "cash_conversion_floor": 0.9,
+    "debt_to_free_cash_flow_warning": 4.0
   },
   "conviction": {
     "high_if_all_of": [

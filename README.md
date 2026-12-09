@@ -212,16 +212,53 @@ after the agent team has saved its normal report. They add sections to the
 final desk report and do not change the agent-team model prompts, output
 limits, worksheet judgment, verification, or final recommendation.
 
-The worksheet uses a fixed two-anchor cash-flow method. It calculates
-earnings-based owner cash flow and cash-flow-based owner cash flow, then uses
-the lower positive filing-derived amount as its conservative capitalization
-anchor. It gives Buy only when the price is at least the configured margin
-below that anchor and the saved annual facts establish enough financial-
-strength signals. It gives Sell only when the price is at least the configured
-margin above the anchor **and** the saved annual facts establish a structural
-financial weakness. A one-period cash-conversion gap is a caution that needs
-normalization; it cannot select Sell by itself. A price gap alone cannot
-produce Sell. Otherwise it gives Hold and states the exact reason.
+The production worksheet uses an assumption-driven operating cash-flow
+forecast. It starts with annual GAAP operating income, applies the configured
+tax assumption to positive operating income, adds depreciation and deducts
+capital spending. It treats that spending as maintenance; an explicit
+incremental-reinvestment assumption represents growth spending and working
+capital. Revenue growth starts from the reported annual change and fades to
+the configured terminal rate. Cash and the separately identified short-term investment line, less current,
+short-term and long-term debt, are added once. Long-term investments are
+excluded, and required operating cash is not established. The model retains the operating
+expense for future stock compensation and does not also apply perpetual
+future-grant dilution. It does not separately value outstanding equity awards
+or options; those claims may reduce value per share. Cash and investment
+balances must be reviewed for overlap. These are estimates, not management
+guidance or a validated intrinsic value. Low, base and high scenarios vary
+growth and discount rate. Assumptions and annual cash flows are saved in
+`forecast_valuation.json` and configured in `worksheet_settings.json`.
+
+Valuation facts and the filing-sourced share count must come from a filing
+accepted no later than the selected earnings release. The desk selects the
+latest eligible annual and quarterly filings and matches annual facts to the
+selected accession. A later material event can still be saved separately, but
+it is excluded from the release-time research packet. A supplied conference
+call is also excluded until its publication time can be established. The
+current forecast uses annual balance-sheet amounts and does not yet construct
+a date-aligned release or later-quarter bridge. Other add-ons and peer inputs
+still require a full cutoff audit.
+
+The desk leaves value not computed when it cannot establish every required
+input, and refuses a forecast when convertible debt requires a separate
+settlement and dilution model. This includes issuers that do not report a
+required component separately; absence is not assumed to mean zero. Banks and
+other financial issuers may need a different model. A Hold caused by missing
+inputs is a data limit, not an affirmative investment judgment. The hook
+independently recomputes scenario values from saved facts and assumptions.
+It does not establish whether accounting classifications or assumptions are
+appropriate. Human review is required.
+
+Until the forecast assumptions and equity bridge are financially validated,
+forecast scenarios are illustrative and the forecast method issues Hold as a
+valuation-method limit. It does not issue Buy or Sell from those scenarios.
+This is not an affirmative view of the issuer.
+
+The forecast also refuses to compute if it detects a nonzero equity-method
+investment: operating income excludes equity-method earnings, and the model
+does not yet value those investments separately. A missing SEC tag does not
+prove that the issuer has no such investments. The filing-based Coca-Cola
+diagnosis and remaining limitations are in `analysis/coca_cola_valuation_review.md`.
 
 The external analyst-consensus module saves a clearly labeled Yahoo Finance
 provider snapshot when available. It is a reader-facing reasonableness check,
@@ -232,6 +269,20 @@ filing facts and fixed assumptions. The cross-feature synthesis can describe
 supportive, cautionary, mixed, or neutral context from the add-ons, but it
 cannot turn a peer multiple, consensus snapshot, or guidance sentence into a
 missing valuation input or a second client action.
+
+Debt-based financial-strength checks remain unknown when either the current or
+long-term debt component is missing; the desk does not treat a missing component
+as zero. The evidence hook also checks that arithmetic inputs are in its
+supported-number set before it checks the arithmetic. This is a number check,
+not a substitute for a human review of the source and accounting meaning.
+
+The guidance monitor presents safely parsed outlook bullets in a compact table,
+with the issuer's period, metric, target, and prior target when stated. It
+shows a short management quote only when the release attributes it to a named
+person. Source line numbers point to the saved Exhibit 99.1. If the layout or
+period cannot be parsed safely, the table records that limit; consult the
+saved release. Guidance remains operating context and does not change the
+worksheet action.
 
 ## What a completed run contains
 

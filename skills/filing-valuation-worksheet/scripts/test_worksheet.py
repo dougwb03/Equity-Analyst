@@ -82,6 +82,48 @@ class WorksheetTests(unittest.TestCase):
             self.assertIn("**Recommendation: Hold.**", text)
             self.assertIn("Conviction: low", text)
 
+    def test_forecast_does_not_sell_if_price_is_inside_scenario_range(self):
+        weak = {"confirmed": [], "weaknesses": ["operating loss"], "cautions": []}
+        cfg = {"valuation": {"method": "forecast_dcf"}, "decision_policy": {"sell_min_overvaluation": .2}}
+        action, reason = worksheet.recommendation(100, 40, weak, cfg, high_value=150)
+        self.assertEqual(action, "Hold")
+        self.assertIn("upper", reason)
+
+    def test_unvalidated_forecast_never_drives_directional_decision(self):
+        cfg = {"valuation": {"method": "forecast_dcf"}}
+        strong = {"confirmed": ["a", "b", "c", "d"], "weaknesses": [], "cautions": []}
+        weak = {"confirmed": [], "weaknesses": ["operating loss"], "cautions": []}
+        for price, low, strength in [(10, 100, strong), (100, 10, weak)]:
+            action, reason = worksheet.recommendation(price, low, strength, cfg, high_value=20)
+            self.assertEqual(action, "Hold")
+            self.assertIn("valuation-method limit", reason)
+
+    def test_forecast_annual_facts_must_match_selected_filing(self):
+        facts = {'concepts': {'total_revenue': {'current': {'accn':'0000000000-00-000002', 'val':100}}}}
+        selection = {'10-K': {'accession':'0000000000-00-000001'}}
+        self.assertFalse(worksheet.annual_facts_match_selection(facts, selection))
+        facts['concepts']['total_revenue']['current']['accn'] = '0000000000-00-000001'
+        self.assertTrue(worksheet.annual_facts_match_selection(facts, selection))
+
+    def test_extracts_number_of_shares_outstanding_of_registrant_common_stock(self):
+        text = "The number of shares outstanding of the Registrant’s Common Stock as of February 18, 2026 was\n4,300,723,069\n."
+        shares, source = worksheet.extract_shares({'10-K.txt':text})
+        self.assertEqual(shares,4300723069)
+        self.assertEqual(source['filing'],'10-K.txt')
+
+    def test_share_count_excludes_quarterly_filing_after_release(self):
+        texts = {'10-K.txt': 'older', '10-Q.txt': 'later', '8-K.txt': 'release'}
+        selected = {'8-K': {'accepted': '2026-12-02 16:06:39'}, '10-K': {'accepted': '2026-03-20 16:12:39'}, '10-Q': {'accepted': '2026-12-04 16:03:58'}}
+        eligible, excluded = worksheet.valuation_filing_texts(texts, selected)
+        self.assertIn('10-K.txt', eligible)
+        self.assertNotIn('10-Q.txt', eligible)
+        self.assertIn('10-Q', excluded)
+
+    def test_partial_debt_is_not_treated_as_total_debt(self):
+        self.assertIsNone(worksheet.complete_debt(100, None))
+        self.assertIsNone(worksheet.complete_debt(None, 0))
+        self.assertEqual(worksheet.complete_debt(100, 20), 120)
+
     def test_recommendation_requires_strength_for_buy_and_weakness_for_sell(self):
         strong = {"confirmed": ["positive operating income", "positive net income", "positive cash-flow proxy"], "weaknesses": []}
         weak = {"confirmed": [], "weaknesses": ["operating loss"]}

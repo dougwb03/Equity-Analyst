@@ -13,6 +13,12 @@ def read(path: Path) -> dict:
 
 
 def valuation_review(run_dir: Path, thesis: dict) -> str:
+    forecast_path = run_dir / "forecast_valuation.json"
+    if forecast_path.exists():
+        forecast = read(forecast_path)
+        if forecast.get("status") != "computed":
+            return "forecast not computed because " + str(forecast.get("reason", "required evidence is missing"))
+        return "an assumption-driven operating-cash-flow forecast with explicit growth, reinvestment, net cash or debt, and dilution; review the saved input packet and scenario assumptions"
     derived = thesis.get("derived", {})
     worksheet = next(iter(sorted(run_dir.glob("worksheet_*.md"), reverse=True)), None)
     owner_cash_flow = None

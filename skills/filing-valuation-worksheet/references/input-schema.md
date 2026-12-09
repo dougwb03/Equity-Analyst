@@ -1,6 +1,6 @@
 # Worksheet inputs
 
-The user writes `worksheet_settings.json`. The script supports these two value methods. The user chooses the method and all numeric values; the script does not select them.
+The user writes `worksheet_settings.json`. The current project also supports `forecast_dcf`, with assumptions declared in `valuation.forecast`. The user chooses the method and all numeric values; the script does not select them. The examples below describe the legacy methods.
 
 ```json
 {
@@ -38,6 +38,22 @@ between cash from operations and net income is a caution that requires
 normalization; it cannot select Sell by itself. External analyst consensus may
 appear as a labeled context check, but it does not enter this calculation or
 select the action.
+
+For `forecast_dcf`, supply `discount_rate`, `terminal_growth`, `tax_rate`,
+`reinvestment_rate`, `growth_cap`, `forecast_years`, and
+`discount_spread` under
+`valuation.forecast`. Annual SEC facts must establish current and prior revenue,
+operating income, depreciation, capital spending, stock compensation, cash,
+marketable securities, current debt, short-term debt, and long-term debt; the
+saved filing must establish shares. Missing components are not zero. The
+forecast refuses convertible debt without a settlement model, nonpositive
+operating cash-flow proxies without a recovery model, and nonpositive terminal
+cash flow. It retains future equity-compensation expense in GAAP operating
+income rather than adding it back and applying perpetual future-grant dilution.
+It does not separately value outstanding equity awards or options. Cash and
+investment balances need an overlap review. The worksheet saves assumptions,
+source facts, scenario rows, and per-share results in `forecast_valuation.json`.
+The independent hook recomputes the scenario rows and values from the facts.
 
 `worksheet_persona.md` is the persona the user wrote. It is used only for one judgment call after code has established the filing facts, calculations, and price comparison.
 

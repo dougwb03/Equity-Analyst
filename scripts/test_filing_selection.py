@@ -16,6 +16,41 @@ class Client:
 
 
 class FilingSelectionTests(unittest.TestCase):
+    def test_statement_selection_uses_latest_filing_accepted_by_release(self):
+        late = sec.Filing('10-Q', 'late', '2026-12-04', 'q.htm', '2026-10-31')
+        earlier = sec.Filing('10-Q', 'earlier', '2026-09-04', 'q.htm', '2026-07-31')
+        release = sec.Filing('8-K', 'release', '2026-12-02', 'release.htm', '2026-12-02')
+        times = {'release': '2026-12-02 16:06:39', 'earlier': '2026-09-04 16:00:00', 'late': '2026-12-04 16:00:00'}
+        with patch.object(sec, 'accepted_time', side_effect=lambda client, cik, filing: times[filing.accession]):
+            picked = sec.choose_filings(Client(), '0000000001', [late, release, earlier])
+        self.assertEqual(picked['10-Q'].accession, 'earlier')
+
+    def test_same_day_statement_after_release_is_excluded(self):
+        late = sec.Filing('10-Q', 'late', '2026-12-02', 'q.htm', '2026-10-31')
+        earlier = sec.Filing('10-Q', 'earlier', '2026-09-04', 'q.htm', '2026-07-31')
+        release = sec.Filing('8-K', 'release', '2026-12-02', 'release.htm', '2026-12-02')
+        times = {'release': '2026-12-02 16:06:39', 'earlier': '2026-09-04 16:00:00', 'late': '2026-12-02 16:07:00'}
+        with patch.object(sec, 'accepted_time', side_effect=lambda client, cik, filing: times[filing.accession]):
+            picked = sec.choose_filings(Client(), '0000000001', [late, release, earlier])
+        self.assertEqual(picked['10-Q'].accession, 'earlier')
+
+    def test_statement_mapping_ignores_later_restatement(self):
+        tag = 'RevenueFromContractWithCustomerExcludingAssessedTax'
+        row = {'tag': 'us-gaap:' + tag, 'label': 'Revenue', 'start': '2025-01-01', 'end': '2025-12-31'}
+        facts = {'us-gaap': {tag: {'units': {'USD': [
+            {'form': '10-K', 'fy': 2025, 'start': '2025-01-01', 'end': '2025-12-31', 'accn': 'selected', 'filed': '2026-02-01', 'val': 100},
+            {'form': '10-K', 'fy': 2025, 'start': '2025-01-01', 'end': '2025-12-31', 'accn': 'later', 'filed': '2027-02-01', 'val': 120},
+        ]}}}}
+        _, values, current = sec._fact_for_statement_row(facts, row, [tag], ['USD'], accession='selected')
+        self.assertEqual(current['val'], 100)
+        self.assertEqual(len(values), 1)
+
+    def test_investments_must_be_separate_balance_sheet_line(self):
+        rows = [{'label':'Short-term investments','tag':'us-gaap:OtherShortTermInvestments','end':'2025-12-31','instant':True}]
+        self.assertTrue(sec.separate_short_term_investments(rows,'OtherShortTermInvestments','2025-12-31'))
+        self.assertFalse(sec.separate_short_term_investments(rows,'AvailableForSaleSecuritiesDebtSecurities','2025-12-31'))
+        self.assertFalse(sec.separate_short_term_investments(rows,'OtherShortTermInvestments','2026-03-31'))
+
     def test_new_registrant_can_use_a_first_10_q_when_no_10_k_exists(self):
         quarterly = sec.Filing("10-Q", "0000000000-00-000001", "2026-11-01", "quarter.htm", "2026-09-30")
         release = sec.Filing("8-K", "0000000000-00-000002", "2026-11-02", "release.htm", "2026-11-02")

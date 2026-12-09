@@ -15,6 +15,7 @@ class WorksheetHookTests(unittest.TestCase):
     def fixture(self, root):
         run = root / "run"; run.mkdir()
         (run / "facts.json").write_text(json.dumps({"concepts": {"income": {"current": {"val": 100}}}}))
+        (run / "02_step_2_output.json").write_text(json.dumps({"8-K":{"accepted":"2026-01-03 16:00:00"},"10-K":{"accepted":"2025-12-30 16:00:00","accession":"0000000000-00-000001"},"10-Q":{"accepted":"2026-01-01 16:00:00"}}))
         (root / "settings.json").write_text(json.dumps({"client_purchase_size": 1000, "valuation": {"method": "owner_cash_flow_multiple", "low_rate": 4, "mid_rate": 6}}))
         (root / "market.json").write_text(json.dumps({"rows": [{"date": "2026-01-02", "close": 10, "volume": 200}]}))
         return run
@@ -45,6 +46,116 @@ class WorksheetHookTests(unittest.TestCase):
             )
             self.assertEqual(checker.verify(sheet, root / "settings.json", root / "market.json"), [])
 
+    def test_forecast_worksheet_and_hook_agree_for_complete_inputs(self):
+        import sys
+        repo = Path(__file__).resolve().parents[2]
+        if str(repo) not in sys.path: sys.path.insert(0, str(repo))
+        spec = importlib.util.spec_from_file_location('worksheet_forecast_test', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        w = importlib.util.module_from_spec(spec); spec.loader.exec_module(w)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            cfg = {"discount_rate": .1, "terminal_growth": .02, "tax_rate": .21, "dilution_rate": .02, "reinvestment_rate": .5, "growth_cap": .4, "forecast_years": 5}
+            settings = {"client_purchase_size":1000,"valuation":{"method":"forecast_dcf","forecast":cfg},"decision_policy":{"buy_min_margin_of_safety":.15,"sell_min_overvaluation":.2,"cash_conversion_floor":.9,"debt_to_free_cash_flow_warning":4},"conviction":{"high_if_all_of":["owner_cash_flow","low_value_per_share","price","liquidity"]}}
+            (root/'settings.json').write_text(json.dumps(settings))
+            vals = {"total_revenue":(1000,800),"operating_income":(200,None),"net_income":(150,None),"cash_from_operations":(250,None),"depreciation":(30,None),"capex":(40,None),"stock_compensation":(20,None),"cash_and_equivalents":(100,None),"marketable_securities":(50,None),"long_term_debt":(30,None),"current_debt":(10,None),"short_term_debt":(0,None)}
+            facts = {"concepts":{k:{"label":k,"current":{"val":v,"accn":"0000000000-00-000001"},"prior":{"val":prior,"accn":"0000000000-00-000001"} if prior is not None else None} for k,(v,prior) in vals.items()}}
+            (run/'facts.json').write_text(json.dumps(facts)); (run/'run_manifest.json').write_text(json.dumps({"ticker":"TEST","company":"Test","cik":"1"}))
+            (run/'10-Q.txt').write_text('As of 2026-01-01, there were 100 shares of the registrant common stock outstanding.')
+            (root/'market.json').write_text(json.dumps({'source':'test','rows':[{'date':'2026-01-02','close':10,'volume':200}]}))
+            out = w.build_worksheet(run,settings,None,root/'market.json',{},root/'persona.md','unused','Judgment only.')
+            self.assertIn('Low value per share:',out.read_text())
+            errors = checker.verify(out,root/'settings.json',root/'market.json')
+            self.assertEqual(errors,[])
+
+    def test_hook_extracts_registrant_share_count_from_cover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run/'10-K.txt').write_text("The number of shares outstanding of the Registrant’s Common Stock as of February 18, 2026 was\n4,300,723,069\n.")
+            self.assertIn(4300723069,checker.filing_share_values(run, {'10-K'}))
+
+    def test_forecast_rejects_later_share_source(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            selection = {"8-K":{"accepted":"2026-01-02 16:00:00"},"10-Q":{"accepted":"2026-01-03 16:00:00"}}
+            (run/'02_step_2_output.json').write_text(json.dumps(selection))
+            (run/'10-Q.txt').write_text('As of 2026-01-01, there were 100 shares of the registrant common stock outstanding.')
+            self.assertEqual(checker.as_of_filing_forms(run), set())
+            self.assertEqual(checker.filing_share_values(run, set()), set())
+
+    def test_forecast_independent_check_detects_changed_result(self):
+        import sys
+        repo = str(Path(__file__).resolve().parents[2])
+        if repo not in sys.path: sys.path.insert(0, repo)
+        from scripts.forecast_valuation import filing_forecast
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            cfg = {"discount_rate": .1, "terminal_growth": .02, "tax_rate": .21, "dilution_rate": .02, "reinvestment_rate": .5, "growth_cap": .4, "forecast_years": 5}
+            vals = {"total_revenue":(1000,800),"operating_income":(200,None),"depreciation":(30,None),"capex":(40,None),"stock_compensation":(20,None),"cash_and_equivalents":(100,None),"marketable_securities":(50,None),"long_term_debt":(30,None),"current_debt":(10,None),"short_term_debt":(0,None)}
+            facts = {"concepts": {k:{"current":{"val":v,"accn":"0000000000-00-000001"},"prior":{"val":prior,"accn":"0000000000-00-000001"} if prior is not None else None} for k,(v,prior) in vals.items()}}
+            (run / 'facts.json').write_text(json.dumps(facts))
+            (run / '10-Q.txt').write_text('As of 2026-01-01, there were 100 shares of the registrant common stock outstanding.')
+            settings = {"valuation":{"method":"forecast_dcf", "forecast":cfg}}
+            packet = filing_forecast(facts,100,cfg)
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            allowed, errors = checker.independently_checked_forecast(run,settings)
+            self.assertEqual(errors, [])
+            self.assertTrue(allowed)
+            packet['scenarios']['base']['rows'][0]['revenue'] += 1
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.independently_checked_forecast(run,settings)[1])
+            packet['scenarios']['base']['rows'][0]['revenue'] -= 1
+            packet['mid'] += 1
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.independently_checked_forecast(run,settings)[1])
+
+    def test_short_term_convertible_is_not_accepted_as_ordinary_debt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            cfg = {"discount_rate": .1, "terminal_growth": .02, "tax_rate": .21, "reinvestment_rate": .5, "growth_cap": .4, "forecast_years": 5}
+            vals = {"total_revenue":(1000,800),"operating_income":(200,None),"depreciation":(30,None),"capex":(40,None),"stock_compensation":(20,None),"cash_and_equivalents":(100,None),"marketable_securities":(50,None),"long_term_debt":(30,None),"current_debt":(10,None),"short_term_debt":(5,None)}
+            facts = {"concepts": {k:{"current":{"val":v,"accn":"0000000000-00-000001"},"prior":{"val":prior,"accn":"0000000000-00-000001"} if prior is not None else None} for k,(v,prior) in vals.items()}}
+            facts['concepts']['short_term_debt']['tag'] = 'us-gaap:ConvertibleDebtCurrent'
+            (run/'facts.json').write_text(json.dumps(facts));(run/'10-Q.txt').write_text('As of 2026-01-01, there were 100 shares of the registrant common stock outstanding.')
+            (run/'forecast_valuation.json').write_text(json.dumps({'status':'computed','inputs':{'shares':100}}))
+            _, errors = checker.independently_checked_forecast(run,{'valuation':{'method':'forecast_dcf','forecast':cfg}})
+            self.assertTrue(any('unsupported or missing inputs' in error for error in errors))
+
+    def test_computed_forecast_cannot_omit_equity_method_investments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            facts = {'concepts': {'equity_method_investments': {'current': {'val': 500}}}}
+            (run / 'facts.json').write_text(json.dumps(facts))
+            (run / 'forecast_valuation.json').write_text(json.dumps({'status': 'computed'}))
+            _, errors = checker.independently_checked_forecast(run, {})
+            self.assertTrue(any('equity-method' in error for error in errors))
+
+    def test_unvalidated_forecast_cannot_issue_directional_recommendation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root)
+            (root / 'settings.json').write_text(json.dumps({'valuation': {'method': 'forecast_dcf'}}))
+            (run / 'forecast_valuation.json').write_text(json.dumps({'status': 'not computed'}))
+            sheet = run / 'worksheet.md'
+            sheet.write_text('- **Recommendation: Sell.**\n')
+            errors = checker.verify(sheet, root / 'settings.json', root / 'market.json')
+            self.assertTrue(any('directional recommendation' in error for error in errors))
+
+    def test_forecast_rejects_forged_valuation_packet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            (root / "settings.json").write_text(json.dumps({"valuation": {"method": "forecast_dcf", "forecast": {"discount_rate": .1, "terminal_growth": .02, "tax_rate": .21, "dilution_rate": .02, "reinvestment_rate": .5, "growth_cap": .4, "forecast_years": 5}}}))
+            (run / "forecast_valuation.json").write_text(json.dumps({"status":"computed", "low":999, "mid":999, "high":999}))
+            sheet.write_text("- Low value per share: 999.0000; mid value per share: 999.0000.\n")
+            errors = checker.verify(sheet, root / "settings.json", root / "market.json")
+            self.assertTrue(any("forecast" in error for error in errors))
+
+    def test_arithmetic_rejects_unsubstantiated_operands_even_when_sum_is_correct(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
+            sheet.write_text("100 + 999 - 999 = 100\n")
+            errors = checker.verify(sheet, root / "settings.json", root / "market.json")
+            self.assertTrue(any("unsupported arithmetic input" in error for error in errors))
+
     def test_cash_flow_proxy_can_support_conservative_capitalization_value(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = self.fixture(root); sheet = run / "worksheet.md"
@@ -55,6 +166,7 @@ class WorksheetHookTests(unittest.TestCase):
                                     "cash_conversion_floor": 0.90, "debt_to_free_cash_flow_warning": 4.00},
             }))
             (run / "10-Q.txt").write_text("As of 2026-01-01, there were 50 shares of the registrant common stock outstanding.")
+            (run / "facts.json").write_text(json.dumps({"concepts": {"cfo": {"current": {"val": 100}}, "capex": {"current": {"val": 40}}}}))
             sheet.write_text(
                 "Cash-flow proxy formula: cash from operations - capital spending.\n"
                 "100 - 40 = 60.\n"

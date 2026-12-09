@@ -60,11 +60,11 @@ before the Verifier marks the remaining numerical claims.
 | Control | Function | Saved evidence |
 |---|---|---|
 | SEC reader | Saves selected 10-K, 10-Q, 8-K, and earnings-exhibit text. | Filing text and node JSON. |
-| Recent material SEC event | Checks for one later, non-earnings 8-K with a material event item and saves it when present. The research role may use it for a cited current governance, legal, financing, acquisition, or execution risk. | `recent_material_event_8-K.txt`; Step 2 and Step 3 node JSON. |
+| Recent material SEC event | Saves a later material event when available; excludes it from the release-time research packet. | `recent_material_event_8-K.txt`; Step 2 and Step 3 node JSON. |
 | Deterministic facts | Selects SEC facts and executes stated arithmetic. | `facts.json`; calculation records. |
 | LSEG reader | Saves daily close and volume; selects the close before EDGAR Accepted time. | `market_data.json`. |
-| Worksheet | Calculates two filing-derived cash-flow anchors, uses the lower positive anchor, and applies the declared low/mid range. | Dated `worksheet_*.md`. |
-| Recommendation policy | Buy requires declared margin of safety plus annual financial strength. Sell requires declared overvaluation plus a structural filing-derived financial weakness. A one-period cash-conversion gap is a caution, not a Sell trigger. | `worksheet_settings.json`; dated `worksheet_*.md`. |
+| Worksheet | Forecasts operating cash flow under declared assumptions and compares scenario values with the price when required inputs are available. | Dated `worksheet_*.md` and `forecast_valuation.json`. |
+| Recommendation policy | The current forecast issues Hold as a valuation-method or data limit. Its assumptions and equity bridge are not validated for a Buy or Sell. | `worksheet_settings.json`; dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
@@ -72,6 +72,19 @@ before the Verifier marks the remaining numerical claims.
 | Relative-value comparison | Appears after the final client decision. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 | Analyst-consensus context | Saves a labeled public-provider snapshot for a reader's reasonableness check. It does not enter the valuation calculation or alter the final action. | `analyst_consensus.md` and JSON. |
 | Bull / Base / Bear thesis matrix | Converts saved SEC annual facts, the saved worksheet action, and saved guidance evidence into explicit next-filing operating monitors. It does not forecast or replace the client action. | `bull_bear_thesis.md`, JSON, and `Thesis Matrix/thesis_settings.json`. |
+
+Debt-based strength is left unknown if either current or long-term debt is
+missing. The worksheet hook checks arithmetic operands against its supported
+number set as well as checking arithmetic; this does not establish that a
+number has the correct accounting meaning.
+
+The guidance monitor presents safely parsed outlook bullets in a compact table,
+with the issuer's period, metric, target, and prior target when stated. It
+shows a short management quote only when the release attributes it to a named
+person. Source line numbers point to the saved Exhibit 99.1. If the layout or
+period cannot be parsed safely, the table records that limit; consult the
+saved release. Guidance remains operating context and does not change the
+worksheet action.
 
 ## Run the desk
 
@@ -105,26 +118,47 @@ number manually.
 
 ## Client method and limits
 
-The worksheet calculates earnings-based owner cash flow as after-tax earnings
-plus depreciation less capital spending and a cash-flow proxy as cash from
-operations less capital spending. When both are positive, it uses the lower
-amount as its conservative capitalization anchor. It applies the fixed low and
-mid inputs in `worksheet_settings.json`, prints its arithmetic, and compares
-the low value with the filing-time regular-way close. A missing required input
-stays `not known` or `not computed`; the desk does not estimate it.
+The production worksheet uses an assumption-driven operating cash-flow
+forecast. It starts with annual GAAP operating income, applies the configured
+tax assumption to positive operating income, adds depreciation and deducts
+capital spending. It treats that spending as maintenance; an explicit
+incremental-reinvestment assumption represents growth spending and working
+capital. Revenue growth starts from the reported annual change and fades to
+the configured terminal rate. Cash and the separately identified short-term investment line, less current,
+short-term and long-term debt, are added once. Long-term investments are
+excluded, and required operating cash is not established. The model retains the operating
+expense for future stock compensation and does not also apply perpetual
+future-grant dilution. It does not separately value outstanding equity awards
+or options; those claims may reduce value per share. Cash and investment
+balances must be reviewed for overlap. These are estimates, not management
+guidance or a validated intrinsic value. Low, base and high scenarios vary
+growth and discount rate. Assumptions and annual cash flows are saved in
+`forecast_valuation.json` and configured in `worksheet_settings.json`.
 
-The cash-flow capitalization is a static anchor, not a forecast. It does not
-explicitly forecast growth, reinvestment, or dilution, or separately value net
-cash and debt. Its fixed rates can produce values far from the market price,
-especially for a growing company. The forecast calculator in
-`scripts/forecast_valuation.py` is tested but is not connected to the desk's
-worksheet or client action. It is not a validated production valuation method.
+Valuation facts and the filing-sourced share count must come from a filing
+accepted no later than the selected earnings release. The desk selects eligible
+annual and quarterly filings and matches annual facts to the selected accession.
+It excludes later events and undated calls from the release-time research packet.
+The current forecast uses annual balance-sheet amounts and does not yet apply a
+date-aligned release or later-quarter bridge. Peer and add-on timing still needs
+a full audit.
 
-The worksheet gives Buy only when its declared margin of safety and financial-
-strength requirements are both met. It gives Sell only when its declared
-overvaluation gap and a filing-derived weakness are both present. A price gap
-alone cannot create Sell. Otherwise it gives Hold and names the condition that
-is missing. The external analyst-consensus snapshot is a labeled reader check,
+The desk leaves value not computed when it cannot establish every required
+input, and refuses a forecast when convertible debt requires a separate
+settlement and dilution model. This includes issuers that do not report a
+required component separately; absence is not assumed to mean zero. Banks and
+other financial issuers may need a different model. A Hold caused by missing
+inputs is a data limit, not an affirmative investment judgment. The hook
+independently recomputes scenario values from saved facts and assumptions.
+It does not establish whether accounting classifications or assumptions are
+appropriate. Human review is required.
+
+The current forecast cannot support Buy or Sell: the worksheet issues Hold as
+a valuation-method or data limit, not an affirmative investment judgment. It
+also refuses a computed forecast when it detects unvalued equity-method
+investments. A missing tag does not establish that such investments are zero.
+The component forecast and convertible settlement calculators are experimental
+and are not connected to the worksheet's decision. The external analyst-consensus snapshot is a labeled reader check,
 not a decision input. The cross-feature synthesis can describe supportive,
 cautionary, mixed, or neutral context from the peer, guidance, scenario, and
 consensus modules, but it cannot supply a missing valuation input or replace
@@ -219,7 +253,7 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
-| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet now treats a one-period cash-conversion gap as a disclosed caution. Buy requires margin of safety plus financial strength; Sell requires material overvaluation plus a structural weakness such as an operating loss, negative cash-flow proxy, or excessive debt relative to cash flow. The public analyst snapshot is labeled context only and cannot override the action. Earlier saved runs remain historical records under their saved settings. |
+| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet treats a one-period cash-conversion gap as a caution. The current forecast cannot issue Buy or Sell because its valuation assumptions and bridge are not validated. Earlier saved runs remain historical records under their saved settings. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 | Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
 
@@ -233,7 +267,8 @@ and a Sell. A separately sourced analyst-consensus snapshot said strong buy;
 its coverage and timing may differ. This gap is a warning to inspect the
 method and assumptions, not proof that either view is correct. The model's
 narrative was rejected because it contained an unsupported number. The full
-run, including provider waits, took about 10 minutes. Both the valuation and
+run, including provider waits, took about 10 minutes. This historical run used
+the earlier static model; it was not rerun with the forecast method. Both the valuation and
 runtime require further work before relying on this desk in a live case.
 
 The guidance monitor now retains the outlook table and its GAAP or non-GAAP

@@ -71,5 +71,54 @@ class GuidanceMonitorTests(unittest.TestCase):
         self.assertIn("stated decline", signal)
 
 
+class StructuredGuidanceTests(unittest.TestCase):
+    def test_table_keeps_period_basis_and_previous_target(self):
+        text = ('Financial Outlook:\nFor the full-year of fiscal 2027, the company expects:\n•\n'
+                'Product revenue of $6,232 million, up from previous guidance of $6,070 million\n•\n'
+                'Non-GAAP operating margin\n(2)\nof 15.0%, up from previous guidance of 14.5%\n'
+                'A reconciliation of GAAP guidance is unavailable.')
+        rows = guidance.guidance_rows(text)
+        self.assertEqual(len(rows), 2)
+        self.assertIn('full-year', rows[0]['period'])
+        self.assertIn('$6,232 million', rows[0]['disclosure'])
+        self.assertIn('Non-GAAP', rows[1]['disclosure'])
+        self.assertIn('14.5%', rows[1]['disclosure'])
+
+    def test_period_heading_and_middle_dot_bullets(self):
+        text = "Fourth Quarter of Fiscal 2027 Financial Outlook\n·\nNet revenue is expected to be $3.9 billion.\nConference Call\nOther text."
+        rows = guidance.guidance_rows(text)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("Fourth Quarter", rows[0]["period"])
+        self.assertIn("$3.9 billion", rows[0]["disclosure"])
+
+    def test_guidance_bullets_can_carry_own_period(self):
+        text = "Guidance\n•\nRaises full year FY27 revenue guidance to $46 billion.\nConference Call\n"
+        rows = guidance.guidance_rows(text)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("FY27", rows[0]["disclosure"])
+
+    def test_previous_target_is_used_only_when_explicitly_linked(self):
+        current, prior, change = guidance.target_comparison("Revenue of $6,232 million, up from previous guidance of $6,070 million, or 36% growth")
+        self.assertIn("$6,232 million", current)
+        self.assertEqual(prior, "$6,070 million")
+        self.assertEqual(change, "raised")
+        self.assertEqual(guidance.target_comparison("Revenue of $100 million")[1], "not stated")
+
+    def test_monitor_selects_disclosed_metrics_not_generic_thresholds(self):
+        rows = [{"period": "FY27", "disclosure": "Product revenue $6 billion"},
+                {"period": "FY27", "disclosure": "Non-GAAP operating margin 15%"}]
+        monitors = guidance.investor_monitors(rows)
+        self.assertTrue(any("revenue" in item.lower() for item in monitors))
+        self.assertTrue(any("margin" in item.lower() for item in monitors))
+        self.assertTrue(all("FY27" in item for item in monitors))
+
+    def test_quote_requires_attribution_and_exact_saved_text(self):
+        text = '“We are expanding capacity,” said Jane Smith, Chief Executive Officer.\n“Our demand rose.”'
+        quotes = guidance.management_quotes(text)
+        self.assertEqual(len(quotes), 1)
+        self.assertEqual(quotes[0]['quote'], 'We are expanding capacity,')
+        self.assertIn('Jane Smith', quotes[0]['speaker'])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic pipeline desk: one ticker or one cited spinoff screen."""
 from __future__ import annotations
-import argparse, datetime as dt, html, json, re, shutil, subprocess, sys, time
+import argparse, datetime as dt, html, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -28,21 +28,36 @@ def clean_name(value: str) -> str: return re.sub(r"[^A-Za-z0-9_.-]+", "_", value
 def make_run(name: str, started: dt.datetime, live: bool) -> Path:
     path = (LIVE if live else ROOT / "runs") / f"{clean_name(name)}_{started:%Y-%m-%d_%H-%M-%S_%Z}"
     path.mkdir(parents=True, exist_ok=False); return path
+def stream_command(command: list[str], label: str) -> tuple[int, str, float]:
+    """Forward child output as it arrives, while retaining it for error handling."""
+    print(f"Desk stage starting: {label}", flush=True)
+    started = time.monotonic()
+    lines = []
+    env = dict(os.environ, PYTHONUNBUFFERED="1")
+    with subprocess.Popen(command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, bufsize=1, env=env) as process:
+        assert process.stdout is not None
+        for line in process.stdout:
+            lines.append(line)
+            print(line, end="", flush=True)
+        code = process.wait()
+    elapsed = time.monotonic() - started
+    print(f"{label}: {elapsed:.1f} seconds", flush=True)
+    return code, "".join(lines), elapsed
+
 def execute(command: list[str], label: str) -> tuple[str, float]:
-    started = time.monotonic(); result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); elapsed = time.monotonic()-started
-    print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
-    if result.returncode: raise RuntimeError(f"{label} failed: {result.stdout.strip()}")
-    return result.stdout, elapsed
+    code, output, elapsed = stream_command(command, label)
+    if code: raise RuntimeError(f"{label} failed: {output.strip()}")
+    return output, elapsed
 def execute_add_on(command: list[str], label: str, run_dir: Path, output_name: str, heading: str,
                    required_section: bool = False) -> tuple[str, float]:
     """Run a report section without changing the completed core desk output."""
-    started = time.monotonic(); result = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT); elapsed = time.monotonic()-started
-    print(result.stdout, end=""); print(f"{label}: {elapsed:.1f} seconds")
-    if result.returncode:
+    code, result, elapsed = stream_command(command, label)
+    if code:
         output = run_dir / output_name
         status = "required report section failed after the core report was saved" if required_section else "optional add-on failed after the core report was saved"
-        output.write_text(f"## {heading}\n\n- not computed: {status}.\n- Limitation: {result.stdout.strip() or 'no error text returned'}.\n", encoding="utf-8")
-    return result.stdout, elapsed
+        output.write_text(f"## {heading}\n\n- not computed: {status}.\n- Limitation: {result.strip() or 'no error text returned'}.\n", encoding="utf-8")
+    return result, elapsed
 def add_on_placeholder(run_dir: Path, output_name: str, heading: str, required_section: bool = False) -> None:
     path = run_dir / output_name
     if not path.exists():
@@ -260,7 +275,7 @@ def add_on_investment_discussion(run_dir: Path) -> list[str]:
         f"- **Peer comparison:** {peer_conclusion}. {peer_reason}.",
         f"- **Earnings versus filed projection:** {projection}. {projection_detail}",
         "- **Pricing-in monitor:** not established from filings alone. Compare the first regular-session close after the filing with the saved pre-filing close before treating the result as priced in.",
-        "- The worksheet's final Buy, Hold, or Sell decision remains unchanged because these add-ons do not replace its filing-sourced owner-cash-flow valuation inputs.",
+        "- The worksheet's final Buy, Hold, or Sell decision remains unchanged because these add-ons do not replace its filing-sourced valuation inputs and declared assumptions.",
     ]
 
 

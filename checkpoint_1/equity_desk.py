@@ -49,11 +49,17 @@ CONCEPTS: dict[str, tuple[str, list[str], list[str]]] = {
     "net_income": ("Net income", ["NetIncomeLoss", "ProfitLoss"], ["USD"]),
     "diluted_eps": ("Diluted EPS", ["EarningsPerShareDiluted"], ["USD/shares"]),
     "stockholders_equity": ("Stockholders' equity", ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], ["USD"]),
-    "long_term_debt": ("Long-term debt", ["LongTermDebtAndFinanceLeaseObligationsNoncurrent", "LongTermDebtNoncurrent", "LongTermDebt"], ["USD"]),
-    "current_debt": ("Current portion of long-term debt", ["LongTermDebtAndFinanceLeaseObligationsCurrent", "LongTermDebtCurrent", "ShortTermBorrowings"], ["USD"]),
+    "long_term_debt": ("Long-term debt", ["LongTermDebtAndFinanceLeaseObligationsNoncurrent", "LongTermDebtAndCapitalLeaseObligations", "LongTermDebtNoncurrent", "ConvertibleDebtNoncurrent"], ["USD"]),
+    "current_debt": ("Current portion of long-term debt", ["LongTermDebtAndFinanceLeaseObligationsCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent", "LongTermDebtCurrent"], ["USD"]),
     "cash_from_operations": ("Cash from operations", ["NetCashProvidedByUsedInOperatingActivities"], ["USD"]),
     "depreciation": ("Depreciation and amortization", ["DepreciationDepletionAndAmortization", "DepreciationDepletionAndAmortizationPropertyPlantAndEquipment"], ["USD"]),
     "capex": ("Additions to property and equipment", ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], ["USD"]),
+    "cash_and_equivalents": ("Cash and cash equivalents", ["CashAndCashEquivalentsAtCarryingValue"], ["USD"]),
+    "marketable_securities": ("Short-term investments", ["OtherShortTermInvestments", "AvailableForSaleSecuritiesDebtSecuritiesCurrent", "ShortTermInvestments"], ["USD"]),
+    "equity_method_investments": ("Equity-method investments", ["EquityMethodInvestments"], ["USD"]),
+    "short_term_debt": ("Short-term borrowings", ["NotesAndLoansPayable", "ShortTermBorrowings"], ["USD"]),
+    "stock_compensation": ("Stock-based compensation", ["ShareBasedCompensation"], ["USD"]),
+    "weighted_average_shares": ("Basic weighted-average shares", ["WeightedAverageNumberOfSharesOutstandingBasic"], ["shares"]),
 }
 
 
@@ -143,15 +149,6 @@ def accepted_time(client: EdgarClient, cik: str, filing: Filing) -> str:
 
 def choose_filings(client: EdgarClient, cik: str, records: list[Filing]) -> dict[str, Filing]:
     selected: dict[str, Filing] = {}
-    for target in ("10-K", "10-Q"):
-        filing = next((item for item in records if item.form == target), None)
-        if not filing and target == "10-K":
-            continue
-        if not filing:
-            raise ValueError(f"No {target} appears in the SEC submissions response.")
-        filing.accepted = accepted_time(client, cik, filing)
-        selected[target] = filing
-
     # The submissions feed does not reliably classify an 8-K by item.  Inspect
     # each newest 8-K until its body actually reports Item 2.02.
     for filing in (item for item in records if item.form == "8-K"):
@@ -163,6 +160,17 @@ def choose_filings(client: EdgarClient, cik: str, records: list[Filing]) -> dict
             break
     if "8-K" not in selected:
         raise ValueError("No 8-K reporting Item 2.02 appears in the SEC submissions response.")
+    # Choose statements known at the release, not a later-filed statement
+    # that happens to cover an earlier reporting period.
+    cutoff = selected["8-K"].accepted
+    for target in ("10-K", "10-Q"):
+        for filing in (item for item in records if item.form == target and item.filing_date <= selected["8-K"].filing_date):
+            filing.accepted = accepted_time(client, cik, filing)
+            if filing.accepted <= cutoff:
+                selected[target] = filing
+                break
+    if not any(form in selected for form in ("10-K", "10-Q")):
+        raise ValueError("No 10-K or 10-Q was accepted by the earnings release cutoff.")
     return selected
 
 
@@ -292,7 +300,7 @@ def select_total_revenue_row(rows: list[dict[str, Any]], fiscal_end: str) -> tup
     raise ValueError(f"Could not map total revenue for fiscal year ended {fiscal_end}; checked {checked}; {fallback_checked}; {net_revenue_checked}; {operating_revenue_checked}; {revenue_net_checked}; {plain_revenue_checked}.")
 
 
-def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: list[str], units: list[str], form: str = "10-K") -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
+def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: list[str], units: list[str], form: str = "10-K", accession: str | None = None) -> tuple[str, list[dict[str, Any]], dict[str, Any]]:
     """Map one reported statement row to its candidate US-GAAP fact and period."""
     namespace, separator, tag = row["tag"].partition(":")
     if not separator or namespace.lower() != "us-gaap" or tag not in tags:
@@ -301,6 +309,8 @@ def _fact_for_statement_row(facts: dict[str, Any], row: dict[str, Any], tags: li
     if not fact:
         raise ValueError(f"Company facts has no us-gaap:{tag} fact for statement line '{row['label']}'.")
     values = reported_units(fact, units, form)
+    if accession is not None:
+        values = [value for value in values if value.get('accn') == accession]
     current = fact_for_period(values, row)
     if current is None:
         raise ValueError(f"us-gaap:{tag} has no annual fact for the statement period {row.get('start', '')} to {row['end']}.")
@@ -321,6 +331,7 @@ def _canonical_revenue_fallback(facts: dict[str, Any], filing: Filing) -> tuple[
         if not fact:
             continue
         values = reported_units(fact, ["USD"], filing.form)
+        values = [item for item in values if item.get('accn') == filing.accession]
         candidates = [item for item in values
                       if item.get("end") == filing.report_date
                       and item.get("accn") == filing.accession]
@@ -329,20 +340,33 @@ def _canonical_revenue_fallback(facts: dict[str, Any], filing: Filing) -> tuple[
     return None
 
 
-def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
+def separate_short_term_investments(rows: list[dict[str, Any]], tag: str, fiscal_end: str) -> bool:
+    """Require an explicit separate consolidated balance-sheet investment line."""
+    return any(row.get('tag', '').lower() == ('us-gaap:' + tag).lower()
+               and row.get('end') == fiscal_end and row.get('instant')
+               and re.fullmatch(r'short.term investments', str(row.get('label', '')), re.I)
+               for row in rows)
+
+
+def collect_facts(client: EdgarClient, cik: str, selected_filing: Filing | None = None) -> dict[str, Any]:
     """Collect facts for the latest 10-K, or a new registrant's first 10-Q."""
     facts = client.get_json(f"{SEC_DATA}/api/xbrl/companyfacts/CIK{cik}.json")["facts"]
-    records = submissions(client, cik)
-    filing = next((item for item in records if item.form == "10-K"), None)
-    filing = filing or next((item for item in records if item.form == "10-Q"), None)
+    if selected_filing is None:
+        records = submissions(client, cik)
+        filing = next((item for item in records if item.form == "10-K"), None)
+        filing = filing or next((item for item in records if item.form == "10-Q"), None)
+    else:
+        filing = selected_filing
     if filing is None:
         raise ValueError("No 10-K or 10-Q appears in the SEC submissions response.")
     revenue_row = None
+    statement_rows = []
     try:
+        statement_rows = filing_statement_rows(client, cik, filing)
         revenue_row, revenue_definition = select_total_revenue_row(
-            filing_statement_rows(client, cik, filing), filing.report_date)
+            statement_rows, filing.report_date)
         revenue_tag, revenue_values, revenue_current = _fact_for_statement_row(
-            facts, revenue_row, CONCEPTS["total_revenue"][1], ["USD"], filing.form)
+            facts, revenue_row, CONCEPTS["total_revenue"][1], ["USD"], filing.form, filing.accession)
     except ValueError as error:
         fallback = _canonical_revenue_fallback(facts, filing)
         if fallback is None:
@@ -372,6 +396,7 @@ def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
                 if not fact:
                     continue
                 values = reported_units(fact, units, filing.form)
+                values = [value for value in values if value.get('accn') == filing.accession]
                 now = fact_for_period(values, revenue_row)
                 if now is not None:
                     options.append((tag, values, now))
@@ -379,6 +404,19 @@ def collect_facts(client: EdgarClient, cik: str) -> dict[str, Any]:
                 tag, values, now = tags[0], [], None
             else:
                 tag, values, now = options[0]
+            # These tags can also describe aggregate or non-comparable debt.
+            # Accept them only when the consolidated statement names the
+            # non-current or separate short-term balance explicitly.
+            label_rules = {"LongTermDebtAndCapitalLeaseObligations": r"^long.term debt$",
+                           "NotesAndLoansPayable": r"^loans and notes payable$"}
+            if now is not None and tag in label_rules:
+                if not any(row.get("tag", "").lower() == ("us-gaap:" + tag).lower()
+                           and row.get("end") == fiscal_end and row.get("instant")
+                           and re.fullmatch(label_rules[tag], str(row.get("label", "")), re.I)
+                           for row in statement_rows):
+                    now = None
+            if key == "marketable_securities" and now is not None and not separate_short_term_investments(statement_rows, tag, fiscal_end):
+                now = None
             prior = prior_annual_fact(values, now) if now is not None else None
         results["concepts"][key] = {
             "label": label, "tag": f"us-gaap:{tag}", "current": now, "prior": prior,
