@@ -241,6 +241,9 @@ def valuation_description(data: dict) -> str:
                 'This approximation deducts capital spending and stock compensation from operating cash flow. '
                 'It is not conventional free cash flow to equity: it assumes no net new borrowing and does not separately add cash or deduct debt. '
                 'Growth, discount rates and future cash conversion are assumptions; the range is not a price target.')
+        for line in worksheet.splitlines():
+            if line.startswith(('- Implied upside or downside versus the reference price:', '- Initial base growth assumption:', '- Growth basis:', '- Base operating assumptions:', '- Long-term capital spending:', '- Growth horizon:')):
+                text += ' ' + line[2:]
         sensitivity = forecast.get('discount_sensitivity') or {}
         lower, higher = sensitivity.get('lower_rate') or {}, sensitivity.get('higher_rate') or {}
         if all(not isinstance(item.get(key), bool) and isinstance(item.get(key), (int, float)) and math.isfinite(item[key])
@@ -350,6 +353,7 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
         lines += ['', '**Evidence status:** The saved verification record is incomplete or contains unresolved marks. Review it before relying on this summary.']
     if data['recommendation']:
         lines += ['', f"**{data['recommendation'].upper()}** — {data['rationale']}"]
+        lines += ['', 'This model-based research conclusion does not guarantee the estimated value or future return.']
         if data['conviction'] != 'Not established':
             lines += ['', 'Conviction: ' + data['conviction']]
     else:
@@ -375,10 +379,24 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
     except OSError:
         saved_report = ''
     from scripts.company_position import build as saved_company_context
-    overview, _ = saved_company_context(run)
+    overview = section(saved_report, 'Overview')
+    generated_overview, _ = saved_company_context(run)
+    if not overview:
+        overview = generated_overview
+    elif 'Latest release, reported result:' not in overview:
+        # Older saved reports can omit the release result even though its
+        # cited source remains in the saved packet.
+        result = next((line for line in generated_overview.splitlines()
+                       if line.startswith('Latest release, reported result:') and '[source:' in line), '')
+        if result:
+            overview += '\n\n' + result
     sourced = [x.strip() for x in overview.splitlines() if '[source:' in x]
     if sourced:
-        lines += ['', '## Company overview and recent performance', '\n\n'.join(sourced[:5])]
+        selected = sourced[:5]
+        result = next((line for line in sourced if line.startswith('Latest release, reported result:')), '')
+        if result and result not in selected:
+            selected.append(result)
+        lines += ['', '## Company overview and recent performance', '\n\n'.join(selected)]
     quarterly = quarterly_income(run)
     if quarterly:
         def fiscal_key(item):
@@ -389,10 +407,10 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
         if latest_rows:
             lines += ['', '## Recent reported quarter', *[f"- {row['Fiscal period']} {row['Line item']}: {quarterly_value(row)} ({row['Basis']}; {row['Source'].split(' · ', 1)[-1]})" for row in latest_rows[:4]]]
     positioning = section(saved_report, 'Market Positioning and Growth Outlook')
-    if 'Analytical assessments, not issuer-reported facts.' in positioning:
-        scores = [x.strip() for x in positioning.splitlines() if re.match(r'^\*\*(?:Demand momentum|Expansion capacity|Strategic durability):', x) and 'not scored' not in x]
-        if scores:
-            lines += ['', '## Market positioning', 'Scores are analytical assessments.', '', '\n\n'.join(scores)]
+    if positioning:
+        assessments = [x.strip() for x in positioning.splitlines() if re.match(r'^\*\*(?:Demand momentum|Expansion capacity|Strategic durability):', x) and 'not scored' not in x]
+        if assessments:
+            lines += ['', '## Market positioning', '\n\n'.join(assessments)]
     valuation = valuation_description(data)
     if valuation:
         lines += ['', '## Valuation', valuation]
@@ -501,6 +519,8 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
         return [x for x in blocks if x and not x.startswith('|')][:limit]
     overview_lines = section(summary, 'Company overview and recent performance').splitlines()
     overview = [x.removeprefix('Annual filing, business model: ') for x in overview_lines if x.startswith('Annual filing, business model:')][:1]
+    if not overview:
+        overview = paragraphs('Company overview and recent performance', 2)
     takeaways = []
     operating = (metrics.get('operating_income') or {}).get('current')
     cash = derived.get('free_cash_flow_proxy')

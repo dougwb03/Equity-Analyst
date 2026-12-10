@@ -294,6 +294,54 @@ def annual_revenue_guidance(run_dir: Path, selection: dict, revenue: float) -> f
         return None
 
 
+def fourth_quarter_revenue_guidance(run_dir: Path, selection: dict, facts: dict, interim: dict | None) -> float | None:
+    """Compare a sourced next-quarter target with the prior comparable quarter."""
+    try:
+        if not interim or interim.get('period_kind') in ('annual','three_month'):
+            return None
+        annual_end = dt.date.fromisoformat(facts['fiscal_year_end'])
+        current_end = dt.date.fromisoformat(interim['period_end'])
+        if not 250 <= (current_end-annual_end).days <= 290:
+            return None
+        prior_quarter = facts['concepts']['total_revenue']['current']['val'] - interim['total_revenue'][1]
+        fiscal_year = facts['concepts']['total_revenue']['current'].get('fy')
+        if isinstance(fiscal_year, bool) or not isinstance(fiscal_year, int):
+            return None
+        if prior_quarter <= 0:
+            return None
+        guidance = load_json(run_dir/'guidance_monitor.json')
+        source = ' '.join((run_dir/'8-K_exhibit_99_1.txt').read_text().split())
+        accession = selection['8-K']['accession']
+        if guidance.get('current_accession') != accession:
+            return None
+        candidates=[]
+        for row in guidance.get('guidance_rows',[]):
+            if (row.get('accession') != accession or row.get('source_file') != '8-K_exhibit_99_1.txt'
+                    or not re.search(r'\b(?:fourth|4th)\s+quarter\b',str(row.get('period','')),re.I)
+                    or not re.search(r'\b' + str(fiscal_year+1) + r'\b',str(row.get('period','')))
+                    or not re.fullmatch(r'(?:net |total )?(?:revenue|revenues|sales)',str(row.get('metric','')).strip(),re.I)):
+                continue
+            target=' '.join(str(row.get('target','')).split())
+            if target not in source:
+                continue
+            match=re.fullmatch(r'\$\s*([\d,.]+)\s*(billion|million),?\s+plus or minus\s+[\d.]+%',target,re.I)
+            between=re.fullmatch(r'between\s+\$\s*([\d,.]+)\s*(billion|million)\s+and\s+\$\s*([\d,.]+)\s*(billion|million)',target,re.I)
+            scale={'million':1e6,'billion':1e9}
+            if match:
+                amount=float(match[1].replace(',',''))*scale[match[2].lower()]
+            elif between:
+                low=float(between[1].replace(',',''))*scale[between[2].lower()]
+                high=float(between[3].replace(',',''))*scale[between[4].lower()]
+                if not 0<low<=high: continue
+                amount=(low+high)/2
+            else:
+                continue
+            candidates.append(amount/prior_quarter-1)
+        return candidates[0] if len(candidates)==1 and math.isfinite(candidates[0]) and candidates[0]>-1 else None
+    except (OSError,KeyError,TypeError,ValueError,ZeroDivisionError,json.JSONDecodeError):
+        return None
+
+
 def recover_cashflow_compensation(facts: dict, text: str, accession: str) -> dict:
     """Map an unambiguous annual cash-flow stock-compensation row."""
     existing = (facts.get('concepts', {}).get('stock_compensation') or {})
@@ -324,6 +372,72 @@ def recover_cashflow_compensation(facts: dict, text: str, accession: str) -> dic
         'current':{'val':values[0],'start':current['start'],'end':current['end'],'accn':accession},
         'prior':{'val':values[1],'start':prior['start'],'end':prior['end'],'accn':accession}}
     return result
+
+
+def release_standard_cashflows(text: str, facts: dict, accepted: str) -> dict | None:
+    """Read matched annual or first-quarter consolidated release statements."""
+    try:
+        found = []
+        for heading in (r'(?:CONSOLIDATED STATEMENTS OF INCOME|INCOME STATEMENTS)',
+                        r'(?:CONDENSED CONSOLIDATED STATEMENTS OF CASH FLOWS|CASH FLOWS STATEMENTS)'):
+            hits = list(re.finditer(r'(?im)^' + heading + r'\s*$', text))
+            if len(hits) != 1:
+                return None
+            part = text[hits[0].end():]
+            stop = re.search(r'(?im)^(?:CONSOLIDATED STATEMENTS OF|CONDENSED CONSOLIDATED STATEMENTS OF|CASH FLOWS STATEMENTS|COMPREHENSIVE INCOME STATEMENTS|BALANCE SHEETS)\b', part)
+            if stop:
+                part = part[:stop.start()]
+            if not re.search(r'(?i)\bin millions\b', part[:250]):
+                return None
+            marker = re.search(r'(?im)^(52\s+Weeks|53\s+Weeks|Twelve Months|Three Months) Ended\s*$', part[:400])
+            if not marker:
+                return None
+            kind = 'three_month' if marker[1].lower().startswith('three') else 'annual'
+            dates = re.match(r'\s*([A-Za-z]+\s+\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(?:([A-Za-z]+\s+\d{1,2}),\s*\n\s*)?(\d{4})', part[marker.end():])
+            if not dates:
+                return None
+            current = dt.datetime.strptime(dates[1]+' '+dates[2], '%B %d %Y').date()
+            prior = dt.datetime.strptime((dates[3] or dates[1])+' '+dates[4], '%B %d %Y').date()
+            if current > dt.datetime.fromisoformat(accepted.replace('Z', '+00:00')).date() or not 350 <= (current-prior).days <= 380:
+                return None
+            annual_end = dt.date.fromisoformat(facts['fiscal_year_end'])
+            if kind == 'annual' and prior != annual_end:
+                return None
+            if kind == 'three_month' and not 60 <= (current-annual_end).days <= 120:
+                return None
+            found.append((kind, current, prior, part, 4 if kind == 'annual' and heading.startswith('(?:CONSOLIDATED') else 2))
+        if found[0][:3] != found[1][:3]:
+            return None
+        def row(section, label):
+            matches = list(re.finditer(r'(?im)^' + label + r'\s*$', section[3]))
+            if len(matches) != 1:
+                raise ValueError('ambiguous release row')
+            vals = []
+            for line in section[3][matches[0].end():].splitlines():
+                token = line.strip().lstrip('$').strip()
+                if not token:
+                    continue
+                if not re.fullmatch(r'\(?[\d,]+\)?', token):
+                    break
+                vals.append(int(token.strip('()').replace(',', '')) * (-1 if token.startswith('(') else 1) * 1_000_000)
+                if len(vals) == section[4]:
+                    return vals[-2:]
+            raise ValueError('incomplete release row')
+        kind, current, prior = found[0][:3]
+        result = {'period_end':current.isoformat(), 'prior_period_end':prior.isoformat(),
+                  'total_revenue':row(found[0], r'Total revenue'),
+                  'cash_from_operations':row(found[1], r'Net cash (?:provided by operating activities|from operations)'),
+                  'capex':[-x for x in row(found[1], r'Additions to property and equipment')],
+                  'stock_compensation':row(found[1], r'Stock.based compensation(?: expense)?'),
+                  'net_income':row(found[1], r'Net income'),
+                  'source':'8-K_exhibit_99_1.txt', 'period_kind':kind}
+        if kind == 'annual' and any(result[key][1] != facts['concepts'][key]['current']['val'] for key in ('total_revenue','cash_from_operations','capex','stock_compensation','net_income')):
+            return None
+        if any(min(result[key]) <= 0 for key in ('total_revenue','capex','stock_compensation')):
+            return None
+        return result
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
 
 
 def release_annual_cashflows(text: str, facts: dict, accepted: str) -> dict | None:
@@ -633,6 +747,20 @@ def valuation_filing_texts(texts: dict[str, str], selected: dict[str, Any]) -> t
 
 
 def extract_shares(texts: dict[str, str], selection: dict | None = None) -> tuple[int | None, dict[str, str] | None]:
+    # Some covers put the dated heading on one line and the count below it.
+    heading = re.compile(r'number\s+of\s+shares\s+of\s+common\s+stock\s+outstanding\s+as\s+of\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})\s*\n\s*([0-9][0-9,]{2,})\s*(?:\n|$)', re.I)
+    for name in sorted((n for n in texts if n in ('10-K.txt', '10-Q.txt')), key=lambda n: n != '10-Q.txt'):
+        for hit in heading.finditer(texts[name][:100000]):
+            try:
+                date = dt.datetime.strptime(' '.join(hit.group(i) for i in (1, 2, 3)), '%B %d %Y').date()
+                if selection is not None:
+                    filing = dt.datetime.fromisoformat(str(selection[name[:-4]]['accepted']).replace('Z', '+00:00'))
+                    cutoff = dt.datetime.fromisoformat(str(selection['8-K']['accepted']).replace('Z', '+00:00'))
+                    if filing > cutoff or date > filing.date() or date > cutoff.date():
+                        continue
+            except (KeyError, TypeError, ValueError):
+                continue
+            return int(hit[4].replace(',', '')), {'filing': name, 'section': 'Cover page'}
     cover = re.compile(r"as of .{0,300}?outstanding\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+A\s+common stock,?\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+B\s+common stock", re.I | re.S)
     ordered = sorted((name for name in texts if name.startswith(("10-Q", "10-K"))), key=lambda name: (not name.startswith("10-Q"), name))
     for name in ordered:
@@ -1112,6 +1240,13 @@ def recommendation(price: float | None, low_value: float | None,
         annual_release = forecast.get('interim_evidence') or {}
         earnings = annual_release.get('net_income') if annual_release.get('period_kind') == 'annual' else None
         earnings_weak = (earnings[0] < .8 * earnings[1]) if earnings else inputs['net_income_current'] < .8 * inputs['net_income_prior']
+        base_value = finite_number(forecast.get('mid'))
+        if (policy.get('use_base_case_buy') and base_value is not None and low_value > 0
+                and (base_value-price)/price >= float(policy['buy_min_margin_of_safety'])
+                and len(strength.get('confirmed', [])) >= int(policy['buy_min_financial_strength_signals'])
+                and not demand_weak):
+            downside = ('The lower scenario is also above the price, although outcomes can still be worse.' if low_value > price else 'The lower scenario falls below the price.')
+            return ('Buy', 'The base estimate exceeds the filing-time price by the required margin, supported by reported financial strength and no established revenue contraction. ' + downside + ' Growth, spending and financing may differ from these assumptions.')
         if ((low_value-price)/price >= float(policy['buy_min_margin_of_safety'])
                 and len(strength.get('confirmed', [])) >= int(policy['buy_min_financial_strength_signals'])
                 and not demand_weak):
@@ -1121,13 +1256,15 @@ def recommendation(price: float | None, low_value: float | None,
             return ('Sell', 'The filing-time price exceeds even the high equity-cash-flow scenario by the required margin, while revenue or guidance has contracted and annual earnings have fallen materially. These are separate demand and profitability signals; the scenarios remain estimates.')
         stress = finite_number((forecast.get('reinvestment_stress') or {}).get('per_share'))
         stress_threshold = finite_number(policy.get('sell_stress_min_overvaluation'))
-        if (high is not None and stress is not None and stress > 0
+        if (low_value > 0 and high is not None and stress is not None and stress > 0
                 and stress_threshold is not None and 0 < stress_threshold < 1
                 and (price-high)/price >= float(policy['sell_min_overvaluation'])
                 and (price-stress)/price >= stress_threshold):
             return ('Sell', 'The filing-time price is substantially above both the high cash-flow scenario and a favorable reinvestment stress. The stress assumes that capital spending can return to its earlier share of revenue and uses stronger growth and a lower discount rate. It is a scenario, not a value ceiling; financing, excess cash and future investment returns could change the result.')
         if high is not None and price > high:
-            if stress is not None and price <= stress:
+            if low_value <= 0:
+                reason = ('The filing-time price exceeds the high scenario, but the bear case exhausts the modeled equity claim and the result depends heavily on uncertain capital spending and recovery. The valuation alone does not establish a Sell.')
+            elif stress is not None and price <= stress:
                 reason = ('The filing-time price exceeds the high base-range scenario, but a favorable case with stronger growth and lower investment intensity reaches the price. The decision remains Hold because the result is sensitive to future investment returns.')
             elif stress is not None:
                 reason = ('The filing-time price exceeds the high scenario and the favorable reinvestment stress, but the gap to the stress is not large enough for the valuation-only Sell rule. The result is sensitive to investment returns.')
@@ -1365,10 +1502,16 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
             release_text = valuation_texts.get('8-K_exhibit_99_1.txt', '')
             release_accepted = (selection.get('8-K') or {}).get('accepted', '')
             interim_cash = (release_annual_cashflows(release_text, facts, release_accepted)
+                            or release_standard_cashflows(release_text, facts, release_accepted)
                             or release_ascending_trailing_cashflows(release_text, facts, release_accepted)
                             or release_trailing_cashflows(release_text, facts.get('fiscal_year_end', ''), release_accepted))
             guidance_base = annual_revenue + interim_cash['total_revenue'][0] - interim_cash['total_revenue'][1] if interim_cash and isinstance(annual_revenue, (int, float)) else annual_revenue
             guided_growth = annual_revenue_guidance(run_dir, selection, guidance_base) if isinstance(guidance_base, (int, float)) else None
+            guidance_kind = None
+            if guided_growth is None and settings['valuation']['forecast'].get('quarterly_guidance'):
+                guided_growth = fourth_quarter_revenue_guidance(run_dir, selection, facts, interim_cash)
+                if guided_growth is not None:
+                    guidance_kind = 'quarterly_yoy'
             discount_evidence = None
             if price and (run_dir / 'discount_inputs.json').exists() and market_data:
                 from scripts.cost_of_equity import estimate
@@ -1382,9 +1525,12 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                         discount_evidence = None
             fallback = owner_earnings_forecast(facts, shares, settings['valuation']['forecast'], guided_growth, interim_cash,
                                                reference_price=price['value'] if price else None,
-                                               discount_rate_override=discount_evidence['cost_of_equity'] if discount_evidence else None)
+                                               discount_rate_override=discount_evidence['cost_of_equity'] if discount_evidence else None,
+                                               guidance_kind=guidance_kind)
             if fallback.get('status') == 'computed':
                 forecast = fallback
+                if interim_cash and interim_cash.get('period_kind') == 'nine_month_ascending':
+                    forecast['recent_cash_evidence'] = interim_cash
                 if discount_evidence:
                     forecast['discount_evidence'] = discount_evidence
             else:
@@ -1491,8 +1637,8 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     lines += ["", "## Price, value, and liquidity",
               f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}." if forecast is not None else f"- Valuation method selected in worksheet settings: {settings['valuation']['method']}; low input: {settings['valuation']['low_rate']}; mid input: {settings['valuation']['mid_rate']}.",
               "- Valuation cash-flow anchor: " + (f"{amount_string(valuation_cash_flow)}; {valuation_cash_flow_reason}." if valuation_cash_flow is not None else f"not computed; {valuation_cash_flow_reason}."),
-              (("- Owner-earnings forecast: cash from operations less capital spending and stock compensation. The latest available annual or trailing period anchors cash flow. This approximation is not conventional free cash flow to equity: it assumes debt is refinanced with no net new borrowing, and does not separately add cash or deduct debt. Growth, discount rates and terminal growth are assumptions; historical reinvestment and cash conversion are assumed to persist. Outstanding awards, excess cash and changes in financing are not separately valued." if forecast.get('model') == 'owner_earnings_scenarios' else "- Component forecast: unlevered operating profit less assumed tax, plus depreciation, less capital spending and working-capital investment. Terminal reinvestment depends on assumed growth and return on capital. Excess cash and a separate equity-method sum of parts are added; debt and an assumed award claim are deducted. Scenario inputs are assumptions, not reported facts; see worksheet settings and forecast_valuation.json. Equity-method quoted values are as of the filing date, and the tax adjustment is a proxy." if (automatic or scenario_settings is not None) else "- Forecast model: annual operating cash flow, scenario growth, an equity bridge and assumed discount rates; see forecast_valuation.json.") if forecast is not None else "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting."),
-              ("- Decision standard: Buy requires a margin below the low scenario, financial strength and no demonstrated revenue contraction. Sell requires a margin above the high scenario and either revenue and earnings deterioration or a larger margin above a favorable reinvestment stress. Forecasts are estimates; external analyst consensus is context only." if forecast is not None else "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and at least two distinct filing-derived weakness categories: earnings, cash flow, or leverage. Operating and net losses count as one category; a single-period cash-conversion gap is a caution, not a Sell trigger. External analyst consensus is context only.")]
+              (("- Owner-earnings forecast: cash from operations less capital spending and stock compensation. The latest available annual or trailing period anchors cash flow. This approximation is not conventional free cash flow to equity: it assumes debt is refinanced with no net new borrowing, and does not separately add cash or deduct debt. Growth, discount rates and terminal growth are assumptions; cash conversion is assumed to persist, while capital spending follows the stated scenario. Outstanding awards, excess cash and changes in financing are not separately valued." if forecast.get('model') == 'owner_earnings_scenarios' else "- Component forecast: unlevered operating profit less assumed tax, plus depreciation, less capital spending and working-capital investment. Terminal reinvestment depends on assumed growth and return on capital. Excess cash and a separate equity-method sum of parts are added; debt and an assumed award claim are deducted. Scenario inputs are assumptions, not reported facts; see worksheet settings and forecast_valuation.json. Equity-method quoted values are as of the filing date, and the tax adjustment is a proxy." if (automatic or scenario_settings is not None) else "- Forecast model: annual operating cash flow, scenario growth, an equity bridge and assumed discount rates; see forecast_valuation.json.") if forecast is not None else "- Model limitation: this is a static annual cash-flow capitalization, not a forecast of growth or a market price target. The rates are assumptions, not facts from the filing. The method does not separately value excess cash or debt and can materially understate or overstate value, especially when current earnings do not represent future cash generation. Review growth, reinvestment, dilution, and the balance sheet before acting."),
+              ("- Decision standard: Buy requires a margin below the base scenario, a positive low scenario, financial strength and no demonstrated revenue contraction. Sell requires a margin above the high scenario and either revenue and earnings deterioration or a larger margin above a favorable reinvestment stress. Forecasts are estimates; external analyst consensus is context only." if forecast is not None and settings.get('decision_policy', {}).get('use_base_case_buy') else "- Decision standard: Buy requires the stated margin of safety and sufficient filing-derived financial strength. Sell requires the stated overvaluation gap and independent adverse evidence. External analyst consensus is context only.")]
     if forecast is not None and excluded_valuation_filings:
         lines.append("- Valuation timing limit: " + ", ".join(excluded_valuation_filings) + " excluded because the filing was accepted after the earnings-release cutoff or its acceptance time was unavailable. The team report may discuss a later filing; those facts are not valuation inputs.")
     if forecast is not None and (run_dir / 'release_balance_evidence.json').exists():
@@ -1520,8 +1666,25 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                     lines.append(f"- Implied upside or downside versus the reference price: low {(value['low']/price['value']-1)*100:.2f}%; base {(value['mid']/price['value']-1)*100:.2f}%; high {(value['high']/price['value']-1)*100:.2f}%.")
             if forecast.get('model') == 'owner_earnings_scenarios':
                 sensitivity = forecast['discount_sensitivity']
+                if price is not None and price['value'] > 0:
+                    lines.append(f"- Implied upside or downside versus the reference price: low {(value['low']/price['value']-1)*100:.2f}%; base {(value['mid']/price['value']-1)*100:.2f}%; high {(value['high']/price['value']-1)*100:.2f}%.")
                 lines.append(f"- Discount-rate sensitivity, other base assumptions held fixed: {sensitivity['lower_rate']['discount_rate']*100:.2f}% gives {sensitivity['lower_rate']['per_share']:.4f} per share; {sensitivity['higher_rate']['discount_rate']*100:.2f}% gives {sensitivity['higher_rate']['per_share']:.4f} per share.")
-                lines.append('- Growth basis: ' + ('source-matched full-year consolidated revenue guidance' if forecast.get('guidance_growth') is not None else 'trailing consolidated revenue growth' if forecast.get('interim_evidence') else 'annual consolidated revenue growth') + '; growth fades toward the terminal assumption. The model is a sensitivity, not a management forecast.')
+                growth_basis = ('an average of trailing revenue growth and an illustrative four-quarter run rate based on the dollar change implied by source-matched next-quarter guidance' if forecast.get('guidance_annual_proxy') is not None else 'an average of historical growth and source-matched next-quarter revenue guidance compared with the prior-year quarter' if forecast.get('guidance_kind') == 'quarterly_yoy' else 'source-matched full-year consolidated revenue guidance' if forecast.get('guidance_growth') is not None else 'trailing consolidated revenue growth' if forecast.get('interim_evidence') else 'annual consolidated revenue growth')
+                lines.append('- Growth basis: ' + growth_basis + '; growth fades toward the terminal assumption. Quarter length, seasonality and mix can affect the comparison. The model is a sensitivity, not a management forecast.')
+                if forecast.get('capex_normalization'):
+                    lines.append('- Capital spending is modeled as a share of revenue. It starts at the latest reported rate and reaches a blend of earlier reported rates in year five in the base case; the bear and bull cases use higher and lower rates. Prior spending is not proof of future maintenance needs.')
+                    lines.append('- Cash flow on additional sales uses a scenario based on the latest average and the change in cash flow relative to the change in revenue. Working-capital swings can distort this historical relationship; future investment returns are uncertain.')
+                    if settings['valuation']['forecast'].get('terminal_growth_consistency'):
+                        lines.append('- Continuing value applies the same incremental cash-conversion assumption to revenue growth after the forecast. The base-period cash component is held fixed; this is a model assumption and actual margins can differ.')
+                    if forecast.get('terminal_capex_basis'):
+                        terminal_basis = forecast['terminal_capex_basis']
+                        terminal_rate = min(forecast['capex_normalization']['targets']['base'], terminal_basis['ratio'])
+                        lines.append(f'- Long-term capital spending: the base case moves toward {terminal_rate*100:.2f}% of revenue by the end of the forecast, using reported depreciation as a maintenance proxy plus an allowance for terminal growth. Depreciation can include non-capital items and is not a reported maintenance budget.')
+                    spending = forecast['capex_normalization']; conversion = forecast['cash_conversion']
+                    lines.append(f"- Base operating assumptions: capital spending moves from {spending['current_ratio']*100:.2f}% to {spending['targets']['base']*100:.2f}% of revenue by year five; cash flow before capital spending on added revenue is {conversion['targets']['base']*100:.2f}%. Both are estimates, not company guidance.")
+                    lines.append(f"- Growth horizon: {settings['valuation']['forecast']['forecast_years']} years. The excess over terminal growth halves every two years; this is a model assumption, not a company forecast.")
+                    if (forecast.get('scenarios', {}).get('low') or {}).get('distress_zero'):
+                        lines.append('- Bear case: future cash flow remains negative under its spending assumption. The model assumes the equity claim is exhausted; zero is a stress assumption, not a liquidation appraisal. Funding needs and future operating changes can alter the outcome.')
                 lines.append(f"- Initial base growth assumption: {forecast['initial_growth']*100:.2f}%; base equity discount rate: {forecast['scenarios']['base']['discount_rate']*100:.2f}%; terminal growth assumption: {settings['valuation']['forecast']['terminal_growth']*100:.2f}%.")
                 if forecast.get('discount_evidence'):
                     rates = forecast['discount_evidence']
@@ -1534,12 +1697,14 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                     stress = forecast['reinvestment_stress']
                     lines.append(f"- Favorable reinvestment stress: {stress['per_share']:.4f} per share, using {stress['growth']*100:.2f}% initial growth fading over {stress['years']} years and a {stress['discount_rate']*100:.2f}% discount rate. Capital spending is the lower of the latest amount or the prior annual share of revenue applied to current revenue; stock compensation remains a cost. This assumption can be wrong and is not a price target. The model still assumes refinancing and does not separately value excess cash or debt.")
                 if forecast.get('implied_initial_cash_growth') is not None:
-                    lines.append(f"- Reverse-model check: matching the filing-time price would require initial owner-cash-flow growth of {forecast['implied_initial_cash_growth']*100:.2f}%, fading to the stated terminal growth over the forecast period at the base discount rate. This is a mathematical scenario under the model assumptions, not a market forecast; different reinvestment, financing or cash assumptions change the result.")
+                    measure = 'revenue growth' if forecast.get('capex_normalization') else 'owner-cash-flow growth'
+                    lines.append(f"- Reverse-model check: matching the filing-time price would require initial {measure} of {forecast['implied_initial_cash_growth']*100:.2f}%, fading toward the stated terminal growth over the forecast period at the base discount rate. This is a mathematical scenario under the model assumptions, not a market forecast; different reinvestment, financing or cash assumptions change the result.")
                 if forecast.get('interim_evidence'):
                     if forecast['interim_evidence'].get('period_kind') == 'annual':
                         lines.append('- Cash-flow basis: the latest complete annual results in the earnings release, checked against the prior annual filing; the base uses current annual cash flow.')
                     else:
-                        lines.append('- Cash-flow basis: the latest annual filing plus current nine-month results less the comparable prior nine months; the base uses trailing cash flow.')
+                        period = 'three-month' if forecast['interim_evidence'].get('period_kind') == 'three_month' else 'nine-month'
+                        lines.append(f'- Cash-flow basis: the latest annual filing plus current {period} results less the comparable prior period; the base uses trailing cash flow.')
             if forecast.get("implied_cash_margin") is not None:
                 lines.append(f"- Reverse check: the reference price implies a pre-incremental-reinvestment operating cash-flow margin of {forecast['implied_cash_margin'] * 100:.2f}% under the base growth, discount and balance-sheet assumptions. This is a hurdle, not a forecast; it keeps share compensation in operating expense.")
         else:
@@ -1580,8 +1745,10 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
     elif forecast is not None and forecast.get('model') != 'owner_earnings_scenarios':
         lines.append("- No directional valuation view: the scenario inputs and equity bridge have not been financially validated.")
     else:
-        direction = "more" if value["low"] > price["value"] else "less"
-        lines.append(f"- View: {direction} than the price. Deciding number: low value per share {value['low']:.4f} versus price {price['value']} on {price['date']}.")
+        anchor = value['mid'] if settings.get('decision_policy', {}).get('use_base_case_buy') and value.get('mid') is not None else value['low']
+        direction = "more" if anchor > price["value"] else "less"
+        label = 'base' if anchor == value.get('mid') else 'low'
+        lines.append(f"- View: {direction} than the price. Deciding number: {label} value per share {anchor:.4f} versus price {price['value']} on {price['date']}.")
     available = {"owner_cash_flow": valuation_cash_flow is not None, "low_value_per_share": value["low"] is not None,
                  "price": price is not None, "liquidity": liquidity is not None}
     if forecast is not None:
@@ -1595,7 +1762,8 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         action_reason += ' Recent operating cash flow was lower than capital spending and stock compensation combined. That spending may support future growth, but its future return is not established.'
     lines += ["", "## Recommendation",
               f"- **Recommendation: {action}.** {action_reason}",
-              "- Key risks and monitors: use the cited operating, cash-flow, leverage, and guidance evidence in the team report. The next filing can change this conclusion only if it establishes a different supported valuation input or operating evidence.",
+              "- This is a model-based research conclusion. The estimated value and future return are not guaranteed.",
+              ("- What could change the decision: compare future revenue growth, cash conversion and capital spending with the scenario assumptions. A persistent change in any of them, or in financing costs, debt or dilution, can change the estimated value and recommendation." if forecast is not None else "- Key risks and monitors: use the cited operating, cash-flow, leverage, and guidance evidence in the team report. The next filing can change this conclusion only if it establishes a different supported valuation input or operating evidence."),
               "", "## Evidence limits",
               "- This worksheet does not establish that a price move proves forced selling, insider intent, or future performance.",
               "- A model supplied only the judgment text. Code selected facts, performed arithmetic, and applied the conviction rule.",

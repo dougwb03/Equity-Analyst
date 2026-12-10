@@ -77,10 +77,27 @@ def scenario_dcf(*, revenue, operating_margin, depreciation_margin, capex_margin
         previous = current
     equity_method_value = equity_method_earnings * equity_method_multiple + equity_method_other_value
     nonoperating_assets = cash_and_investments - required_operating_cash + equity_method_value
-    result = component_dcf(annual_forecasts=rows, discount_rate=discount_rate,
-        terminal_growth=terminal_growth, terminal_return_on_capital=terminal_return_on_capital,
-        nonoperating_assets=nonoperating_assets, debt_and_other_claims=ordinary_claims,
-        outstanding_awards_value=outstanding_awards_value, shares=shares)
+    if 5 <= len(growth_rates) <= 10:
+        # The worksheet's operating scenarios use the FCFF projection engine.
+        # Source eligibility and the equity bridge remain checked by the caller
+        # and independently rechecked by the worksheet hook.
+        from scripts.operating_dcf import forecast_operating_dcf
+        assumptions = [{'growth': growth, 'operating_margin': operating_margin,
+                        'tax_rate': tax_rate, 'depreciation_margin': depreciation_margin,
+                        'capex_margin': capex_margin,
+                        'working_capital_per_incremental_revenue': working_capital_per_incremental_revenue}
+                       for growth in growth_rates]
+        result = forecast_operating_dcf(starting_revenue=revenue, annual_assumptions=assumptions,
+            discount_rate=discount_rate, terminal_growth=terminal_growth,
+            terminal_return_on_capital=terminal_return_on_capital,
+            nonoperating_assets=nonoperating_assets, debt_and_other_claims=ordinary_claims,
+            outstanding_awards_value=outstanding_awards_value, shares=shares)
+    else:
+        # Preserve explicit legacy scenarios with other forecast lengths.
+        result = component_dcf(annual_forecasts=rows, discount_rate=discount_rate,
+            terminal_growth=terminal_growth, terminal_return_on_capital=terminal_return_on_capital,
+            nonoperating_assets=nonoperating_assets, debt_and_other_claims=ordinary_claims,
+            outstanding_awards_value=outstanding_awards_value, shares=shares)
     result['bridge_detail'] = {'cash_and_investments': cash_and_investments,
         'required_operating_cash': required_operating_cash, 'equity_method_earnings': equity_method_earnings,
         'equity_method_multiple': equity_method_multiple, 'equity_method_other_value': equity_method_other_value,

@@ -34,8 +34,8 @@ def extract_annual_balance(text: str, fiscal_end: str) -> dict:
     results = []
     for h in headings:
         tail = text[h.end():h.end()+16000]
-        date_match = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})', tail[:500], re.I)
-        split_years = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n', tail[:500], re.I)
+        date_match = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s*(\d{4})', tail[:500], re.I)
+        split_years = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n', tail[:500], re.I)
         if not date_match and not split_years: continue
         try:
             if split_years:
@@ -44,11 +44,11 @@ def extract_annual_balance(text: str, fiscal_end: str) -> dict:
                 current = dt.datetime.strptime(f'{split_years[1]} {split_years[2]} {second}', '%B %d %Y').date().isoformat()
                 column = 2
             else:
-                current = dt.datetime.strptime(' '.join(date_match.groups()), '%B %d %Y').date().isoformat()
+                current = dt.datetime.strptime(' '.join(date_match.groups()), '%B %d %Y' if len(date_match[1]) > 4 else '%b %d %Y').date().isoformat()
                 column = 1
             if current != fiscal_end: continue
         except ValueError: continue
-        end = re.search(r'(?im)^Commitments and contingencies(?:\s*\(Note\s+\d+\))?\s*$', tail)
+        end = re.search(r'(?im)^Commitments and contingencies(?:\s*\(Note\s+\d+\)|\s*[-–]\s*see Note\s+\d+)?\s*$', tail)
         if not end: continue
         body = tail[:end.start()]; scale = 1000 if h.group(1).lower() == 'thousands' else 1_000_000
         def row(label, section=body):
@@ -91,7 +91,7 @@ def extract_release_balance(path: Path) -> dict:
             cells = [re.sub(r'\s+', ' ', cell.get_text(' ', strip=True)).strip()
                      for cell in tr.find_all(['td', 'th'], recursive=False)]
             rows.append([cell for cell in cells if cell])
-        date_pattern = r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b'
+        date_pattern = r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\b'
         date_rows = [re.findall(date_pattern, ' '.join(row)) for row in rows]
         date_rows = [row for row in date_rows if len(row) >= 2]
         if len(date_rows) != 1:

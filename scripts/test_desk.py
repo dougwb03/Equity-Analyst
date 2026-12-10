@@ -12,6 +12,24 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_discount_fallback_requires_same_release_and_eligible_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = root/'EXM_2'; old = root/'EXM_1'
+            run.mkdir(); old.mkdir()
+            selection = {'8-K': {'accession':'accession-a','accepted':'2026-10-28 16:04:44'}}
+            for path in (run, old):
+                (path/'02_step_2_output.json').write_text(json.dumps(selection))
+            (run/'run_manifest.json').write_text(json.dumps({'ticker':'EXM'}))
+            (run/'market_data.json').write_text(json.dumps({'valuation_price':{'date':'2026-10-28'}}))
+            (old/'discount_inputs.json').write_text(json.dumps({'status':'available','marker':'saved'}))
+            with patch('subprocess.run', side_effect=TimeoutError('unavailable')), patch('scripts.cost_of_equity.estimate', return_value={'cost_of_equity':.1}):
+                desk.save_discount_inputs(run, selection['8-K']['accepted'])
+                self.assertEqual(json.loads((run/'discount_inputs.json').read_text())['marker'], 'saved')
+                selection['8-K']['accession'] = 'different'
+                (old/'02_step_2_output.json').write_text(json.dumps(selection))
+                desk.save_discount_inputs(run, '2026-10-28 16:04:44')
+                self.assertEqual(json.loads((run/'discount_inputs.json').read_text())['status'], 'unavailable')
+
     def test_unavailable_discount_inputs_do_not_stop_the_desk(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

@@ -66,6 +66,19 @@ def filing_share_values(run_dir: Path, allowed_forms: set[str] | None = None) ->
         # Independently verify dated, count-first cover disclosures. A count
         # dated after the filing or release cannot support a release-time view.
         if text_file.name in ('10-K.txt', '10-Q.txt'):
+            heading = (r'number\s+of\s+shares\s+of\s+common\s+stock\s+outstanding\s+as\s+of\s+'
+                       r'(january|february|march|april|may|june|july|august|september|october|november|december)\s+'
+                       r'(\d{1,2}),?\s+(\d{4})\s*\n\s*([0-9][0-9,]{2,})\s*(?:\n|$)')
+            for month, day, year, amount in re.findall(heading, text[:100000], re.I):
+                try:
+                    share_date = dt.datetime.strptime(f'{month} {day} {year}', '%B %d %Y').date()
+                    selection = json.loads((run_dir / '02_step_2_output.json').read_text())
+                    filing = dt.datetime.fromisoformat(str(selection[text_file.stem]['accepted']).replace('Z', '+00:00'))
+                    cutoff = dt.datetime.fromisoformat(str(selection['8-K']['accepted']).replace('Z', '+00:00'))
+                    if filing <= cutoff and share_date <= filing.date() and share_date <= cutoff.date():
+                        values.add(float(amount.replace(',', '')))
+                except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+                    continue
             pattern = (r"(?im)^\s*([0-9][0-9,]{2,})\s*\n\s*shares?\s+of\s+common\s+stock,?\s*"
                        r"(?:par\s+value\s+\$[\d.]+\s+per\s+share,?\s*)?outstanding\s+as\s+of\s+"
                        r"(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})\s*$")
@@ -239,18 +252,18 @@ def checked_annual_balance(run_dir: Path, packet: dict) -> set[float]:
     headings=list(re.finditer(r'(?im)^CONSOLIDATED BALANCE SHEETS\s*\n\s*\((?:Amounts )?in (thousands|millions)[^\n]*\)',text))
     candidates=[]
     for h in headings:
-        part=text[h.end():h.end()+16000]; date=re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})',part[:500],re.I)
-        split=re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n',part[:500],re.I)
+        part=text[h.end():h.end()+16000]; date=re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s*(\d{4})',part[:500],re.I)
+        split=re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n',part[:500],re.I)
         if split:
             if int(split[4]) != int(split[3]) + 1:
                 continue
             selected=dt.datetime.strptime(f'{split[1]} {split[2]} {split[4]}','%B %d %Y').date().isoformat(); column=1
         elif date:
-            selected=dt.datetime.strptime(' '.join(date.groups()),'%B %d %Y').date().isoformat(); column=0
+            selected=dt.datetime.strptime(' '.join(date.groups()),'%B %d %Y' if len(date[1]) > 4 else '%b %d %Y').date().isoformat(); column=0
         else:
             continue
         if selected==evidence['period_end']:
-            end=re.search(r'(?im)^Commitments and contingencies(?:\s*\(Note\s+\d+\))?\s*$',part)
+            end=re.search(r'(?im)^Commitments and contingencies(?:\s*\(Note\s+\d+\)|\s*[-–]\s*see Note\s+\d+)?\s*$',part)
             if end: candidates.append((h,part[:end.start()],column))
     if len(candidates)!=1: raise ValueError('ambiguous balance sheet')
     h,body,column=candidates[0]; first_line=text.count('\n',0,h.end())+1; last_line=first_line+body.count('\n');scale=1000 if h.group(1).lower()=='thousands' else 1_000_000
@@ -280,6 +293,56 @@ def checked_annual_balance(run_dir: Path, packet: dict) -> set[float]:
         if not cl <= debt['current']['line'] < nl <= debt['noncurrent']['line'] <= ne or debt['value']!=current+noncurrent: raise ValueError('debt sections mismatch')
         values.update((current,noncurrent,debt['value']))
     return values
+
+
+def checked_standard_cashflows(run_dir: Path, facts: dict, selection: dict) -> dict:
+    """Independently reconstruct dated annual or first-quarter release rows."""
+    text = (run_dir/'8-K_exhibit_99_1.txt').read_text()
+    statements = []
+    for expression, is_income in ((r'(?:CONSOLIDATED STATEMENTS OF INCOME|INCOME STATEMENTS)', True),
+                                  (r'(?:CONDENSED CONSOLIDATED STATEMENTS OF CASH FLOWS|CASH FLOWS STATEMENTS)', False)):
+        headings = list(re.finditer(r'(?im)^'+expression+r'\s*$', text))
+        if len(headings) != 1: raise ValueError('statement missing or ambiguous')
+        body = text[headings[0].end():]
+        end = re.search(r'(?im)^(?:CONSOLIDATED STATEMENTS OF|CONDENSED CONSOLIDATED STATEMENTS OF|CASH FLOWS STATEMENTS|COMPREHENSIVE INCOME STATEMENTS|BALANCE SHEETS)\b', body)
+        if end: body = body[:end.start()]
+        if not re.search(r'(?i)\bin millions\b', body[:250]): raise ValueError('unit missing')
+        period = re.search(r'(?im)^(52\s+Weeks|53\s+Weeks|Twelve Months|Three Months) Ended\s*$', body[:400])
+        if not period: raise ValueError('period missing')
+        date_match = re.match(r'\s*([A-Za-z]+\s+\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(?:([A-Za-z]+\s+\d{1,2}),\s*\n\s*)?(\d{4})', body[period.end():])
+        if not date_match: raise ValueError('dates missing')
+        current = dt.datetime.strptime(date_match[1]+' '+date_match[2], '%B %d %Y').date()
+        prior = dt.datetime.strptime((date_match[3] or date_match[1])+' '+date_match[4], '%B %d %Y').date()
+        kind = 'three_month' if period[1].lower().startswith('three') else 'annual'
+        annual = dt.date.fromisoformat(facts['fiscal_year_end'])
+        cutoff = dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z', '+00:00')).date()
+        if current > cutoff or not 350 <= (current-prior).days <= 380 or (kind == 'annual' and prior != annual) or (kind == 'three_month' and not 60 <= (current-annual).days <= 120):
+            raise ValueError('ineligible release dates')
+        statements.append((kind,current,prior,body,4 if is_income and kind == 'annual' and expression.startswith('(?:CONSOLIDATED') else 2))
+    if statements[0][:3] != statements[1][:3]: raise ValueError('release dates differ')
+    def read(section, name):
+        hits = list(re.finditer(r'(?im)^'+name+r'\s*$', section[3]))
+        if len(hits) != 1: raise ValueError('ambiguous row')
+        nums=[]
+        for line in section[3][hits[0].end():].splitlines():
+            val=line.strip().lstrip('$').strip()
+            if not val: continue
+            if not re.fullmatch(r'\(?[\d,]+\)?',val): break
+            nums.append(int(val.strip('()').replace(',',''))*(-1 if val.startswith('(') else 1)*1_000_000)
+            if len(nums)==section[4]: return nums[-2:]
+        raise ValueError('incomplete row')
+    kind,current,prior=statements[0][:3]
+    result={'period_end':current.isoformat(),'prior_period_end':prior.isoformat(),
+            'total_revenue':read(statements[0],r'Total revenue'),
+            'cash_from_operations':read(statements[1],r'Net cash (?:provided by operating activities|from operations)'),
+            'capex':[-v for v in read(statements[1],r'Additions to property and equipment')],
+            'stock_compensation':read(statements[1],r'Stock.based compensation(?: expense)?'),
+            'net_income':read(statements[1],r'Net income'),
+            'source':'8-K_exhibit_99_1.txt','period_kind':kind}
+    if kind == 'annual' and any(result[k][1] != facts['concepts'][k]['current']['val'] for k in ('total_revenue','cash_from_operations','capex','stock_compensation','net_income')):
+        raise ValueError('annual release does not reconcile')
+    if any(min(result[k]) <= 0 for k in ('total_revenue','capex','stock_compensation')): raise ValueError('invalid release amounts')
+    return result
 
 
 def checked_release_annual_cashflows(run_dir: Path, facts: dict, selection: dict) -> dict:
@@ -454,13 +517,14 @@ def checked_interim_cashflows(run_dir: Path, facts: dict, selection: dict, evide
     return actual
 
 
-def owner_filing_row_supported(filing: str, key: str, reported_label: str, current: float, prior: float) -> bool:
+def owner_filing_row_supported(filing: str, key: str, reported_label: str, current: float, prior: float, current_year: int | None = None, prior_year: int | None = None) -> bool:
     """Match both annual amounts on one named filing row, allowing common labels."""
     patterns = {
         'total_revenue': r'(?:total\s+)?' + re.escape(reported_label or 'total revenue'),
-        'cash_from_operations': r'(?:net cash (?:provided by|from) (?:operating activities|operations)|cash generated by operating activities)',
+        'cash_from_operations': r'(?:net cash (?:provided by|from)(?:\s*\(used in\))? (?:operating activities|operations)|cash generated by operating activities)',
         'capex': r'(?:(?:purchases? (?:of|related to)|payments? (?:to acquire|for(?: acquisition of)?)|additions to)\s*(?:property (?:and|&) equipment|property, plant and equipment)(?: and intangible assets)?|capital expenditures)',
         'stock_compensation': r'(?:stock|share)[- ]based compensation(?: expense)?',
+        'depreciation': r'(?:depreciation and amortization(?: of property and equipment and capitalized content costs, operating lease assets, and other)?|depreciation, amortization and accretion)',
         'net_income': r'(?:net income(?: \(loss\))?|net earnings attributable to (?!non[ -]?controlling|minority)[^\n]{1,100})',
     }
     pattern = patterns[key]
@@ -477,6 +541,27 @@ def owner_filing_row_supported(filing: str, key: str, reported_label: str, curre
         separator = r'(?:[ \t]*\n[ \t]*|[ \t]+)'
         if re.search(r'(?im)^' + pattern + separator + token(aa) + separator + token(bb) + r'(?=$|[ \t\r\n])', filing):
             return True
+    # Some SEC statements list three annual columns in ascending order and
+    # put parentheses and currency marks on their own lines. Restrict the
+    # match to a named statement whose years agree with the selected facts.
+    if current_year is not None and prior_year is not None and current_year == prior_year + 1:
+        kind = r'OPERATIONS|INCOME' if key in ('total_revenue', 'net_income') else r'CASH FLOWS'
+        for heading in re.finditer(r'(?im)^CONSOLIDATED STATEMENTS OF (?:'+kind+r')\s*$', filing):
+            part=filing[heading.end():heading.end()+30000]
+            head=re.search(r'(?is)^\s*\(in millions[^\n]*\)\s*\n\s*Year Ended [A-Za-z]+\s+\d{1,2},\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n\s*(\d{4})',part)
+            if not head or [int(head[2]),int(head[3])] != [prior_year,current_year]: continue
+            body=part[head.end():]
+            stop=re.search(r'(?im)^CONSOLIDATED STATEMENTS OF ',body)
+            if stop: body=body[:stop.start()]
+            rows=list(re.finditer(r'(?im)^'+pattern+r'\s*$',body))
+            if len(rows)!=1: continue
+            tail=body[rows[0].end():]
+            tokens=re.match(r'\s*((?:(?:\$|\(|\)|[\d,]+)\s*){3,15})',tail)
+            if not tokens: continue
+            numbers=[int(v.replace(',',''))*1_000_000 for v in re.findall(r'\d[\d,]*',tokens[1])]
+            if len(numbers)==3 and numbers[1:]==[abs(prior),abs(current)]:
+                if key != 'capex' and '(' in tokens[1]: continue
+                return True
     return False
 
 
@@ -589,7 +674,9 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
         filing=(run_dir/'10-K.txt').read_text()
         for k in keys:
             if not owner_filing_row_supported(filing, k, str(concepts['total_revenue'].get('reported_label') or ''),
-                                              data[k + '_current'], data[k + '_prior']):
+                                              data[k + '_current'], data[k + '_prior'],
+                                              dt.date.fromisoformat(facts['fiscal_year_end']).year,
+                                              dt.date.fromisoformat(facts['prior_fiscal_year_end']).year):
                 raise ValueError('annual source row is not supported')
         if packet['inputs'] != data or packet['assumptions'] != settings['valuation']['forecast']:
             raise ValueError('input mismatch')
@@ -608,10 +695,13 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
             try:
                 if packet.get('anchor_method') != 'latest':
                     raise ValueError('legacy forecast')
-                interim=checked_ascending_trailing_cashflows(run_dir,facts,selection)
+                interim=checked_standard_cashflows(run_dir,facts,selection)
             except (OSError,KeyError,TypeError,ValueError,OverflowError):
-                try: interim=checked_interim_cashflows(run_dir,facts,selection,None)
-                except (OSError,KeyError,TypeError,ValueError,OverflowError):interim=None
+                try:
+                    interim=checked_ascending_trailing_cashflows(run_dir,facts,selection)
+                except (OSError,KeyError,TypeError,ValueError,OverflowError):
+                    try: interim=checked_interim_cashflows(run_dir,facts,selection,None)
+                    except (OSError,KeyError,TypeError,ValueError,OverflowError):interim=None
         if packet.get('interim_evidence') != interim:raise ValueError('interim evidence mismatch')
         if interim:
             if interim.get('period_kind') == 'annual' and min(interim['net_income']) <= 0:
@@ -619,8 +709,14 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
             ttm={k:data[k+'_current']+interim[k][0]-interim[k][1] for k in ('total_revenue','cash_from_operations','capex','stock_compensation')}
             if min(ttm.values())<=0:raise ValueError('invalid trailing period')
             cash=[ttm['cash_from_operations']-ttm['capex']-ttm['stock_compensation'],cash[0]]
-            historical=ttm['total_revenue']/data['total_revenue_current']-1
-        if cash[0] <= 0 or (packet.get('anchor_method') != 'latest' and cash[1] <= 0):
+            if settings['valuation']['forecast'].get('normalize_capex'):
+                annual_growth=data['total_revenue_current']/data['total_revenue_prior']-1
+                period_growth=interim['total_revenue'][0]/interim['total_revenue'][1]-1
+                historical=period_growth if interim.get('period_kind')=='annual' else (annual_growth+period_growth)/2
+            else:
+                historical=ttm['total_revenue']/data['total_revenue_current']-1
+        normalized = bool(settings['valuation']['forecast'].get('normalize_capex', False))
+        if (cash[0] <= 0 and not normalized) or (packet.get('anchor_method') != 'latest' and cash[1] <= 0):
             raise ValueError('nonpositive cash-flow anchor')
         anchor_method = packet.get('anchor_method', 'legacy_lower_average')
         if anchor_method not in ('latest', 'legacy_lower_average'):
@@ -644,8 +740,56 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
                     if 0 < low <= high and guidance_base > 0: candidates.append((low+high)/2/guidance_base-1)
             if len(candidates)==1: guided=candidates[0]
         except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError): pass
-        if guided is not None and not -.5 <= guided <= .5: raise ValueError('invalid guidance')
-        initial=max(-.10,min(.25,guided if guided is not None else historical)); config=settings['valuation']['forecast']; terminal=float(config['terminal_growth']); rate=float(config['discount_rate']); spread=float(config['discount_spread']); years=int(config['forecast_years'])
+        guidance_kind = None
+        if guided is None and settings['valuation']['forecast'].get('quarterly_guidance') and interim and interim.get('period_kind') not in ('annual','three_month'):
+            try:
+                current_end=dt.date.fromisoformat(interim['period_end'])
+                annual_end=dt.date.fromisoformat(facts['fiscal_year_end'])
+                if 250 <= (current_end-annual_end).days <= 290:
+                    previous_quarter=data['total_revenue_current']-interim['total_revenue'][1]
+                    fiscal_year=(concepts.get('total_revenue') or {}).get('current',{}).get('fy')
+                    if isinstance(fiscal_year,bool) or not isinstance(fiscal_year,int): raise ValueError('fiscal year missing')
+                    g=json.loads((run_dir/'guidance_monitor.json').read_text())
+                    text=' '.join((run_dir/'8-K_exhibit_99_1.txt').read_text().split())
+                    candidates=[]
+                    if previous_quarter>0 and g.get('current_accession')==selection['8-K']['accession']:
+                        for row in g.get('guidance_rows',[]):
+                            if (row.get('source_file')!='8-K_exhibit_99_1.txt' or row.get('accession')!=selection['8-K']['accession']
+                                    or not re.search(r'\b(?:fourth|4th)\s+quarter\b',str(row.get('period','')),re.I)
+                                    or not re.search(r'\b'+str(fiscal_year+1)+r'\b',str(row.get('period','')))
+                                    or not re.fullmatch(r'(?:net |total )?(?:revenue|revenues|sales)',str(row.get('metric','')).strip(),re.I)): continue
+                            target=' '.join(str(row.get('target','')).split())
+                            if target not in text: continue
+                            point=re.fullmatch(r'\$\s*([\d,.]+)\s*(billion|million),?\s+plus or minus\s+[\d.]+%',target,re.I)
+                            span=re.fullmatch(r'between\s+\$\s*([\d,.]+)\s*(billion|million)\s+and\s+\$\s*([\d,.]+)\s*(billion|million)',target,re.I)
+                            scale={'million':1e6,'billion':1e9}
+                            if point: amount=float(point[1].replace(',',''))*scale[point[2].lower()]
+                            elif span:
+                                low=float(span[1].replace(',',''))*scale[span[2].lower()]; high=float(span[3].replace(',',''))*scale[span[4].lower()]
+                                if not 0<low<=high: continue
+                                amount=(low+high)/2
+                            else: continue
+                            candidates.append(amount/previous_quarter-1)
+                    if len(candidates)==1 and math.isfinite(candidates[0]) and candidates[0]>-1:
+                        guided=candidates[0]; guidance_kind='quarterly_yoy'
+            except (OSError,KeyError,TypeError,ValueError,ZeroDivisionError,json.JSONDecodeError):
+                pass
+        if packet.get('guidance_kind') != guidance_kind: raise ValueError('guidance type mismatch')
+        if guided is not None and (not math.isfinite(guided) or guided<=-1 or (guidance_kind is None and not -.5 <= guided <= .5)): raise ValueError('invalid guidance')
+        config=settings['valuation']['forecast']; growth_cap=None if normalized else .25
+        if guided is not None and guidance_kind=='quarterly_yoy' and config.get('quarterly_run_rate'):
+            prior_quarter=data['total_revenue_current']-interim['total_revenue'][1]
+            if prior_quarter<=0: raise ValueError('invalid guidance comparison')
+            annual_proxy=4*prior_quarter*guided/ttm['total_revenue']
+            trailing_growth=ttm['total_revenue']/data['total_revenue_current']-1
+            if packet.get('guidance_annual_proxy') != annual_proxy: raise ValueError('annual proxy differs')
+            initial=(annual_proxy+trailing_growth)/2
+            if initial<=-1: raise ValueError('invalid annual growth')
+        else:
+            if packet.get('guidance_annual_proxy') is not None: raise ValueError('unexpected annual proxy')
+            initial=(guided+historical)/2 if guided is not None and guidance_kind=='quarterly_yoy' else guided if guided is not None else historical
+        if not normalized: initial=max(-.10,min(growth_cap,initial))
+        terminal=float(config['terminal_growth']); rate=float(config['discount_rate']); spread=float(config['discount_spread']); years=int(config['forecast_years'])
         discount = packet.get('discount_evidence')
         if discount is not None:
             expected = checked_cost_of_equity(run_dir, market or {}, settings['valuation'].get('equity_risk_premium', .05))
@@ -665,23 +809,108 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
             if not close(packet[key],expected): raise ValueError('basis mismatch')
         if packet.get('guidance_growth') != guided: raise ValueError('guidance mismatch')
         supported=set(data.values()) | {initial*100, rate*100, terminal*100}
+        if guided is not None: supported.add(guided*100)
         if discount is not None:
             supported.update((discount['beta'], discount['observations'], discount['risk_free_percent'], discount['equity_risk_premium']*100))
         supported |= {v/1_000_000 for v in data.values()} | {v/1_000_000_000 for v in data.values()}
-        def verify_case(case,growth,discount):
+        current_revenue = ttm['total_revenue'] if interim else data['total_revenue_current']
+        current_cfo = ttm['cash_from_operations'] if interim else data['cash_from_operations_current']
+        current_capex = ttm['capex'] if interim else data['capex_current']
+        current_stock = ttm['stock_compensation'] if interim else data['stock_compensation_current']
+        prior_revenue = data['total_revenue_current'] if interim else data['total_revenue_prior']
+        prior_capex = data['capex_current'] if interim else data['capex_prior']
+        current_ratio, prior_ratio = current_capex/current_revenue, prior_capex/prior_revenue
+        earlier_ratio = data['capex_prior']/data['total_revenue_prior']
+        targets = ({'low':max(current_ratio,prior_ratio), 'base':(prior_ratio+earlier_ratio)/2, 'high':min(current_ratio,prior_ratio,earlier_ratio)} if interim else
+                   {'low':max(current_ratio,prior_ratio), 'base':(current_ratio+prior_ratio)/2, 'high':min(current_ratio,prior_ratio)})
+        if config.get('terminal_reinvestment'):
+            targets['low'] = max(prior_ratio,(current_ratio+prior_ratio)/2)
+        terminal_capex = None
+        dep = concepts.get('depreciation') or {}
+        dc, dp = dep.get('current') or {}, dep.get('prior') or {}
+        if normalized and config.get('terminal_reinvestment'):
+            amount, old = dc.get('val'), dp.get('val')
+            if (isinstance(amount,(int,float)) and not isinstance(amount,bool) and math.isfinite(amount) and amount>=0
+                    and isinstance(old,(int,float)) and not isinstance(old,bool) and math.isfinite(old) and old>=0
+                    and dc.get('end')==facts.get('fiscal_year_end') and dp.get('end')==facts.get('prior_fiscal_year_end')
+                    and dc.get('accn')==acc and dp.get('accn')==acc):
+                investment=float(config['reinvestment_rate'])
+                if not math.isfinite(investment) or investment<0:
+                    raise ValueError('invalid terminal investment')
+                source = packet.get('input_sources',{}).get('depreciation')
+                if source != {x:dep.get(x) for x in ('tag','current','prior')}:
+                    raise ValueError('depreciation source mismatch')
+                if not owner_filing_row_supported(filing,'depreciation','',amount,old,
+                        dt.date.fromisoformat(facts['fiscal_year_end']).year,
+                        dt.date.fromisoformat(facts['prior_fiscal_year_end']).year):
+                    raise ValueError('depreciation row unsupported')
+                terminal_capex=amount/data['total_revenue_current']+terminal*investment
+                expected={'depreciation':amount,'annual_revenue':data['total_revenue_current'],
+                          'growth_reinvestment_per_revenue':investment,'ratio':terminal_capex}
+                if packet.get('terminal_capex_basis') != expected:
+                    raise ValueError('terminal investment basis mismatch')
+                supported.update((terminal_capex*100,min(targets['base'],terminal_capex)*100,investment,amount,amount/1e9))
+        if terminal_capex is None and packet.get('terminal_capex_basis') is not None:
+            raise ValueError('unexpected terminal investment basis')
+        previous_revenue=data['total_revenue_current'] if interim else data['total_revenue_prior']
+        previous_cash=(data['cash_from_operations_current']-data['stock_compensation_current'] if interim else data['cash_from_operations_prior']-data['stock_compensation_prior'])
+        gross_margin=(current_cfo-current_stock)/current_revenue
+        increment=current_revenue-previous_revenue
+        incremental_margin=(current_cfo-current_stock-previous_cash)/increment if increment > 0 else gross_margin
+        incremental_margin=max(0.,min(1.,incremental_margin))
+        cash_targets={'low':min(gross_margin,incremental_margin),'base':(gross_margin+incremental_margin)/2,'high':max(gross_margin,incremental_margin)}
+        if normalized and packet.get('capex_normalization') != {'current_ratio':current_ratio, 'prior_ratio':prior_ratio, 'targets':targets}:
+            raise ValueError('capital spending assumptions differ')
+        if normalized and packet.get('cash_conversion') != {'current_margin':gross_margin,'incremental_margin':incremental_margin,'targets':cash_targets}:
+            raise ValueError('cash-conversion assumptions differ')
+        if normalized:
+            supported.update((years, current_ratio*100, prior_ratio*100, targets['base']*100,
+                              gross_margin*100, incremental_margin*100, cash_targets['base']*100))
+        def verify_case(case,growth,discount,target=None,cash_target=None,allow_distress=False):
             flow=base; pv=0.
+            revenue=current_revenue
             if not close(case['discount_rate'],discount) or len(case['rows'])!=years: raise ValueError('scenario mismatch')
             for i,row in enumerate(case['rows']):
-                gr=growth+(terminal-growth)*i/(years-1); flow*=1+gr;pv+=flow/(1+discount)**(i+1)
+                gr=terminal+(growth-terminal)*(.5**(i/2)) if normalized else growth+(terminal-growth)*i/(years-1)
+                if normalized:
+                    revenue*=1+gr
+                    ratio=current_ratio+(target-current_ratio)*min(1.,i/4)
+                    if terminal_capex is not None and i>=4:
+                        ratio+=(min(target,terminal_capex)-target)*min(1.,(i-4)/max(1,years-5))
+                    gross_cash=current_cfo-current_stock+(revenue-current_revenue)*cash_target
+                    flow=gross_cash-revenue*ratio
+                else:
+                    flow*=1+gr
+                pv+=flow/(1+discount)**(i+1)
                 if row.get('year')!=i+1 or not close(row['growth'],gr) or not close(row['cash_flow'],flow): raise ValueError('row mismatch')
-            tv=flow*(1+terminal)/(discount-terminal)/(1+discount)**years; per=(pv+tv)/shares
+            consistent = normalized and bool(config.get('terminal_growth_consistency'))
+            if normalized and flow <= 0 and allow_distress and not consistent:
+                if case.get('distress_zero') is not True or not close(case['terminal_present_value'],0) or not close(case['per_share'],0):
+                    raise ValueError('invalid distress assumption')
+                supported.update((0.,discount*100))
+                return 0.
+            if consistent:
+                fixed=current_cfo-current_stock-current_revenue*cash_target
+                variable=revenue*(1+terminal)*(cash_target-ratio)
+                tv=(fixed/discount+variable/(discount-terminal))/(1+discount)**years
+                if (tv <= 0 or pv+tv <= 0) and allow_distress:
+                    if case.get('distress_zero') is not True or not close(case['terminal_present_value'],0) or not close(case['per_share'],0):
+                        raise ValueError('invalid distress assumption')
+                    supported.update((0.,discount*100)); return 0.
+                if tv <= 0 or pv+tv <= 0: raise ValueError('invalid continuation')
+            else:
+                if normalized and flow <= 0: raise ValueError('unsupported terminal cash flow')
+                tv=flow*(1+terminal)/(discount-terminal)/(1+discount)**years
+            if case.get('distress_zero'): raise ValueError('unexpected distress assumption')
+            per=(pv+tv)/shares
             if not close(case['terminal_present_value'],tv) or not close(case['per_share'],per): raise ValueError('value mismatch')
             supported.update((per,discount*100)); return per
         for label,offset,dr,output in (('low',-.03,spread,'low'),('base',0,0,'mid'),('high',.03,-spread,'high')):
-            value=verify_case(packet['scenarios'][label],max(-.10,min(.25,initial+offset)),rate+dr)
+            scenario_growth = max(-.99,initial+offset) if normalized else max(-.10,min(growth_cap,initial+offset))
+            value=verify_case(packet['scenarios'][label],scenario_growth,rate+dr,targets[label],cash_targets[label],label=='low')
             if not close(packet[output],value): raise ValueError('range mismatch')
         for label,dr in (('lower_rate',-.01),('higher_rate',.01)):
-            verify_case(packet['discount_sensitivity'][label],initial,rate+dr)
+            verify_case(packet['discount_sensitivity'][label],initial,rate+dr,targets['base'],cash_targets['base'])
         if 'reinvestment_stress' in packet:
             stress = packet['reinvestment_stress']
             current_revenue = ttm['total_revenue'] if interim else data['total_revenue_current']
@@ -713,14 +942,33 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
             if not selected or not isinstance(growth, (int, float)) or isinstance(growth, bool) or not math.isfinite(growth) or not -.9 <= growth <= 2:
                 raise ValueError('invalid reverse-model input')
             flow, pv = base, 0.
+            revenue=current_revenue
             for i in range(years):
-                flow *= 1 + growth + (terminal - growth) * i / (years - 1)
+                gr = terminal+(growth-terminal)*(.5**(i/2)) if normalized else growth+(terminal-growth)*i/(years-1)
+                if normalized:
+                    revenue *= 1+gr
+                    ratio=current_ratio+(targets['base']-current_ratio)*min(1.,i/4)
+                    if terminal_capex is not None and i>=4:
+                        ratio+=(min(targets['base'],terminal_capex)-targets['base'])*min(1.,(i-4)/max(1,years-5))
+                    gross_cash=current_cfo-current_stock+(revenue-current_revenue)*cash_targets['base']
+                    flow=gross_cash-revenue*ratio
+                else:
+                    flow *= 1+gr
                 pv += flow / (1 + rate) ** (i + 1)
-            value = (pv + flow * (1 + terminal) / (rate - terminal) / (1 + rate) ** years) / shares
+            if normalized and config.get('terminal_growth_consistency'):
+                fixed=current_cfo-current_stock-current_revenue*cash_targets['base']
+                variable=revenue*(1+terminal)*(cash_targets['base']-ratio)
+                tv=(fixed/rate+variable/(rate-terminal))/(1+rate)**years
+            else:
+                tv=flow*(1+terminal)/(rate-terminal)/(1+rate)**years
+            value = (pv+tv)/shares
             if not close(value, selected['close']):
                 raise ValueError('reverse-model result differs')
             supported.add(growth * 100)
         supported.add(packet['scenarios']['base']['terminal_present_value']/(packet['mid']*shares)*100)
+        selected = filing_time_close(run_dir, market or {})
+        if selected:
+            supported.update((packet[k]/selected['close']-1)*100 for k in ('low', 'mid', 'high'))
         return supported, []
     except (OSError,KeyError,TypeError,ValueError,OverflowError,ZeroDivisionError):
         return set(), ['refused: owner-earnings sources, assumptions or calculations are invalid']
@@ -1083,6 +1331,10 @@ def checked_owner_action(run_dir: Path, settings: dict, market: dict, packet: di
     aggregate=sum(debt) if all(v is not None and v>=0 for v in debt) else (packet.get('annual_balance_evidence',{}).get('aggregate_debt') or {}).get('value')
     if aggregate is not None and fcf is not None and fcf>0 and aggregate/fcf <= float(policy.get('debt_to_free_cash_flow_warning',4.)): confirmed+=1
     p=selected['close']; demand=packet['historical_growth']<0 or (packet.get('guidance_growth') is not None and packet['guidance_growth']<0)
+    if (policy.get('use_base_case_buy') and packet['low'] > 0
+            and (packet['mid']-p)/p >= float(policy.get('buy_min_margin_of_safety',.15))
+            and confirmed >= int(policy.get('buy_min_financial_strength_signals',3)) and not demand):
+        return 'Buy'
     if (packet['low']-p)/p >= float(policy.get('buy_min_margin_of_safety',.15)) and confirmed >= int(policy.get('buy_min_financial_strength_signals',3)) and not demand: return 'Buy'
     annual_release = packet.get('interim_evidence') or {}
     latest_earnings = annual_release.get('net_income') if annual_release.get('period_kind') == 'annual' else None
@@ -1090,7 +1342,7 @@ def checked_owner_action(run_dir: Path, settings: dict, market: dict, packet: di
     if (p-packet['high'])/p >= float(policy.get('sell_min_overvaluation',.2)) and policy.get('sell_requires_financial_weakness',True) and demand and earnings: return 'Sell'
     stress = (packet.get('reinvestment_stress') or {}).get('per_share')
     threshold = policy.get('sell_stress_min_overvaluation')
-    if (isinstance(stress, (int, float)) and not isinstance(stress, bool) and math.isfinite(stress) and stress > 0
+    if (packet['low'] > 0 and isinstance(stress, (int, float)) and not isinstance(stress, bool) and math.isfinite(stress) and stress > 0
             and isinstance(threshold, (int, float)) and not isinstance(threshold, bool) and math.isfinite(threshold) and 0 < threshold < 1
             and (p-packet['high'])/p >= float(policy.get('sell_min_overvaluation',.2))
             and (p-stress)/p >= threshold):
@@ -1117,7 +1369,12 @@ def check_market_multiple(line: str, run_dir: Path, market: dict, packet: dict, 
         if match[3] == 'earnings release':
             if forecast_failures or packet.get('status') != 'computed':
                 return False
-            annual = checked_release_annual_cashflows(run_dir, facts, selection)
+            try:
+                annual = checked_release_annual_cashflows(run_dir, facts, selection)
+            except (OSError, KeyError, TypeError, ValueError, OverflowError):
+                annual = checked_standard_cashflows(run_dir, facts, selection)
+            if annual.get('period_kind') != 'annual':
+                return False
             if annual != packet.get('interim_evidence'):
                 return False
             value, end = annual[key][0], annual['period_end']
@@ -1139,6 +1396,46 @@ def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]
     run_dir = worksheet.parent
     settings = json.loads(settings_path.read_text())
     market = json.loads(market_path.read_text())
+    # Historical saved worksheets used the original five-year policy. Verify
+    # those reports against that exact recognized configuration, rather than
+    # silently applying a later policy to an already-issued decision. New
+    # production forecasts still undergo the current check before publication.
+    try:
+        historical = json.loads((run_dir/'forecast_valuation.json').read_text())
+        recent = dict(settings['valuation']['forecast'])
+        recent.pop('quarterly_run_rate', None)
+        previous = dict(settings['valuation']['forecast'])
+        previous.pop('terminal_growth_consistency', None)
+        previous.pop('quarterly_run_rate', None)
+        prior = dict(settings['valuation']['forecast'])
+        prior.pop('terminal_reinvestment', None)
+        prior.pop('quarterly_guidance', None)
+        prior.pop('terminal_growth_consistency', None)
+        prior.pop('quarterly_run_rate', None)
+        legacy = dict(settings['valuation']['forecast'])
+        legacy.pop('normalize_capex', None)
+        legacy.pop('terminal_reinvestment', None)
+        legacy.pop('quarterly_guidance', None)
+        legacy.pop('terminal_growth_consistency', None)
+        legacy.pop('quarterly_run_rate', None)
+        legacy['forecast_years'] = 5
+        if historical.get('model') == 'owner_earnings_scenarios' and historical.get('assumptions') == recent:
+            settings = json.loads(json.dumps(settings))
+            settings['valuation']['forecast'] = recent
+        elif historical.get('model') == 'owner_earnings_scenarios' and historical.get('assumptions') == previous:
+            settings = json.loads(json.dumps(settings))
+            settings['valuation']['forecast'] = previous
+        elif historical.get('model') == 'owner_earnings_scenarios' and historical.get('assumptions') == prior:
+            settings = json.loads(json.dumps(settings))
+            settings['valuation']['forecast'] = prior
+        elif (historical.get('model') == 'owner_earnings_scenarios'
+                and historical.get('assumptions') == legacy
+                and 'normalize_capex' not in historical['assumptions']):
+            settings = json.loads(json.dumps(settings))
+            settings['valuation']['forecast'] = legacy
+            settings.get('decision_policy', {}).pop('use_base_case_buy', None)
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        pass
     values = supported_values(run_dir, settings, market)
     closes, _ = market_values(market)
     shares = filing_share_values(run_dir)

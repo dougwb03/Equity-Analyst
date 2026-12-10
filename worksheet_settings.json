@@ -10,11 +10,17 @@
       "tax_rate": 0.21,
       "reinvestment_rate": 0.5,
       "growth_cap": 0.4,
-      "forecast_years": 5,
+      "forecast_years": 10,
+      "normalize_capex": true,
+      "terminal_reinvestment": true,
+      "quarterly_guidance": true,
+      "terminal_growth_consistency": true,
+      "quarterly_run_rate": true,
       "discount_spread": 0.02
     }
   },
   "decision_policy": {
+    "use_base_case_buy": true,
     "buy_min_margin_of_safety": 0.15,
     "sell_min_overvaluation": 0.2,
     "buy_min_financial_strength_signals": 3,

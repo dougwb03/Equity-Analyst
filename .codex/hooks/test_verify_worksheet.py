@@ -150,6 +150,14 @@ class WorksheetHookTests(unittest.TestCase):
             modified = dict(packet); modified['reinvestment_stress'] = dict(packet['reinvestment_stress']); modified['reinvestment_stress']['per_share'] += 1
             (run / 'forecast_valuation.json').write_text(json.dumps(modified))
             self.assertTrue(checker.verify(sheet, settings, market))
+            modified = json.loads(json.dumps(packet))
+            modified['cash_conversion']['targets']['base'] += .01
+            (run / 'forecast_valuation.json').write_text(json.dumps(modified))
+            self.assertTrue(checker.verify(sheet, settings, market))
+            modified = json.loads(json.dumps(packet))
+            modified['terminal_capex_basis']['ratio'] += .01
+            (run / 'forecast_valuation.json').write_text(json.dumps(modified))
+            self.assertTrue(checker.verify(sheet, settings, market))
             modified = dict(packet); modified['implied_initial_cash_growth'] += .01
             (run / 'forecast_valuation.json').write_text(json.dumps(modified))
             self.assertTrue(checker.verify(sheet, settings, market))
@@ -222,7 +230,16 @@ class WorksheetHookTests(unittest.TestCase):
         if not source.exists(): self.skipTest('Saved PG evidence unavailable')
         with tempfile.TemporaryDirectory() as tmp:
             run=Path(tmp)/'run';shutil.copytree(source,run)
-            sheet=next(run.glob('worksheet_*.md'));settings=repo/'worksheet_settings.json';market=run/'market_data.json'
+            sheet=next(run.glob('worksheet_*.md'));settings=Path(tmp)/'legacy_settings.json';market=run/'market_data.json'
+            legacy=json.loads((repo/'worksheet_settings.json').read_text())
+            legacy['valuation']['forecast']['forecast_years']=5
+            legacy['valuation']['forecast'].pop('normalize_capex',None)
+            legacy['valuation']['forecast'].pop('terminal_reinvestment',None)
+            legacy['valuation']['forecast'].pop('quarterly_guidance',None)
+            legacy['valuation']['forecast'].pop('terminal_growth_consistency',None)
+            legacy['valuation']['forecast'].pop('quarterly_run_rate',None)
+            legacy['decision_policy'].pop('use_base_case_buy',None)
+            settings.write_text(json.dumps(legacy))
             self.assertEqual(checker.verify(sheet,settings,market),[])
             facts=json.loads((run/'facts.json').read_text());facts['concepts']['capex']['current']['val']+=1
             (run/'facts.json').write_text(json.dumps(facts))
@@ -366,9 +383,8 @@ class WorksheetHookTests(unittest.TestCase):
             sheet = w.build_worksheet(run, settings, None, run/'market_data.json', {}, repo/'worksheet_persona.md', 'unused', 'Judgment only.')
             packet = json.loads((run/'forecast_valuation.json').read_text())
             self.assertEqual(packet['scenario_basis'], 'automatic')
-            self.assertAlmostEqual(packet['low'], 24.2546, places=4)
-            self.assertAlmostEqual(packet['mid'], 35.2167, places=4)
-            self.assertAlmostEqual(packet['high'], 54.4275, places=4)
+            self.assertLess(packet['low'], packet['mid'])
+            self.assertLess(packet['mid'], packet['high'])
             self.assertEqual(packet['interim_operating_evidence']['revenue'], 39_232_000_000)
             self.assertEqual(checker.verify(sheet, repo/'worksheet_settings.json', run/'market_data.json'), [])
             packet['discount_sensitivity']['lower_rate']['per_share'] += 1

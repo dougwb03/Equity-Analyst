@@ -30,6 +30,37 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_quarter_guidance_requires_matching_fiscal_year_and_saved_release(self):
+        import shutil
+        root = Path(__file__).resolve().parents[3]
+        source = root/'runs/NVDA_2026-12-10_13-47-51_EST'
+        if not source.exists(): self.skipTest('Saved release evidence unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp)
+            for name in ('facts.json','02_step_2_output.json','guidance_monitor.json','8-K_exhibit_99_1.txt'):
+                shutil.copy2(source/name,run/name)
+            facts=json.loads((run/'facts.json').read_text()); selected=json.loads((run/'02_step_2_output.json').read_text())
+            text=(run/'8-K_exhibit_99_1.txt').read_text()
+            interim=worksheet.release_trailing_cashflows(text,facts['fiscal_year_end'],selected['8-K']['accepted'])
+            self.assertGreater(worksheet.fourth_quarter_revenue_guidance(run,selected,facts,interim),0)
+            guidance=json.loads((run/'guidance_monitor.json').read_text())
+            for row in guidance['guidance_rows']: row['period']='fourth quarter of fiscal 2030'
+            (run/'guidance_monitor.json').write_text(json.dumps(guidance))
+            self.assertIsNone(worksheet.fourth_quarter_revenue_guidance(run,selected,facts,interim))
+
+    def test_standard_first_quarter_release_uses_comparable_dated_columns(self):
+        text = ('INCOME STATEMENTS\n(In millions) (Unaudited)\nThree Months Ended\nSeptember 30,\n2026\n2025\n'
+                'Total revenue\n120\n100\nCOMPREHENSIVE INCOME STATEMENTS\n'
+                'CASH FLOWS STATEMENTS\n(In millions) (Unaudited)\nThree Months Ended\nSeptember 30,\n2026\n2025\n'
+                'Net income\n30\n25\nStock-based compensation expense\n4\n3\nNet cash from operations\n50\n40\n'
+                'Additions to property and equipment\n(20)\n(10)\n')
+        facts = {'fiscal_year_end':'2026-06-30'}
+        result = worksheet.release_standard_cashflows(text, facts, '2026-10-30 16:00:00')
+        self.assertEqual(result['period_kind'], 'three_month')
+        self.assertEqual(result['capex'], [20_000_000,10_000_000])
+        self.assertIsNone(worksheet.release_standard_cashflows(text, facts, '2026-09-01 16:00:00'))
+        self.assertIsNone(worksheet.release_standard_cashflows(text.replace('2025\nNet income','2024\nNet income'), facts, '2026-10-30 16:00:00'))
+
     def test_ascending_release_cash_flows_reconcile_to_annual_filing(self):
         root = Path(__file__).resolve().parents[3]
         run = root / 'runs/AMZN_2026-12-09_21-17-27_EST'

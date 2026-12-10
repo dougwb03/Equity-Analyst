@@ -239,6 +239,13 @@ inputs are unavailable or unsuitable, the desk discloses and uses the configured
 [ALFRED](https://alfred.stlouisfed.org/series?seid=DGS10).
 These estimates are not validated price targets. The saved worksheet and
 `forecast_valuation.json` state the method, source facts and limitations.
+The Buy, Hold, or Sell action is a model-based research conclusion, not a
+guarantee of value, future returns, or investment suitability. The range can
+change materially when growth, cash conversion, investment needs, financing,
+or the discount rate changes. A passing calculation check does not establish
+that those assumptions are financially accurate. See
+[Valuation methodology and limitations](docs/valuation_methodology.md) for
+the current assumptions, evidence limits, and validation results.
 
 Valuation facts and the filing-sourced share count must come from a filing
 accepted no later than the selected earnings release. The desk selects the

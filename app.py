@@ -389,6 +389,7 @@ with dashboard_tab:
             cols[0].metric("Worksheet recommendation", recommendation.upper())
             cols[1].markdown('<div class="decision-copy"><p><strong>Why this view:</strong> '
                              + html.escape(data['rationale'].replace('\\$', '$')) + '</p></div>', unsafe_allow_html=True)
+            st.caption("This model-based research conclusion does not guarantee the estimated value or future return.")
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', data['rationale'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")

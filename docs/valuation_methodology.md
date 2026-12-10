@@ -1,0 +1,88 @@
+# Valuation methodology and limitations
+
+The desk's Buy, Hold, and Sell actions are model-based research conclusions.
+They are not guarantees of value, future performance, or suitability for a
+particular investor. A Hold can reflect missing evidence or a model limit;
+it does not always mean the shares are fairly priced.
+
+## Current forecast
+
+The production worksheet uses `forecast_dcf` and the assumptions in
+`worksheet_settings.json`. Where the operating-company equity bridge is not
+complete and the required evidence is available, it can forecast owner
+cash flow: cash from operations less capital spending and stock compensation.
+This is an approximation, not conventional free cash flow to equity. It
+assumes no net new borrowing and does not separately add cash or subtract debt.
+It may omit investments, changes in financing, outstanding awards, and other
+claims or assets. It may not suit banks, insurers, companies with persistent
+losses, or companies with complex capital structures.
+
+The default explicit forecast is 10 years. Initial growth comes from eligible
+reported revenue and, where supported, matching management guidance. For an
+eligible next-quarter outlook, the model compares its revenue target with the
+prior-year quarter, translates the dollar change into an illustrative
+four-quarter run rate, and averages it with the observed trailing change. That
+run rate is not management's annual forecast. Seasonality, a different number
+of weeks, unusual comparisons, and a change in trend can make it misleading.
+Growth above the terminal rate halves every two years; this is a model
+assumption, not an assessment of how long a competitive advantage will last.
+
+The scenarios use recent cash conversion and the change in cash flow relative
+to the change in revenue. Working-capital movements and nonrecurring items can
+distort that relationship. The model does not separately forecast membership
+revenue, customer retention, product mix, or individual business segments.
+Capital spending starts at the latest available rate and moves toward the
+scenario's historical spending assumption. Where eligible depreciation is
+available, it provides a proxy for long-term capital needs, with an additional
+allowance for terminal growth. Depreciation can include items other than
+replacement capital expenditure and is not a reported maintenance budget.
+The continuing-value calculation retains the model's incremental conversion
+relationship; its fixed base-period cash component does not grow forever.
+
+The default terminal growth assumption is 2.5%. The owner forecast uses a
+dated, independently checked historical market-beta estimate when available;
+otherwise it uses the configured 10% equity discount rate. The estimate uses
+unadjusted prices and an assumed 5% equity risk premium. Beta, the fallback
+rate, terminal growth, investment needs, and future conversion are uncertain.
+Small changes can materially change a value, particularly when continuing
+value is a large share of the estimate. Scenario values are not guaranteed
+price targets or limits on possible losses.
+
+## Verification and decision limits
+
+The independent worksheet hook checks eligible source facts, period and
+accession alignment, declared assumptions, scenario arithmetic, and the
+decision rule. The final-report hook checks the assembled report against the
+worksheet and supported evidence. A separate semantic review has its own
+status and limits. These checks do **not** prove that a future growth rate,
+margin, reinvestment assumption, accounting treatment, discount rate, or
+valuation is financially correct. They do not replace an independent financial
+review or establish that market prices are wrong.
+
+The worksheet policy applies the configured margin and financial-strength
+conditions to the checked scenarios. A directional action can be wrong even
+when every check passes. A data-limited Hold is distinct from an affirmative
+neutral thesis. The external analyst snapshot and market multiples are
+context checks; they do not set the valuation or override the worksheet.
+
+## Saved validation examples
+
+The final development comparison used the saved filing-time evidence and
+prices for COST, NVDA, MSFT, AAPL, and AMZN. The deterministic worksheet and
+final report were regenerated from those packets, and both hooks passed for
+each company. These are not current prices or forecasts of future returns.
+
+| Ticker | Filing-time price | Bear | Base | Bull | Model action |
+|---|---:|---:|---:|---:|---|
+| COST | $871.98 | $237.92 | $431.04 | $851.57 | Hold |
+| NVDA | $155.46 | $172.15 | $233.83 | $329.60 | Buy |
+| MSFT | $531.01 | $108.48 | $307.24 | $713.50 | Hold |
+| AAPL | $338.32 | $146.53 | $282.62 | $659.03 | Hold |
+| AMZN | $243.79 | $20.12 | $115.48 | $307.38 | Hold |
+
+The COST, MSFT, and AMZN base estimates remain materially below their
+filing-time prices. NVDA's 67.98% initial growth assumption remains high.
+These differences warrant further financial review, including segment economics,
+future investment returns, financing, and sensitivity to growth duration.
+Do not infer economic accuracy from the completed checks or force estimates
+to match market prices or analyst targets.

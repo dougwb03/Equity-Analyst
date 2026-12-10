@@ -40,7 +40,7 @@ SUBPERIOD_HEADING = re.compile(r'^(?:full.year|(?:first|second|third|fourth)\s+q
 
 
 def _unit(metric: str, target: str) -> str:
-    if '%' in target or re.search(r'\bpercent\b', target, re.I):
+    if ('%' in target or re.search(r'\bpercent\b', target, re.I)) and not re.match(r'\s*\$.*\bplus or minus\b', target, re.I):
         return 'percent'
     if re.search(r'\bshares\b', metric, re.I):
         return 'million shares' if re.search(r'\bmillion\b', target, re.I) else 'shares'
@@ -75,6 +75,9 @@ def _target_rows(disclosure: str, period: str, source: str, accession: str, line
         if not target:
             continue
         value = target.group().strip()
+        tolerance = re.match(r'\s*,?\s*plus or minus\s+\d+(?:\.\d+)?\s*(?:%|percent)', tail[target.end():], re.I)
+        if tolerance and value.startswith('$'):
+            value += tolerance.group(0)
         qualifier = tail[:target.start()]
         if re.search(r'\b(?:grew|increased|decreased|declined|was|were)\b', qualifier, re.I) and not re.search(r'\b(?:expect|expects|expected|forecast|guidance)\b', qualifier, re.I):
             continue
@@ -137,6 +140,22 @@ def structured_guidance(text: str, accession: str, source: str = '8-K_exhibit_99
                 break
             if SUBPERIOD_HEADING.fullmatch(line):
                 flush(); period = line; buffer_line = index + 2
+                continue
+            # Some issuers put the outlook period in an introductory sentence
+            # instead of the heading. Keep the exact quarter and fiscal year.
+            intro = re.search(r'\boutlook for the ((?:first|second|third|fourth) quarter of (?:fiscal )?(?:year )?20\d{2})\b.*\bis as follows\s*:', line, re.I)
+            if intro:
+                flush(); period = intro.group(1); buffer_line = index + 2
+                continue
+            # A separate full-year outlook within a quarterly section must not
+            # inherit the surrounding quarter. Preserve its accounting basis.
+            annual = re.match(r'^For the (full year (?:fiscal )?20\d{2}),\s*(.*)$', line, re.I)
+            if annual and re.search(r'\b(?:expects?|expected|anticipates?|forecast)\b', annual.group(2), re.I):
+                flush(); period = annual.group(1); buffer_line = index + 1
+                if annual.group(2):
+                    buffer.append(annual.group(2)); buffer_end = index + 1
+                    if METRIC.search(annual.group(2)) and TARGET.search(annual.group(2)):
+                        flush()
                 continue
             period_match = PERIOD_LINE.match(line)
             if period_match:
@@ -268,7 +287,7 @@ def reported_quarterly_actuals(text: str, accession: str, source: str, filed: st
 
 def _range(row: dict) -> tuple[Decimal | None, Decimal | None] | None:
     target = row.get('target', '')
-    if re.search(r'\b(?:approx|approximately|about|representing|decline|decrease)\b', target, re.I):
+    if re.search(r'\b(?:approx|approximately|about|representing|decline|decrease|plus or minus)\b', target, re.I):
         return None
     values = re.findall(r'\$?([\d,]+(?:\.\d+)?)', target)
     if not 1 <= len(values) <= 2:

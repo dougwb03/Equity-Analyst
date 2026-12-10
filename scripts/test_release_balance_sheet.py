@@ -1,10 +1,26 @@
 import tempfile
+import importlib.util
 import unittest
 from pathlib import Path
 from scripts.release_balance_sheet import extract_annual_balance, extract_release_balance
 
 
 class ReleaseBalanceTests(unittest.TestCase):
+    def test_saved_abbreviated_month_balance_is_independently_checked(self):
+        root = Path(__file__).resolve().parents[1]
+        run = root / 'runs/NVDA_2026-12-10_11-16-07_EST'
+        if not run.exists():
+            self.skipTest('Saved filing evidence unavailable')
+        evidence = extract_annual_balance((run / '10-K.txt').read_text(), '2026-01-25')
+        self.assertEqual(evidence['marketable_securities']['value'], 51_951_000_000)
+        spec = importlib.util.spec_from_file_location('balance_hook', root / '.codex/hooks/verify_worksheet.py')
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        self.assertIn(51_951_000_000, checker.checked_annual_balance(run, {'annual_balance_evidence': evidence}))
+        evidence['marketable_securities']['value'] += 1
+        with self.assertRaises(ValueError):
+            checker.checked_annual_balance(run, {'annual_balance_evidence': evidence})
+
     def test_annual_ascending_columns_select_latest_marketables(self):
         text = ('CONSOLIDATED BALANCE SHEETS\n(in millions, except per share data)\nDecember 31,\n2024\n2025\n'
                 'Cash and cash equivalents\n1\n2\nMarketable securities\n3\n4\nCommitments and contingencies (Note 7)\n')

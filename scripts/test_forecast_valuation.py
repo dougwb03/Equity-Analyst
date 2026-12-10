@@ -35,6 +35,51 @@ class ForecastValuationTests(unittest.TestCase):
             forecast_value(**args)
 
 class OwnerEarningsTests(unittest.TestCase):
+    def test_quarterly_guidance_is_converted_to_annual_dollar_run_rate(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts={'fiscal_year_end':'2025-12-31','prior_fiscal_year_end':'2024-12-31','concepts':{}}
+        for key,current,prior in [('total_revenue',100,70),('cash_from_operations',40,30),('capex',5,4),('stock_compensation',2,2),('net_income',25,20)]:
+            facts['concepts'][key]={'current':{'val':current,'start':'2025-01-01','end':'2025-12-31'},'prior':{'val':prior,'start':'2024-01-01','end':'2024-12-31'}}
+        interim={'total_revenue':[90,60],'cash_from_operations':[36,24],'capex':[4,3],'stock_compensation':[2,1]}
+        config={'terminal_growth':.025,'discount_rate':.1,'discount_spread':.02,'forecast_years':10,'normalize_capex':True,'quarterly_run_rate':True}
+        result=owner_earnings_forecast(facts,10,config,guidance_growth=.5,interim=interim,guidance_kind='quarterly_yoy')
+        self.assertEqual(result['status'],'computed')
+        self.assertAlmostEqual(result['guidance_annual_proxy'],4*40*.5/130)
+        self.assertAlmostEqual(result['initial_growth'],(4*40*.5/130+.3)/2)
+        self.assertNotAlmostEqual(result['initial_growth'],.5)
+
+    def test_continuing_value_preserves_incremental_cash_conversion(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end':'2025-12-31','prior_fiscal_year_end':'2024-12-31','concepts':{}}
+        for key,current,prior in [('total_revenue',120,100),('cash_from_operations',50,40),('capex',15,10),('stock_compensation',5,4),('net_income',25,20)]:
+            facts['concepts'][key]={'current':{'val':current,'start':'2025-01-01','end':'2025-12-31'},'prior':{'val':prior,'start':'2024-01-01','end':'2024-12-31'}}
+        config={'terminal_growth':.025,'discount_rate':.1,'discount_spread':.02,'forecast_years':10,'normalize_capex':True,'terminal_growth_consistency':True}
+        result=owner_earnings_forecast(facts,10,config)
+        self.assertEqual(result['status'],'computed')
+        case=result['scenarios']['base']; revenue=120
+        for row in case['rows']: revenue*=1+row['growth']
+        margin=result['cash_conversion']['targets']['base']
+        target=result['capex_normalization']['targets']['base']
+        expected=((45-120*margin)/.1+revenue*1.025*(margin-target)/(.1-.025))/(1.1**10)
+        self.assertAlmostEqual(case['terminal_present_value'],expected)
+
+    def test_capex_normalization_uses_observed_rates_and_retains_first_year_spending(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {}}
+        for key, current, prior in [('total_revenue', 120, 100), ('cash_from_operations', 50, 40), ('capex', 30, 10), ('stock_compensation', 5, 4), ('net_income', 25, 20)]:
+            facts['concepts'][key] = {'current': {'val': current, 'start': '2025-01-01', 'end': '2025-12-31'}, 'prior': {'val': prior, 'start': '2024-01-01', 'end': '2024-12-31'}}
+        config = {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 10, 'growth_cap': .4, 'normalize_capex': True}
+        result = owner_earnings_forecast(facts, 10, config)
+        self.assertEqual(result['status'], 'computed')
+        self.assertAlmostEqual(result['capex_normalization']['targets']['base'], .175)
+        # The latest spending rate applies to year-one revenue; only new
+        # revenue earns the estimated incremental cash conversion.
+        self.assertAlmostEqual(result['scenarios']['base']['rows'][0]['cash_flow'], 45 + 24 * .4125 - 144 * .25)
+        self.assertLess(result['low'], result['mid'])
+        self.assertLess(result['mid'], result['high'])
+        reversed_case = owner_earnings_forecast(facts, 10, config, reference_price=result['mid'])
+        self.assertAlmostEqual(reversed_case['implied_initial_cash_growth'], result['initial_growth'])
+
     def test_latest_cash_flow_anchor_does_not_average_away_growth(self):
         from scripts.forecast_valuation import owner_earnings_forecast
         facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {}}

@@ -14,6 +14,27 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_quarter_outlook_retains_percentage_tolerance_and_period(self):
+        text = ("Outlook\nThe company's outlook for the fourth quarter of fiscal 2027, which includes an additional week, is as follows:\n"
+                "Revenue is expected to be $130.0 billion, plus or minus 3%.\n")
+        rows = guidance.structured_guidance(text, 'saved')
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row['period'], 'fourth quarter of fiscal 2027')
+        self.assertEqual(row['target'], '$130.0 billion, plus or minus 3%')
+        self.assertEqual(row['units'], '$ billion')
+        self.assertIsNone(guidance._range(row))  # Never treat 3% as an absolute revenue bound.
+
+    def test_saved_quarter_outlook_preserves_revenue_tolerance(self):
+        run = Path(__file__).parents[1] / 'runs/NVDA_2026-12-10_11-16-07_EST'
+        if not run.exists():
+            self.skipTest('Saved filing evidence unavailable')
+        rows = guidance.structured_guidance((run / '8-K_exhibit_99_1.txt').read_text(), 'saved')
+        row = next(row for row in rows if row['metric'].lower() == 'revenue')
+        self.assertEqual(row['period'], 'fourth quarter of fiscal 2027')
+        self.assertEqual(row['target'], '$130.0 billion, plus or minus 3%')
+        self.assertEqual(row['line'], '136')
+
     def test_saved_guidance_distinguishes_sales_range_and_annual_capex(self):
         run = Path(__file__).parents[1] / 'runs/AMZN_2026-12-09_21-17-27_EST'
         if not run.exists():

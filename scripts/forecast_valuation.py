@@ -10,7 +10,7 @@ import math
 from datetime import date
 
 
-def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, guidance_growth: float | None = None, interim: dict | None = None, reference_price: float | None = None, discount_rate_override: float | None = None) -> dict:
+def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, guidance_growth: float | None = None, interim: dict | None = None, reference_price: float | None = None, discount_rate_override: float | None = None, guidance_kind: str | None = None) -> dict:
     """Value equity cash flows when an enterprise-value bridge is incomplete.
 
     CFO is after interest. Subtract capex and share compensation, assume debt
@@ -65,15 +65,38 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
             if min(ttm.values()) <= 0: raise ValueError('trailing inputs require review')
             prior=current
             current=ttm['cash_from_operations']-ttm['capex']-ttm['stock_compensation']
-            historical_growth=ttm['total_revenue']/values['total_revenue_current']-1
-        if current <= 0:
+            annual_growth = values['total_revenue_current']/values['total_revenue_prior']-1
+            period_growth = interim['total_revenue'][0]/interim['total_revenue'][1]-1
+            historical_growth = ((period_growth if interim.get('period_kind') == 'annual' else (annual_growth+period_growth)/2)
+                                 if config.get('normalize_capex') else ttm['total_revenue']/values['total_revenue_current']-1)
+        normalized = bool(config.get('normalize_capex', False))
+        if current <= 0 and not normalized:
             raise ValueError('cash from operations less capital spending and stock compensation is nonpositive; a supported recovery forecast is needed')
         # Start with the latest complete period. Averaging only when cash flow
         # rises creates a persistent downward bias; scenarios show uncertainty.
         base_cash = current
-        if guidance_growth is not None and (not math.isfinite(guidance_growth) or not -.5 <= guidance_growth <= .5):
+        if guidance_growth is not None and (not math.isfinite(guidance_growth) or guidance_growth <= -1 or (guidance_kind != 'quarterly_yoy' and not -.5 <= guidance_growth <= .5)):
             raise ValueError('guidance growth is invalid')
-        initial = max(-.10, min(.25, guidance_growth if guidance_growth is not None else historical_growth))
+        growth_cap = None if normalized else .25
+        if guidance_growth is not None and guidance_kind == 'quarterly_yoy' and config.get('quarterly_run_rate'):
+            # The quarter's year-over-year percentage is not an annual
+            # forecast. Translate its dollar change into an illustrative
+            # four-quarter change relative to current trailing revenue, and
+            # balance that run-rate with the observed trailing change.
+            previous_quarter = values['total_revenue_current']-interim['total_revenue'][1]
+            if previous_quarter <= 0:
+                raise ValueError('comparable guidance quarter is invalid')
+            guidance_annual_proxy = 4*previous_quarter*guidance_growth/ttm['total_revenue']
+            trailing_growth = ttm['total_revenue']/values['total_revenue_current']-1
+            initial = (guidance_annual_proxy+trailing_growth)/2
+            if initial <= -1:
+                raise ValueError('guided annual growth requires a recovery forecast')
+        elif guidance_growth is not None and guidance_kind == 'quarterly_yoy':
+            initial = (guidance_growth+historical_growth)/2
+        else:
+            initial = guidance_growth if guidance_growth is not None else historical_growth
+        if not normalized:
+            initial = max(-.10, min(growth_cap, initial))
         try:
             terminal, rate, spread, years = float(config['terminal_growth']), float(config['discount_rate']), float(config['discount_spread']), int(config['forecast_years'])
             if discount_rate_override is not None:
@@ -82,33 +105,113 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
             raise ValueError('forecast assumptions are missing or invalid') from None
         if not 2 <= years <= 20 or not 0 <= terminal < min(rate-spread, rate-.01) or spread < 0:
             raise ValueError('discount or growth assumptions are invalid')
-        def calculate(growth, discount):
-            flow = base_cash; pv = 0.; rows = []
-            for i in range(years):
-                g = growth+(terminal-growth)*i/(years-1)
-                flow *= 1+g
-                pv += flow/(1+discount)**(i+1)
-                rows.append({'year':i+1, 'growth':g, 'cash_flow':flow})
-            terminal_pv = flow*(1+terminal)/(discount-terminal)/(1+discount)**years
-            return {'per_share':(pv+terminal_pv)/shares, 'terminal_present_value':terminal_pv, 'rows':rows, 'discount_rate':discount}
-        cases = {name: calculate(max(-.10, min(.25, initial+offset)), rate+rate_offset)
-                 for name, offset, rate_offset in (('low',-.03,spread),('base',0,0),('high',.03,-spread))}
-        sensitivity = {name: calculate(initial, rate+offset) for name,offset in (('lower_rate',-.01),('higher_rate',.01))}
-        result = [cases[x]['per_share'] for x in ('low','base','high')]
-        if not result[0] <= result[1] <= result[2]: raise ValueError('scenario values are not ordered')
-        output = {'status':'computed','model':'owner_earnings_scenarios','inputs':values,'shares':shares,
-                'base_cash':base_cash,'anchor_method':'latest','historical_growth':historical_growth,'guidance_growth':guidance_growth,
-                'initial_growth':initial,'interim_evidence':interim,'low':result[0],'mid':result[1],'high':result[2],
-                'scenarios':cases,'discount_sensitivity':sensitivity}
-        # Favorable reinvestment stress, not a target: retain capital spending
-        # at the lower of the latest or preceding annual share of revenue,
-        # use stronger growth and a lower discount rate over a longer horizon.
         current_revenue = ttm['total_revenue'] if interim else values['total_revenue_current']
         current_cfo = ttm['cash_from_operations'] if interim else values['cash_from_operations_current']
         current_capex = ttm['capex'] if interim else values['capex_current']
         current_stock = ttm['stock_compensation'] if interim else values['stock_compensation_current']
         prior_revenue = values['total_revenue_current'] if interim else values['total_revenue_prior']
         prior_capex = values['capex_current'] if interim else values['capex_prior']
+        current_ratio, prior_ratio = current_capex/current_revenue, prior_capex/prior_revenue
+        earlier_ratio = values['capex_prior']/values['total_revenue_prior']
+        previous_revenue = values['total_revenue_current'] if interim else values['total_revenue_prior']
+        previous_cash = ((values['cash_from_operations_current']-values['stock_compensation_current']) if interim else
+                         (values['cash_from_operations_prior']-values['stock_compensation_prior']))
+        gross_margin = (current_cfo-current_stock)/current_revenue
+        increment = current_revenue-previous_revenue
+        incremental_margin = ((current_cfo-current_stock-previous_cash)/increment
+                              if increment > 0 else gross_margin)
+        # Incremental cash conversion is noisy and can exceed revenue when
+        # working capital reverses. Limit the scenario to economically valid
+        # margins and disclose it as an assumption, not management guidance.
+        incremental_margin = max(0., min(1., incremental_margin))
+        cash_targets = {'low':min(gross_margin,incremental_margin),
+                        'base':(gross_margin+incremental_margin)/2,
+                        'high':max(gross_margin,incremental_margin)}
+        terminal_capex = None
+        dep = concepts.get('depreciation') or {}
+        dep_current, dep_prior = dep.get('current') or {}, dep.get('prior') or {}
+        if normalized and config.get('terminal_reinvestment'):
+            amount = dep_current.get('val')
+            if (isinstance(amount, (int, float)) and not isinstance(amount, bool) and math.isfinite(amount) and amount >= 0
+                    and isinstance(dep_prior.get('val'), (int,float)) and not isinstance(dep_prior.get('val'),bool) and math.isfinite(dep_prior['val']) and dep_prior['val'] >= 0
+                    and dep_current.get('end') == facts.get('fiscal_year_end')
+                    and dep_prior.get('end') == facts.get('prior_fiscal_year_end')
+                    and dep_current.get('accn') == ((concepts.get('total_revenue') or {}).get('current') or {}).get('accn')
+                    and dep_prior.get('accn') == dep_current.get('accn')):
+                # A reported depreciation ratio is a proxy, not a disclosed
+                # maintenance budget. Add explicit terminal growth investment.
+                investment = float(config['reinvestment_rate'])
+                if not math.isfinite(investment) or investment < 0:
+                    raise ValueError('terminal reinvestment assumption is invalid')
+                terminal_capex = amount/values['total_revenue_current'] + terminal*investment
+        def calculate(growth, discount, capex_target=None, cash_target=None, allow_distress=False):
+            flow = base_cash; pv = 0.; rows = []
+            revenue = current_revenue
+            for i in range(years):
+                g = terminal+(growth-terminal)*(.5**(i/2)) if normalized else growth+(terminal-growth)*i/(years-1)
+                if normalized:
+                    revenue *= 1+g
+                    # The transition is a scenario, not an issuer-disclosed
+                    # split between maintenance and expansion spending.
+                    ratio = current_ratio+(capex_target-current_ratio)*min(1., i/4)
+                    if terminal_capex is not None and i >= 4:
+                        ratio += (min(capex_target,terminal_capex)-capex_target)*min(1.,(i-4)/max(1,years-5))
+                    # Apply the observed incremental conversion to revenue
+                    # added after the base period, not to all existing sales.
+                    gross_cash = current_cfo-current_stock+(revenue-current_revenue)*cash_target
+                    flow = gross_cash-revenue*ratio
+                else:
+                    flow *= 1+g
+                pv += flow/(1+discount)**(i+1)
+                rows.append({'year':i+1, 'growth':g, 'cash_flow':flow})
+            if normalized and flow <= 0 and allow_distress and not config.get('terminal_growth_consistency'):
+                # A loss-making continuation cannot support this perpetuity.
+                # Treat the bear equity claim as exhausted, rather than use a
+                # negative perpetual value or imply an unsupported recovery.
+                return {'per_share':0., 'terminal_present_value':0., 'rows':rows,
+                        'discount_rate':discount, 'distress_zero':True}
+            if normalized and flow <= 0 and not config.get('terminal_growth_consistency'):
+                raise ValueError('the modeled sustainable cash flow is nonpositive; a supported recovery forecast is needed')
+            if normalized and config.get('terminal_growth_consistency'):
+                # Continue the same cash-conversion equation beyond the
+                # explicit forecast. The base-period cash amount is fixed;
+                # only the revenue-linked part grows in the perpetuity.
+                fixed_cash = current_cfo-current_stock-current_revenue*cash_target
+                revenue_cash = revenue*(1+terminal)*(cash_target-ratio)
+                terminal_pv = (fixed_cash/discount + revenue_cash/(discount-terminal))/(1+discount)**years
+                if (terminal_pv <= 0 or pv+terminal_pv <= 0) and allow_distress:
+                    return {'per_share':0., 'terminal_present_value':0., 'rows':rows,
+                            'discount_rate':discount, 'distress_zero':True}
+                if terminal_pv <= 0 or pv+terminal_pv <= 0:
+                    raise ValueError('continuing cash flow does not support a positive terminal value')
+            else:
+                terminal_pv = flow*(1+terminal)/(discount-terminal)/(1+discount)**years
+            return {'per_share':(pv+terminal_pv)/shares, 'terminal_present_value':terminal_pv, 'rows':rows, 'discount_rate':discount}
+        targets = {'low': current_ratio, 'base': (prior_ratio+earlier_ratio)/2, 'high': min(current_ratio, prior_ratio, earlier_ratio)} if interim else {'low': current_ratio, 'base': (current_ratio+prior_ratio)/2, 'high': min(current_ratio, prior_ratio)}
+        # If spending fell, the bear case retains the higher prior intensity.
+        targets['low'] = max(prior_ratio, (current_ratio+prior_ratio)/2) if config.get('terminal_reinvestment') else max(current_ratio, prior_ratio)
+        cases = {name: calculate(max(-.99, initial+offset) if normalized else max(-.10, min(growth_cap, initial+offset)), rate+rate_offset, targets[name], cash_targets[name], allow_distress=name == 'low')
+                 for name, offset, rate_offset in (('low',-.03,spread),('base',0,0),('high',.03,-spread))}
+        sensitivity = {name: calculate(initial, rate+offset, targets['base'], cash_targets['base']) for name,offset in (('lower_rate',-.01),('higher_rate',.01))}
+        result = [cases[x]['per_share'] for x in ('low','base','high')]
+        if not result[0] <= result[1] <= result[2]: raise ValueError('scenario values are not ordered')
+        output = {'status':'computed','model':'owner_earnings_scenarios','inputs':values,'shares':shares,
+                'base_cash':base_cash,'anchor_method':'latest','historical_growth':historical_growth,'guidance_growth':guidance_growth,
+                'initial_growth':initial,'interim_evidence':interim,'low':result[0],'mid':result[1],'high':result[2],
+                'scenarios':cases,'discount_sensitivity':sensitivity}
+        if guidance_kind == 'quarterly_yoy':
+            output['guidance_kind'] = guidance_kind
+            if config.get('quarterly_run_rate'):
+                output['guidance_annual_proxy'] = guidance_annual_proxy
+        # Favorable reinvestment stress, not a target: retain capital spending
+        # at the lower of the latest or preceding annual share of revenue,
+        # use stronger growth and a lower discount rate over a longer horizon.
+        if normalized:
+            output['capex_normalization'] = {'current_ratio': current_ratio, 'prior_ratio': prior_ratio, 'targets': targets}
+            output['cash_conversion'] = {'current_margin':gross_margin, 'incremental_margin':incremental_margin, 'targets':cash_targets}
+            if terminal_capex is not None:
+                output['terminal_capex_basis'] = {'depreciation': amount, 'annual_revenue': values['total_revenue_current'],
+                    'growth_reinvestment_per_revenue': investment, 'ratio': terminal_capex}
         stress_capex = min(current_capex, current_revenue * prior_capex / prior_revenue)
         stress_cash = current_cfo - stress_capex - current_stock
         stress_growth = max(.10, min(.25, historical_growth + .05))
@@ -125,11 +228,24 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
                 'per_share': (pv + tv) / shares}
         # This reverses the same cash-flow model; it is not a market forecast.
         if isinstance(reference_price, (int, float)) and not isinstance(reference_price, bool) and math.isfinite(reference_price) and reference_price > 0:
-            lower, upper = -.9, 2.0
-            if calculate(lower, rate)['per_share'] <= reference_price <= calculate(upper, rate)['per_share']:
+            upper = 2.0
+            lower = -.9
+            lower_value = None
+            for candidate in (-.9, -.5, -.2, 0., .1):
+                try:
+                    lower_value = calculate(candidate, rate, targets['base'], cash_targets['base'])['per_share']
+                    lower = candidate
+                    break
+                except ValueError:
+                    continue
+            try:
+                upper_value = calculate(upper, rate, targets['base'], cash_targets['base'])['per_share']
+            except ValueError:
+                upper_value = None
+            if lower_value is not None and upper_value is not None and lower_value <= reference_price <= upper_value:
                 for _ in range(80):
                     mid = (lower + upper) / 2
-                    if calculate(mid, rate)['per_share'] < reference_price:
+                    if calculate(mid, rate, targets['base'], cash_targets['base'])['per_share'] < reference_price:
                         lower = mid
                     else:
                         upper = mid

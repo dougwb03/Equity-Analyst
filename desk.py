@@ -324,9 +324,21 @@ def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
                        'It forecasts operating cash flow after capital spending and stock compensation. This owner-earnings approximation assumes no net new borrowing; it is not conventional free cash flow to equity. ')
         if price_value:
             explanation += f"The filing-time close was ${float(price_value.group(1).replace(',', '')):,.2f} on {price_value.group(2)}. "
+        upside = re.search(r'(?m)^- Implied upside or downside versus the reference price: (.+)$', match.group(1))
+        if upside:
+            explanation += 'Compared with that price, the scenarios imply ' + upside.group(1) + ' '
+        details = re.search(r'(?m)^- Base operating assumptions: (.+)$', match.group(1))
+        if details:
+            explanation += 'Base operating assumptions: ' + details.group(1) + ' '
+        terminal = re.search(r'(?m)^- Long-term capital spending: (.+)$', match.group(1))
+        if terminal:
+            explanation += 'Long-term capital spending: ' + terminal.group(1) + ' '
         assumptions = re.search(r'(?m)^- Initial base growth assumption: ([^;]+); base equity discount rate: ([^;]+); terminal growth assumption: ([^.]+(?:\.\d+)?%).', match.group(1))
         if assumptions:
             explanation += f'Base assumptions are {assumptions.group(1)} initial growth, a {assumptions.group(2)} discount rate and {assumptions.group(3)} terminal growth. '
+        growth_basis = re.search(r'(?m)^- Growth basis: (.+)$', match.group(1))
+        if growth_basis:
+            explanation += 'Growth basis: ' + growth_basis.group(1) + ' '
         sensitivity = re.search(r'(?m)^- Discount-rate sensitivity[^:]*: ([\d.]+)% gives ([\d,.]+) per share; ([\d.]+)% gives ([\d,.]+) per share', match.group(1))
         if sensitivity:
             a, b, c, d = sensitivity.groups()
@@ -465,7 +477,7 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     rationale = decision_match.group(2) if decision_match else "See the saved worksheet for the supported decision."
     value_section = re.search(r'(?ms)^## Price, value, and liquidity\s*\n(.*?)(?=^## |\Z)', worksheet_text)
     value_lines = value_section.group(1).splitlines() if value_section else []
-    valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- not computed:', '- Discount-rate sensitivity,', '- Favorable reinvestment stress:', '- Latest trailing cash flow,'))]
+    valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- Implied upside or downside', '- Initial base growth assumption:', '- Growth basis:', '- Base operating assumptions:', '- Long-term capital spending:', '- Growth horizon:', '- not computed:', '- Discount-rate sensitivity,', '- Favorable reinvestment stress:', '- Latest trailing cash flow,'))]
     valuation_summary = ' '.join(valuation_summary) if valuation_summary else 'The worksheet does not provide a valuation range.'
     decision_class = {"Buy": "buy", "Hold": "hold", "Sell": "sell"}.get(action, "hold")
     thesis = read_packet(run_dir / "bull_bear_thesis.json")
@@ -500,7 +512,7 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
         team = team_path.read_text(encoding='utf-8')
         overview = section(team, 'Overview')
         position = section(team, 'Market Positioning and Growth Outlook')
-        if 'Analytical assessments, not issuer-reported facts.' in position:
+        if overview or position:
             selected = [line for line in position.splitlines() if line.startswith(('**Demand momentum:', '**Expansion capacity:', '**Strategic durability:', '**Guidance revision:', 'Management outlook:')) and 'not scored' not in line]
             content = overview + '\n\n' + '\n\n'.join(selected)
             content = sanitize_client_text(content)
@@ -561,7 +573,7 @@ header p{{margin:5px 0 0;color:#dcecff}} h1{{margin:0;font-size:2rem}} h2{{font-
 .note{{color:var(--muted);font-size:.92rem}} footer{{color:var(--muted);font-size:.82rem;margin-top:20px}} code{{background:#edf3f9;padding:2px 5px;border-radius:4px}} @media(max-width:600px){{main{{padding:14px}}header{{padding:22px}}}}
 </style></head><body><main>
 <header><div class="eyebrow">Team Ledger · client brief</div><h1>{text(ticker)} investment brief</h1><p>Readable companion to the saved, verified Markdown report · {text(created)}</p></header>
-<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p>{synthesis_conflict}<p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
+<section class="decision {decision_class}"><div class="eyebrow">Worksheet decision — authoritative</div><div class="action">{text(action)}</div><p>{text(rationale)}</p><p class="note">This model-based research conclusion does not guarantee the estimated value or future return.</p>{synthesis_conflict}<p>{text(valuation_summary)}</p><p class="note">Forecast values are illustrative unless the worksheet says otherwise. This brief does not change the worksheet recommendation. Read <code>final_desk_report.md</code> and <code>verified_report.md</code> for the complete evidence and verification record.</p></section>
 {company_context}
 <section class="section"><h2>Operating snapshot</h2><div class="grid">{cards}</div></section>
 <section class="section"><h2>Special-feature investor signals</h2>
@@ -655,7 +667,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
                        f"the year ended {revenue[1]} baseline of {money(revenue[0])} and {operating[0]/revenue[0]:.1%}. "
                        f"A sustained improvement or deterioration in both could change the worksheet assessment. {revenue[2]} {operating[2]}")
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
-          "## Client decision", decision, monitor, "",
+          "## Client decision", decision, "This model-based research conclusion does not guarantee the estimated value or future return.", monitor, "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
           "", "## Appendix — verification and methodology", "",
@@ -710,6 +722,29 @@ def save_discount_inputs(run_dir: Path, accepted: str) -> None:
                 'treasury': {'series': 'DGS10', 'source': 'Federal Reserve via ALFRED', 'vintage_date': vintage, 'observations': observations}}
         output.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, requests.RequestException):
+        # Reuse a saved point-in-time benchmark only for the same issuer and
+        # earnings release, and only when it passes the normal dated-input
+        # checks against this run's own market history.
+        from scripts.cost_of_equity import estimate
+        selection = read_packet(run_dir / '02_step_2_output.json')
+        release = selection.get('8-K') or {}
+        ticker = str(read_packet(run_dir / 'run_manifest.json').get('ticker') or '').upper()
+        if re.fullmatch(r'[A-Z][A-Z0-9.\-]{0,14}', ticker):
+            for previous in sorted(run_dir.parent.glob(ticker + '_*'), reverse=True):
+                if previous == run_dir:
+                    continue
+                old_release = (read_packet(previous / '02_step_2_output.json').get('8-K') or {})
+                if not release.get('accession') or old_release.get('accession') != release.get('accession') or old_release.get('accepted') != release.get('accepted'):
+                    continue
+                saved = read_packet(previous / 'discount_inputs.json')
+                try:
+                    own_market = read_packet(run_dir / 'market_data.json')
+                    day = own_market['valuation_price']['date']
+                    if estimate(own_market, saved, .05, day, accepted):
+                        output.write_text(json.dumps(saved, indent=2) + '\n', encoding='utf-8')
+                        return
+                except (OSError, KeyError, TypeError, ValueError):
+                    continue
         output.write_text(json.dumps({'status': 'unavailable', 'reason': 'dated benchmark or Treasury evidence is unavailable'}) + '\n', encoding='utf-8')
 
 
