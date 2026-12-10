@@ -468,8 +468,9 @@ with dashboard_tab:
         target_peer = relative_packet.get('target', {}) if isinstance(relative_packet.get('target'), dict) else {}
         if result_supported(relative_packet.get('peers', []), relative_result, target_peer) and isinstance(target_peer.get('p_e'), (int, float)):
             signal_cards.append(('Trailing P/E', f"{target_peer['p_e']:.1f}×", f"Eligible-peer median {relative_result['peer_median_p_e']:.1f}×; filing-time comparison, not intrinsic value."))
-        revisions = data['guidance'].get('guidance_revisions') or []
-        current_revisions = [row for row in revisions if data['guidance'].get('current_accession') and isinstance(row, dict) and isinstance(row.get('current'), dict) and row['current'].get('accession') == data['guidance'].get('current_accession') and row.get('change') in ('raised', 'cut', 'reaffirmed', 'mixed')]
+        from scripts.guidance_presentation import guidance_presentation
+        checked_guidance = guidance_presentation(report.parent)
+        current_revisions = [row for row in checked_guidance['revisions'] if row['current'].get('accession') == checked_guidance.get('current_accession') and row.get('change') in ('raised', 'cut', 'reaffirmed', 'mixed')]
         if current_revisions:
             item = current_revisions[0]
             signal_cards.append((f"{item.get('metric', 'Guidance')} guidance", item['change'].capitalize(), f"{item.get('period', 'period not established')} · {item.get('basis', 'basis not established')}. See Unique Features for the targets."))
@@ -604,46 +605,79 @@ with features_tab:
         if 'Analytical assessments, not issuer-reported facts.' in positioning:
             with st.expander('Strategic positioning assessments'):
                 st.markdown(report_for_page(sanitize_client_text(positioning)))
-        delivery = guidance.get('guidance_delivery', [])
-        st.markdown('### Guidance delivery')
+        from scripts.guidance_presentation import guidance_presentation, chart_groups, management_commentary, revision_table
+        from scripts.guidance_monitor import format_guidance_actual
+        presented = guidance_presentation(report.parent)
+        delivery = presented['delivery']
+        st.markdown('### Interactive guidance tracker')
+        st.caption('Compare management forecasts with earlier forecasts and, where the metric and accounting basis match, reported actuals.')
+        groups = chart_groups(presented)
+        if groups:
+            metrics = sorted({item['metric'] for item in groups.values()}, key=str.casefold)
+            current_metrics = [row['metric'] for row in presented['rows'] if row.get('accession') == presented.get('current_accession') and row['metric'] in metrics]
+            preferred_metric = next((metric for metric in current_metrics if re.search(r'\b(?:revenue|sales)\b', metric, re.I)), current_metrics[0] if current_metrics else metrics[0])
+            selected_metric = st.selectbox('Guidance metric', metrics, index=metrics.index(preferred_metric), key=f'guidance_metric_{report.parent.name}')
+            choices = {f"{item['period']} · {item['units']} · {item['basis']}": item for item in groups.values() if item['metric'] == selected_metric}
+            periods = sorted(choices)
+            accession = str(presented.get('current_accession') or '')
+            preferred_period = max(periods, key=lambda choice: (any(accession and accession in point['source'] for point in choices[choice]['points'].values()), max(point['date'] for point in choices[choice]['points'].values())))
+            selected_period = st.selectbox('Forecast period and basis', periods, index=periods.index(preferred_period), key=f'guidance_period_{report.parent.name}_{selected_metric}')
+            group = choices[selected_period]
+            unit = group['units']
+            factor = 1_000_000_000 if unit == '$ billion' else 1_000_000 if unit in ('$ million', 'million shares') else 1
+            unit_label = {'$ billion':'USD billions', '$ million':'USD millions', '$ per diluted share':'USD per diluted share', 'million shares':'million shares', 'percent':'percent'}.get(unit, unit)
+            points = sorted(group['points'].values(), key=lambda x: (x['date'], x['source']))
+            frame = pd.DataFrame([{**item, 'low':item['low']/factor, 'high':item['high']/factor, 'mid':(item['low']+item['high'])/(2*factor)} for item in points])
+            base = alt.Chart(frame).encode(x=alt.X('date:T', title='Release date', axis=alt.Axis(format='%b %Y', labelAngle=-30)))
+            tips = [alt.Tooltip('date:T', title='Release date'), alt.Tooltip('target:N', title='Disclosed guidance'), alt.Tooltip('source:N', title='Source')]
+            band = base.mark_rule(color='#3e7776', strokeWidth=5).encode(y=alt.Y('low:Q', title=f'{selected_metric} ({unit_label})', scale=alt.Scale(zero=False)), y2='high:Q', tooltip=tips)
+            midpoint = base.mark_line(point=True, color='#3e7776').encode(y=alt.Y('mid:Q', title=f'{selected_metric} ({unit_label})', scale=alt.Scale(zero=False)), tooltip=tips)
+            layers = [band, midpoint]
+            actual_points = group['actuals']
+            if actual_points:
+                actual_frame = pd.DataFrame([{**item, 'value':item['value']/factor} for item in actual_points])
+                layers.append(alt.Chart(actual_frame).mark_point(filled=True, color='#1d3f67', size=105, shape='diamond').encode(x=alt.X('date:T', title='Release date', axis=alt.Axis(format='%b %Y', labelAngle=-30)), y=alt.Y('value:Q', title=f'{selected_metric} ({unit_label})', scale=alt.Scale(zero=False)), tooltip=[alt.Tooltip('date:T', title='Reported date'), alt.Tooltip('display:N', title='Reported actual'), alt.Tooltip('outcome:N', title='Against guidance'), alt.Tooltip('source:N', title='Source')]))
+            st.altair_chart(alt.layer(*layers).properties(height=270), use_container_width=True)
+            st.caption('Teal bars show the disclosed range; the line joins range midpoints. Blue diamonds show comparable reported actuals. The earliest saved target may not be the original.')
+            download_rows = [{'Type':'Management guidance','Release date':p['date'],'Metric':selected_metric,'Forecast period':group['period'],'Basis':group['basis'],'Guidance or actual':p['target'],'Outcome':'','Source':p['source']} for p in points]
+            download_rows += [{'Type':'Reported actual','Release date':p['date'],'Metric':selected_metric,'Forecast period':group['period'],'Basis':group['basis'],'Guidance or actual':p['display'],'Outcome':p['outcome'],'Source':p['source']} for p in actual_points]
+            st.download_button('Download selected guidance (CSV)', data=pd.DataFrame(download_rows).to_csv(index=False).encode('utf-8'), file_name=f"{report.parent.name}_guidance.csv", mime='text/csv', key='guidance_download')
+        elif presented['rows']:
+            st.caption('The saved disclosures contain guidance, but no numerical range can be charted safely.')
+        else:
+            st.caption('No source-matched guidance was found in these saved releases.')
         if delivery:
+            st.markdown('#### Historical guidance accuracy')
             counts = {outcome: sum(row.get('outcome') == outcome for row in delivery) for outcome in ('exceeded', 'met', 'missed')}
             cols = st.columns(4)
             for col, label, value in zip(cols, ('Comparable results', 'Exceeded', 'Met', 'Missed'), (len(delivery), counts['exceeded'], counts['met'], counts['missed'])):
                 col.metric(label, value)
             st.caption('Comparable saved observations only. A small sample does not establish management forecasting skill.')
-            from scripts.guidance_monitor import format_guidance_actual
-            st.dataframe(pd.DataFrame([{'Metric': x.get('metric'), 'Period': x.get('period'), 'Guidance': x.get('guidance'), 'Actual': format_guidance_actual(x.get('actual', {})), 'Outcome': x.get('outcome'), 'Source': f"{x.get('actual', {}).get('accession', '')} · {x.get('actual', {}).get('source_file', '')}:{x.get('actual', {}).get('line', '')}"} for x in delivery]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame([{'Metric': x.get('metric'), 'Period': x.get('period'), 'Earlier guidance': x.get('guidance'), 'Reported actual': format_guidance_actual(x.get('actual', {})), 'Outcome': x.get('outcome'), 'Guidance source': f"{x['guidance_source']['source_file']}:{x['guidance_source']['line']}", 'Actual source': f"{x['actual']['source_file']}:{x['actual']['line']}"} for x in delivery]), hide_index=True, use_container_width=True)
             for row in delivery:
                 actual = row.get('actual', {})
                 if actual.get('note'):
                     st.caption(f"{row.get('period')}: {actual['note']} Source: {actual.get('source_file', '')} line {actual.get('note_line', '')}.")
                 if row.get('rounding_boundary'):
                     st.caption(f"{row.get('period')}: the reported result equals a guidance boundary; the unrounded result could fall on either side.")
-        else:
-            st.info('No comparable guidance and actual results are established in this saved run.')
-        revisions = guidance.get('guidance_revisions', [])
-        st.markdown('### Management guidance revisions')
+        revisions = presented['revisions']
         if revisions:
-            options = sorted({f"{r.get('metric')} · {r.get('period')} · {r.get('units')} · {r.get('basis')}" for r in revisions})
-            selected_revision = st.selectbox('Compare one metric and period', options, key='revision_metric')
-            group = [r for r in revisions if f"{r.get('metric')} · {r.get('period')} · {r.get('units')} · {r.get('basis')}" == selected_revision]
-            st.dataframe(pd.DataFrame([{'Prior date': r['prior'].get('filed'), 'Prior guidance': r['prior'].get('target'), 'New date': r['current'].get('filed'), 'New guidance': r['current'].get('target'), 'Change': r.get('change')} for r in group]), hide_index=True, use_container_width=True)
-            from scripts.guidance_monitor import _range
-            points = {}
-            for row in group:
-                for revision in (row['prior'], row['current']):
-                    interval = _range(revision)
-                    if interval and interval[0] is not None and interval[1] is not None and revision.get('filed'):
-                        factor = 1_000_000_000 if group[0].get('units') == '$ billion' else 1_000_000 if group[0].get('units') in ('$ million', 'million shares') else 1
-                        points[revision['filed']] = {'Date': revision['filed'], 'Low': float(interval[0]) / factor, 'High': float(interval[1]) / factor}
-            if len(points) > 1:
-                frame = pd.DataFrame(sorted(points.values(), key=lambda item: item['Date']))
-                chart = alt.Chart(frame).mark_line(point=True).encode(x=alt.X('Date:T'), y=alt.Y('value:Q', title=f"Guidance ({group[0].get('units')})", scale=alt.Scale(zero=False)), color='bound:N', tooltip=['Date:T', 'bound:N', alt.Tooltip('value:Q', format=',.2f')]).transform_fold(['Low', 'High'], as_=['bound', 'value']).properties(height=220)
-                st.altair_chart(chart, use_container_width=True)
-            st.caption('The earliest saved target may not be the original. Higher or lower numerical guidance is not automatically good or bad.')
-        else:
-            st.info('Comparable guidance revisions are not available in this saved run.')
+            st.markdown('#### Comparable guidance revisions')
+            table = pd.DataFrame(revision_table(presented))
+            colors = {'Raised':'color: #147a58; font-weight: 600', 'Lowered':'color: #a73c42; font-weight: 600', 'Unchanged':'color: #617184', 'Mixed':'color: #9a6400'}
+            style = table.style
+            color_cells = getattr(style, 'map', None) or style.applymap
+            st.dataframe(color_cells(lambda value: colors.get(value, ''), subset=['Revision']), hide_index=True, use_container_width=True)
+            st.caption('A higher or lower numerical target is not automatically favorable or unfavorable. Sources and accounting basis appear in the table.')
+        commentary = management_commentary(presented)
+        if commentary:
+            st.markdown('### Management commentary')
+            for index, quote in enumerate(commentary):
+                with st.container(border=True):
+                    st.markdown(report_for_page(f"**{quote['topic']}** · {quote['date']}\n\n> {quote['quote']}\n\n**{quote['speaker']}**"))
+                    st.caption(f"{quote['implication']} Source: {quote['source_file']}:{quote['line']} · accession {quote['accession']}.")
+                    document = presented['documents'][quote['source_file']]
+                    st.download_button('Download source filing', data=document['text'].encode('utf-8'), file_name=Path(quote['source_file']).name, mime='text/plain', key=f'commentary_source_{index}')
         st.markdown('### Peer comparison')
         from scripts.peer_interpretation import interpretation, recent_context, eligible
         relative_packet = packet(report.parent / 'relative_value.json')
@@ -653,13 +687,15 @@ with features_tab:
         peer_rows = [] if saved_mix_mismatch(peer.get('target', {}), peer.get('peers', [])) else [peer.get('target', {}), *eligible(peer.get('peers', []))]
         peer_rows = [r for r in peer_rows if r.get('ticker') and (isinstance(r.get('p_e'), (int, float)) or isinstance(r.get('operating_margin'), (int, float)))]
         if peer_rows:
-            st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin (%)': r['operating_margin'] * 100 if isinstance(r.get('operating_margin'), (int, float)) else None, 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
-            selected_measure = st.radio('Peer measure', ['P/E', 'Operating margin'], horizontal=True, key='peer_measure')
-            key = 'p_e' if selected_measure == 'P/E' else 'operating_margin'
-            chart_rows = [{'Ticker': r['ticker'], 'Value': r[key] * (100 if key == 'operating_margin' else 1)} for r in peer_rows if isinstance(r.get(key), (int, float))]
+            st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Revenue growth (%)': r['revenue_growth'] * 100 if isinstance(r.get('revenue_growth'), (int, float)) else None, 'Operating margin (%)': r['operating_margin'] * 100 if isinstance(r.get('operating_margin'), (int, float)) else None, 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
+            measures = {'P/E':'p_e', 'Revenue growth':'revenue_growth', 'Operating margin':'operating_margin'}
+            available_measures = [label for label,key in measures.items() if any(isinstance(r.get(key), (int,float)) and not isinstance(r.get(key), bool) for r in peer_rows)]
+            selected_measure = st.radio('Peer measure', available_measures, horizontal=True, key='peer_measure')
+            key = measures[selected_measure]
+            chart_rows = [{'Ticker': r['ticker'], 'Value': r[key] * (100 if key != 'p_e' else 1)} for r in peer_rows if isinstance(r.get(key), (int, float)) and not isinstance(r.get(key), bool)]
             if chart_rows:
-                st.altair_chart(alt.Chart(pd.DataFrame(chart_rows)).mark_bar(color='#1d70b7').encode(x=alt.X('Ticker:N'), y=alt.Y('Value:Q', title=selected_measure + (' (%)' if key == 'operating_margin' else ' (×)')), tooltip=['Ticker:N', alt.Tooltip('Value:Q', format='.2f')]).properties(height=220), use_container_width=True)
-            st.caption('Fiscal periods can differ. A peer discount or premium alone does not establish fair value.')
+                st.altair_chart(alt.Chart(pd.DataFrame(chart_rows)).mark_bar(color='#1d70b7').encode(x=alt.X('Ticker:N'), y=alt.Y('Value:Q', title=selected_measure + (' (×)' if key == 'p_e' else ' (%)')), tooltip=['Ticker:N', alt.Tooltip('Value:Q', format='.2f')]).properties(height=220), use_container_width=True)
+            st.caption('Companies can differ in products, revenue mix, growth and profitability. Fiscal periods can differ, and a peer discount or premium alone does not establish fair value.')
         for title, filename in [('Bull / Base / Bear monitors', 'bull_bear_thesis.md'), ('Cross-feature investment synthesis', 'investment_synthesis.md'), ('External analyst-consensus context', 'analyst_consensus.md'), ('Guidance credibility and supporting evidence', 'guidance_credibility.md')]:
             path = report.parent / filename
             if path.exists():

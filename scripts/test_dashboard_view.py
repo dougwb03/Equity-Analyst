@@ -89,6 +89,36 @@ class DashboardDataTests(unittest.TestCase):
 
 
 class DashboardStreamlitTests(unittest.TestCase):
+    def test_guidance_controls_render_saved_ranges_actuals_and_sources(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest('Streamlit is not installed')
+        app=AppTest.from_file(str(ROOT/'app.py'), default_timeout=40).run()
+        for name in ('LULU_2026-12-09_17-46-00_EST', 'SNOW_2026-12-09_10-18-35_EST', 'NVDA_2026-12-10_13-47-51_EST'):
+            run=ROOT/'runs'/name
+            if not run.exists(): self.skipTest('Saved filing packet is unavailable')
+            app.session_state['last_report']=str(run/'final_desk_report.md')
+            with patch('subprocess.Popen', side_effect=AssertionError('Interactions must not rerun the desk')):
+                app.run()
+                self.assertFalse(app.exception)
+                metric=next(x for x in app.selectbox if x.label=='Guidance metric')
+                period=next(x for x in app.selectbox if x.label=='Forecast period and basis')
+                self.assertTrue(metric.options)
+                self.assertTrue(period.options)
+                specs=[json.loads(chart.proto.spec) for chart in app.get('vega_lite_chart')]
+                self.assertTrue(any(any(layer.get('mark',{}).get('type')=='rule' for layer in spec.get('layer',[])) for spec in specs))
+                self.assertTrue(any(x.label=='Download selected guidance (CSV)' for x in app.get('download_button')))
+                self.assertTrue(any(x.label=='Download source filing' for x in app.get('download_button')))
+                if name.startswith('LULU'):
+                    metric.select('net revenue').run()
+                    period=next(x for x in app.selectbox if x.label=='Forecast period and basis')
+                    option=next(x for x in period.options if x.startswith('third quarter of 2026'))
+                    period.select(option).run()
+                    self.assertFalse(app.exception)
+                    specs=[json.loads(chart.proto.spec) for chart in app.get('vega_lite_chart')]
+                    self.assertTrue(any(any(layer.get('mark',{}).get('shape')=='diamond' for layer in spec.get('layer',[])) for spec in specs))
+
     def test_startup_failure_is_readable_and_does_not_create_a_result(self):
         try:
             from streamlit.testing.v1 import AppTest

@@ -428,21 +428,50 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
             pass
     guidance = data['guidance']
     from scripts.company_position import guidance_context
+    from scripts.guidance_presentation import guidance_presentation, guidance_interpretation, management_commentary, summary_guidance
+    presented = guidance_presentation(run)
     try:
-        revision = guidance_context(run)
+        revenue_revisions = [row for row in guidance.get('guidance_revisions', [])
+                             if row.get('current', {}).get('accession') == guidance.get('current_accession')
+                             and re.fullmatch(r'(?:net |total |product )?revenue(?: growth)?', str(row.get('metric', '')), re.I)
+                             and row.get('change') in ('cut', 'raised', 'reaffirmed')]
+        exceeded = [row for row in guidance.get('guidance_delivery', []) if row.get('outcome') == 'exceeded'
+                    and row.get('actual', {}).get('accession') == guidance.get('current_accession')]
+        revision = guidance_context(run) if revenue_revisions and all(row in presented['revisions'] for row in revenue_revisions) and all(row in presented['delivery'] for row in exceeded) else ''
     except (TypeError, KeyError, AttributeError, ValueError):
         revision = ''
-    delivery = guidance.get('guidance_delivery') or []
-    guidance_action = guidance.get('guidance_action')
-    if revision or delivery or guidance_action in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
+    delivery = presented['delivery']
+    summary_rows = summary_guidance(presented)
+    if revision or delivery or summary_rows:
         lines += ['', '## Management guidance and delivery']
+        if summary_rows:
+            lines += ['', '| Metric | Forecast period | Previous guidance | Latest guidance | Revision |',
+                      '|---|---|---|---|---|']
+            icons = {'Raised':'🟢', 'Lowered':'🔴', 'Unchanged':'⚪', 'Mixed':'🟠', 'Not compared':'⚪'}
+            def cell(value):
+                return str(value).replace('|', '\\|').replace('\n', ' ')
+            for row in summary_rows:
+                direction = f"{icons.get(row['Revision'], '⚪')} {row['Revision']}"
+                lines.append('| ' + ' | '.join(cell(row[k]) for k in ('Metric','Forecast period','Previous guidance','Latest guidance')) + ' | ' + direction + ' |')
+            lines += ['', 'Previous and latest guidance use matching metric, forecast period, units and accounting basis. A dash means no comparable previous target was established.',
+                      'Sources: ' + '; '.join(dict.fromkeys(source for row in summary_rows for source in (row['Previous source'], row['Latest source']) if source)) + '.']
+            current_revisions = [r for r in presented['revisions'] if r['current']['accession'] == presented['current_accession']]
+            if current_revisions:
+                current_revisions.sort(key=lambda r: (r['change'] in ('raised', 'cut'), bool(re.search(r'\b(?:revenue|sales)\b', r['metric'], re.I))), reverse=True)
+                lines += ['', guidance_interpretation(current_revisions[0])]
         if revision:
-            lines.append(revision)
-        elif guidance_action in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
-            lines.append(f"The saved guidance monitor records management's outlook as {guidance_action}. See the guidance record for the metric, period and basis.")
-        recent = [x for x in delivery if isinstance(x, dict) and x.get('actual', {}).get('accession') == guidance.get('current_accession') and x.get('outcome') in ('exceeded', 'met', 'missed')]
+            lines += ['', revision]
+        recent = [x for x in presented['delivery'] if x.get('actual', {}).get('accession') == presented.get('current_accession')]
+        if recent:
+            lines += ['', '**Reported actuals, separate from forecasts**']
+        from scripts.guidance_monitor import format_guidance_actual
         for item in recent[:2]:
-            lines.append(f"- {item.get('metric', 'Reported result')} — {item.get('period', 'period not established')}: {item['outcome']} the comparable saved guidance.")
+            actual = item['actual']
+            lines.append(f"- {item['metric']} — {item['period']}: {format_guidance_actual(actual)} {item['outcome']} the earlier {item['guidance']} range. Source: {actual['source_file']}:{actual['line']}.")
+    quotes = management_commentary(presented, limit=1)
+    if quotes:
+        quote = quotes[0]
+        lines += ['', '## Management commentary', f"“{quote['quote']}” — {quote['speaker']}, {quote['date']}. Source: {quote['source_file']}:{quote['line']} ({quote['accession']}).", '', quote['implication']]
     strategy = strategy_highlights(section(saved_report, 'Future Developments and Strategic Recommendations'), limit=2)
     if not strategy:
         from scripts.company_position import strategy_section
@@ -534,7 +563,8 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
     if peer:
         sentences = re.split(r'(?<=[.!?])\s+', peer[0])
         peer = [' '.join(sentences[:1 if 'not established' in sentences[0].lower() else 2])]
-    guidance = [x.lstrip('- ').strip() for x in section(summary, 'Management guidance and delivery').splitlines() if x.strip()][:3]
+    guidance = [x.lstrip('- ').strip() for x in section(summary, 'Management guidance and delivery').splitlines()
+                if x.strip() and not x.lstrip().startswith('|') and not x.startswith(('Sources:', 'Previous and latest guidance'))][:3]
     strategy = paragraphs('Strategic developments', 2)
     analyst = packet(run / 'analyst_consensus.json')
     consensus = [f"Provider category: {analyst['recommendation']}. External context does not determine the worksheet decision."] if analyst.get('status') == 'available' and analyst.get('recommendation') else []
