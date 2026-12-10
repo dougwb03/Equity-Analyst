@@ -120,7 +120,7 @@ def build(run_dir: Path):
     facts = packet(run_dir, 'facts.json')
     annual = lines(run_dir / '10-K.txt')
     release = lines(run_dir / '8-K_exhibit_99_1.txt')
-    business = pick(annual, [r'^our platform is .*powers .*cloud', r'^our company operates in .*lines of business', r'^we (?:offer|provide|sell|design|develop) (?:a |an |our )?(?:comprehensive |broad |global |number of |range of )?(?:line |portfolio |platform |products|services)', r'^we sell our platform', r'^we generate (?:net )?revenue'], max_len=500)
+    business = pick(annual, [r'^our platform is .*powers .*cloud', r'^our company operates in .*lines of business', r'^the company designs?, manufactures? and markets?\b', r'^with .{0,100}\b(?:is|are)\b.{0,100}\bmanufacturer of\b', r'^we (?:offer|provide|sell|design|develop) (?:a |an |our )?(?:comprehensive |broad |global |number of |range of )?(?:line |portfolio |platform |products|services)', r'^we sell our platform', r'^we generate (?:net )?revenue'], max_len=700)
     if not business:
         from scripts.peer_suitability import principal_business
         annual_text='\n'.join(annual)
@@ -130,28 +130,41 @@ def build(run_dir: Path):
             candidate=pick(section.splitlines()[:30], [r'\bwe (?:build|develop|provide|offer|sell)\b.*\b(?:platform|software|products?|services?|tools|applications?)\b'], max_len=700)
             if candidate:
                 business=(annual_text.count('\n',0,offset)+candidate[0],candidate[1])
-    period = pick(release, [r'^for the (?:first|second|third|fourth) quarter of .* compared to', r'financial results for the (?:first|second|third|fourth) quarter', r'reports (?:financial results for the )?(?:first|second|third|fourth) quarter'], min_len=20, max_len=300)
-    result = pick(release, [r'^(?:net|total) revenues?\s+(?:increased|decreased|grew|declined)\s+\d', r'^(?:product |total )?revenue of .*\b(?:year.over.year|year over year)\b.*\b(?:growth|decline)', r'^\w+ achieved (?:record )?revenue of .*\byear.over.year growth\b', r'^comparable sales (?:increased|decreased|grew|declined)'], min_len=30, max_len=450)
-    channels = pick(annual, [r'^we generate net revenue .*through', r'^we sell our platform primarily through', r'^our concentrate operations .*generate net operating revenues'], max_len=2000)
+    period = pick(release, [r'^for the (?:first|second|third|fourth) quarter of .* compared to', r'^.{1,100}announced the following results for the quarter ended .*corresponding period', r'financial results for the (?:first|second|third|fourth) quarter', r'reports (?:financial results for the )?(?:first|second|third|fourth) quarter'], min_len=20, max_len=300)
+    result = pick(release, [r'^(?:net|total) revenues?\s+(?:increased|decreased|grew|declined)\s+\d', r'^revenue was \$[\d.]+ (?:million|billion) and (?:increased|decreased) \d+(?:\.\d+)?%', r'^today announced financial results.*the company posted quarterly revenue of.*(?:up|down) \d+(?:\.\d+)? percent year over year', r'^(?:product |total )?revenue of .*\b(?:year.over.year|year over year)\b.*\b(?:growth|decline)', r'^\w+ achieved (?:record )?revenue of .*\byear.over.year growth\b', r'^comparable sales (?:increased|decreased|grew|declined)'], min_len=30, max_len=450)
+    if result and re.match(r'^today announced financial results', result[1], re.I):
+        sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', result[1])
+        if len(sentences) >= 2:
+            period, result = (result[0], 'The company ' + sentences[0]), (result[0], sentences[1])
+    if (result and re.match(r'^revenue was ', result[1], re.I)
+            and not re.search(r'year.over.year|year over year', result[1], re.I)
+            and not (period and re.search(r'compar(?:ed|ison).*corresponding period', period[1], re.I))):
+        result = None
+    channels = pick(annual, [r'^we generate net revenue .*through', r'^we sell our platform primarily through', r'^we sell (?:our |finished )?products? primarily through', r'^the company.s customers .*the company sells.*through', r'^our concentrate operations .*generate net operating revenues'], max_len=2000)
     revenue_model = pick(annual, [r'^subscription revenue (?:is|consists|primarily|includes|represented)', r'^.*(?:software.based subscription revenue|revenue associated with .* consists of)'], max_len=700)
     products = pick(annual, [r'^our (?:digital media )?products.*\b(?:include|help|consist)', r'^our products include'], max_len=2500)
     geographic = pick(release, [r'^(?:americas|international|north america|europe|asia) (?:net )?revenues? (?:increased|decreased|grew|declined)'])
     guidance = pick(release, [r'^(?:for .*?,?\s*)?(?:the )?company (?:now )?expects (?:net |total |product )?revenue'], max_len=550)
     activity = pick(release, [r'^comparable sales (?:increased|decreased|grew|declined)', r'^(?:net|total) revenues?\s+(?:increased|decreased|grew|declined)\s+\d', r'^product revenue of .*year.over.year.*growth', r'^\w+ achieved (?:record )?revenue of .*year.over.year growth'], min_len=25, max_len=450)
+    if not activity and result and re.search(r'\b(?:quarterly revenue of|revenue was)\b', result[1], re.I):
+        activity = result
     action = pick(release, [r'^the company plans to (?:exit|open|expand|invest|launch)', r'^grew total customers .*year.over.year'], max_len=1000)
     strength = pick(release, [r'^income from operations (?:increased|decreased|grew|declined)', r'^operating margin was', r'^net revenue retention rate'], max_len=450)
     overview = []
     if business:
         text = business[1].split(' Our apparel assortment includes:')[0]
+        if re.match(r'^(?:the company designs?|with .{0,200}\bmanufacturer of\b)', text, re.I):
+            text = re.split(r'(?<!\d)\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
         overview.append('Annual filing, business model: ' + cite((business[0], text), '10-K.txt'))
     if channels:
-        first = re.split(r'(?<!\d)\.\s+', channels[1], maxsplit=1)[0].rstrip('.') + '.'
+        sentences = re.split(r'(?<!\d)\.\s+(?=[A-Z])', channels[1])
+        first = next((part for part in sentences if re.search(r'\b(?:sell|sells|generate|generates)\b.*\bthrough\b', part, re.I)), sentences[0]).rstrip('.') + '.'
         if len(first) <= 350:
             overview.append('Annual filing, sales channel: ' + cite((channels[0], first), '10-K.txt'))
     if products and (not business or products[0] != business[0]):
         sentence = re.split(r'(?<!\d)\.\s+', products[1], maxsplit=1)[0].rstrip('.') + '.'
         examples = re.search(r'\b(?:These offerings include|Our products include)\s+[^;.!?]{20,300}', products[1], re.I)
-        if examples and len(sentence) + len(examples.group(0)) <= 550:
+        if examples and examples.group(0).lower() not in sentence.lower() and len(sentence) + len(examples.group(0)) <= 550:
             sentence += ' ' + examples.group(0).rstrip(' ,') + '.'
         if len(sentence) <= 550:
             overview.append('Annual filing, products and markets: ' + cite((products[0], sentence), '10-K.txt'))
@@ -171,10 +184,13 @@ def build(run_dir: Path):
         overview.append('Recent management action: ' + cite((action[0], first), '8-K_exhibit_99_1.txt'))
     if not result:
         overview.append('The saved release does not establish a safely extracted comparable revenue result.')
-    if result and re.search(r'decreased|declined|decline', result[1], re.I):
-        overview.append('Investor interpretation: Lower recent sales can pressure operating profit if costs do not fall with revenue.')
+    if result and re.search(r'\b(?:decreased|declined|decline|down)\b', result[1], re.I):
+        metric = 'Comparable-sales' if re.match(r'comparable sales', result[1], re.I) else 'Revenue'
+        overview.append(f'Investor interpretation: A {metric.lower()} decline can pressure operating profit if costs do not fall with sales.')
+    elif result and re.match(r'comparable sales', result[1], re.I):
+        overview.append('Investor interpretation: Comparable-sales growth supports demand at existing locations; it does not by itself establish total revenue growth.')
     elif result and re.search(r'product revenue', result[1], re.I):
-        overview.append('Investor interpretation: Product demand supports the growth case; investors should compare that growth with the cost of delivering it.')
+        overview.append('Investor interpretation: Product revenue growth supports the growth case; investors should compare it with the cost of delivering the product.')
     elif result:
         overview.append('Investor interpretation: Revenue growth supports the earnings base if margins and cash conversion hold up.')
     market = ['Analytical assessments, not issuer-reported facts. Demand: decline 2/5, flat to below ten percent growth 3/5, at least ten percent growth 4/5; an explicit forecast decline caps the score at 2/5. Expansion: latest annual operating cash flow covering capital spending plus evidence of execution gives 4/5; an announced exit and coverage gives 2/5. Durability: two comparable profitable years and non-declining recent demand give 4/5; two years of losses or declining operating income with declining demand give 2/5. Other combinations receive no score. Plans are not proof of execution; these limited signals do not establish an enduring competitive advantage.']
@@ -183,14 +199,18 @@ def build(run_dir: Path):
         text = activity[1]
         match = re.search(r'\b(increased|decreased|grew|declined)\s+(\d+(?:\.\d+)?)%', text, re.I)
         if not match:
+            signed = re.search(r'\b(up|down)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)\s+year.over.year', text, re.I)
             match = re.search(r'\b(\d+(?:\.\d+)?)%\s+year.over.year\s+(growth|decline)', text, re.I)
-            change = (-1 if match and match.group(2).lower() == 'decline' else 1) * float(match.group(1)) if match else None
+            change = ((-1 if signed.group(1).lower() == 'down' else 1) * float(signed.group(2)) if signed else
+                      (-1 if match and match.group(2).lower() == 'decline' else 1) * float(match.group(1)) if match else None)
         else:
             change = (-1 if match.group(1).lower() in ('decreased', 'declined') else 1) * float(match.group(2))
         if change is not None:
             score = 2 if change < 0 else 4 if change >= 10 else 3
             if guidance and re.search(r'\brepresenting a decline of \d+(?:\.\d+)?%', guidance[1], re.I):
                 score = min(score, 2)
+            if period and period[0] != activity[0] and re.match(r'^revenue was ', activity[1], re.I):
+                market.append('Recent comparison period: ' + cite(period, '8-K_exhibit_99_1.txt'))
             market.append(f'**Demand momentum: {score}/5** — Recent comparable demand: ' + cite(activity, '8-K_exhibit_99_1.txt'))
         else:
             market.append('**Demand momentum: not scored** — A safely comparable change is unavailable.')

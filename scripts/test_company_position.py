@@ -14,6 +14,55 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CompanyPositionTests(unittest.TestCase):
+    def test_business_and_sales_channel_are_selected_from_cited_filing_lines(self):
+        from scripts.company_position import build
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('The Company designs, manufactures and markets devices and sells related services.\nThe Company’s customers are businesses and consumers. The Company sells its products directly to customers through its stores and sales force.\n')
+            (run / '8-K_exhibit_99_1.txt').write_text('No comparable results.\n')
+            overview, _ = build(run)
+            self.assertIn('designs, manufactures and markets devices', overview)
+            self.assertIn('sells its products directly to customers through its stores', overview)
+            self.assertIn('file=10-K.txt|line=1', overview)
+            self.assertIn('file=10-K.txt|line=2', overview)
+
+    def test_product_list_is_not_duplicated_and_comparable_sales_is_not_total_revenue(self):
+        from scripts.company_position import build
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('Our products include durable tools, useful devices, and related equipment.\n')
+            (run / '8-K_exhibit_99_1.txt').write_text('Comparable sales increased 12% compared with the prior year.\n')
+            overview, _ = build(run)
+            self.assertEqual(overview.count('Our products include durable tools'), 1)
+            self.assertIn('does not by itself establish total revenue growth', overview)
+
+    def test_recent_revenue_requires_a_comparable_period_and_keeps_direction(self):
+        from scripts.company_position import build
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '8-K_exhibit_99_1.txt').write_text('Revenue was $50.0 billion and increased 19%\n')
+            overview, market = build(run)
+            self.assertNotIn('Revenue growth supports', overview)
+            self.assertIn('Demand momentum: not scored', market)
+            (run / '8-K_exhibit_99_1.txt').write_text('today announced financial results for its fiscal 2026 fourth quarter ended September 26, 2026. The Company posted quarterly revenue of $50.0 billion, down 12 percent year over year.\n')
+            overview, market = build(run)
+            self.assertIn('revenue decline', overview.lower())
+            self.assertIn('Demand momentum: 2/5', market)
+            self.assertNotIn('Revenue growth supports', overview)
+
+    def test_saved_business_overviews_are_cited_and_numbers_verify(self):
+        from scripts.company_position import build
+        cases = [('MSFT_2026-12-09_20-01-55_EST', 'generate revenue'), ('AAPL_2026-12-09_20-04-11_EST', 'designs, manufactures'), ('CAT_2026-12-09_19-54-29_EST', 'manufacturer of')]
+        for name, phrase in cases:
+            run = ROOT / 'runs' / name
+            if not run.exists(): self.skipTest('Saved evidence unavailable')
+            with self.subTest(name=name):
+                overview, market = build(run)
+                self.assertIn(phrase, overview.lower())
+                report = '## Overview\n' + overview + '\n## Market Positioning and Growth Outlook\n' + market
+                facts = json.loads((run / 'facts.json').read_text())
+                self.assertFalse([row for row in agent_team.verification_rows(report, run, facts) if row['mark'] != 'correct'])
+
     def test_saved_software_company_overview_has_business_revenue_and_recent_results(self):
         from scripts.company_position import build
         run=ROOT/'runs/ADBE_2026-12-09_15-42-17_EST'
