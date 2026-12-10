@@ -85,7 +85,7 @@ def conviction_context(action: str, peer: dict, relative: dict, guidance: dict) 
         signal = "limited cautionary context from " + " and ".join(cautionary)
     else:
         signal = "neutral add-on context because no independent filing-backed signal is established"
-    if "Recommendation: Hold" in action and re.search(r'data limit|method.limit|not computed|unavailable|unresolved equity.bridge', action, re.I):
+    if "Recommendation: Hold" in action and re.search(r'data limit|method.limit|not computed|unavailable|missing valuation input|unresolved equity.bridge', action, re.I):
         return "**Decision context: deliberate Hold pending core valuation inputs.** " + signal + ". The add-ons do not fill a missing price or owner-cash-flow value."
     if "Recommendation: Hold" in action:
         return "**Decision context: Hold within the worksheet assumptions.** " + signal + ". The worksheet remains the source of the decision."
@@ -120,7 +120,7 @@ def render(run_dir: Path) -> str:
     decision = action_lines[-1].removeprefix('- ') if action_lines else 'Worksheet recommendation not established.'
     rationale = re.sub(r'\*', '', decision)
     limit_hold = bool(re.search(r'Recommendation: Hold', rationale) and re.search(
-        r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', rationale, re.I))
+        r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|missing valuation input|unresolved equity.bridge|method is not validated', rationale, re.I))
     outlook = guidance_context(run_dir)
     overview, positioning = company_analysis(run_dir)
     reported = [line for line in overview.splitlines() if line.startswith(('Latest release, reported result:', 'Geographic result:'))]

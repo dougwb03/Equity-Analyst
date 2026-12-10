@@ -1033,6 +1033,20 @@ def filing_bounded_judgment(strength: dict[str, Any], release_text: str) -> str:
     pieces.append('The next comparable filing can test demand and cash generation; the worksheet recommendation and its valuation limits remain authoritative.')
     return ' '.join(pieces)
 
+
+def checked_judgment(judgment: str, strength: dict[str, Any], release_text: str) -> str:
+    """Reject unsupported cash-spending comparisons as well as new numbers."""
+    result = evidence_bounded_judgment(judgment)
+    cash = strength.get('confirmed', [])
+    weakness = strength.get('weaknesses', [])
+    greater = re.search(r'(?:capital (?:spending|expenditures?)|capex)\s+(?:has\s+|have\s+)?(?:exceeds?|exceeded|outstrips?|outstripped|is greater than|was greater than)\s+(?:its\s+|the (?:company.s\s+)?)?(?:cash generation|cash (?:flow|from operations)|operating cash flow)', result, re.I)
+    less = re.search(r'(?:capital (?:spending|expenditures?)|capex)\s+(?:has\s+|have\s+)?(?:is less than|was less than|fell below|is below|was below)\s+(?:its\s+|the (?:company.s\s+)?)?(?:cash generation|cash (?:flow|from operations)|operating cash flow)', result, re.I)
+    if (result.startswith('Judgment not computed because')
+            or (greater and 'negative cash-flow proxy' not in weakness)
+            or (less and 'positive cash-flow proxy' not in cash)):
+        return filing_bounded_judgment(strength, release_text)
+    return result
+
 def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | None, market_data: Path | None,
                     env: dict[str, str], persona: Path, model_name: str, test_judgment: str | None = None) -> Path:
     manifest, facts, texts = load_json(run_dir / "run_manifest.json"), load_json(run_dir / "facts.json"), saved_texts(run_dir)
@@ -1158,9 +1172,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
               "financial_strength": strength, "value": value, "price": price},
               "instruction": "Write judgment only; no numeric calculation or new number."}
     raw_judgment = test_judgment if test_judgment is not None else call_judgment(persona, packet, env, model_name)
-    judgment = evidence_bounded_judgment(raw_judgment)
-    if judgment.startswith('Judgment not computed because'):
-        judgment = filing_bounded_judgment(strength, texts.get('8-K_exhibit_99_1.txt', ''))
+    judgment = checked_judgment(raw_judgment, strength, texts.get('8-K_exhibit_99_1.txt', ''))
     distribution_lines, parent_lines = spin_lines[:4], spin_lines[4:]
     period_lines = period_context(run_dir, facts)
     financial_lines = [

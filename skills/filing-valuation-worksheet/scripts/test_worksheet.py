@@ -30,6 +30,14 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_judgment_rejects_cash_spending_claim_that_conflicts_with_facts(self):
+        strength = {'confirmed': ['positive operating income', 'positive cash-flow proxy'], 'weaknesses': []}
+        result = worksheet.checked_judgment("The company's capital spending exceeds its cash generation.", strength, '')
+        self.assertIn('operating cash flow exceeded capital spending', result)
+        self.assertNotIn('spending exceeds', result)
+        valid = 'The company has positive operating income.'
+        self.assertEqual(worksheet.checked_judgment(valid, strength, ''), valid)
+
     def test_direct_production_subprocess_resolves_project_imports(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

@@ -14,6 +14,18 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_current_matched_guidance_overrides_neutral_text_signal(self):
+        run = Path(__file__).parents[1] / 'runs/LULU_2026-12-09_17-46-00_EST'
+        if not run.exists():
+            self.skipTest('Saved LULU evidence is unavailable')
+        data = json.loads((run / 'guidance_monitor.json').read_text())
+        action, signal = guidance.matched_guidance_summary(data)
+        self.assertEqual(action, 'lowered, reduced, or withdrawn')
+        self.assertIn('2026', signal)
+        self.assertIn('cut', signal)
+        self.assertIn('exceeded', signal)
+        self.assertNotIn('neutral disclosure context', guidance.render(data))
+
     def test_detects_filing_disclosed_guidance_without_treating_it_as_a_result(self):
         text = "Management expects revenue to grow next quarter. Other discussion follows."
         excerpts = guidance.guidance_excerpts(text)

@@ -306,11 +306,99 @@ def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
     selected = [line for line in match.group(1).splitlines() if line.startswith(prefixes)]
     if not selected:
         return team_report
+    price_value = re.search(r'(?m)^- Price:\s*([\d,.]+) on (\d{4}-\d{2}-\d{2})', match.group(1))
+    values = re.search(r'Low value per share:\s*([\d,]+(?:\.\d+)?); mid value per share:\s*([\d,]+(?:\.\d+)?); high value per share:\s*([\d,]+(?:\.\d+)?)', match.group(1))
+    if values and price_value:
+        team_report = re.sub(r'(?m)^Valuation assessment: not assessed pending the worksheet[^\n]*\n?', '', team_report)
+        team_report = re.sub(r'(?m)^\*\*Valuation limit:\*\* Operating evidence can explain the business case, but it cannot establish whether the shares are cheap or expensive without the worksheet[^\n]*\n?', '', team_report)
+        # Recompute section boundaries after removing the pre-worksheet warnings.
+        heading = re.search(r'(?m)^## Valuation Insights\s*$', team_report)
+        following = re.search(r'(?m)^## (?!Valuation Insights\s*$)', team_report[heading.end():])
+        end = heading.end() + following.start() if following else len(team_report)
+    if values and 'Owner-earnings forecast:' in match.group(1):
+        low, mid, high = (float(x.replace(',', '')) for x in values.groups())
+        explanation = (f'The worksheet estimates a low, base and high value of ${low:,.2f}, ${mid:,.2f} and ${high:,.2f} per share. '
+                       'It forecasts operating cash flow after capital spending and stock compensation. This owner-earnings approximation assumes no net new borrowing; it is not conventional free cash flow to equity. ')
+        if price_value:
+            explanation += f"The filing-time close was ${float(price_value.group(1).replace(',', '')):,.2f} on {price_value.group(2)}. "
+        assumptions = re.search(r'(?m)^- Initial base growth assumption: ([^;]+); base equity discount rate: ([^;]+); terminal growth assumption: ([^.]+(?:\.\d+)?%).', match.group(1))
+        if assumptions:
+            explanation += f'Base assumptions are {assumptions.group(1)} initial growth, a {assumptions.group(2)} discount rate and {assumptions.group(3)} terminal growth. '
+        sensitivity = re.search(r'(?m)^- Discount-rate sensitivity[^:]*: ([\d.]+)% gives ([\d,.]+) per share; ([\d.]+)% gives ([\d,.]+) per share', match.group(1))
+        if sensitivity:
+            a, b, c, d = sensitivity.groups()
+            explanation += f'With other base assumptions unchanged, {float(a):g}% and {float(c):g}% discount rates give ${float(b.replace(",", "")):,.2f} and ${float(d.replace(",", "")):,.2f} per share. '
+        explanation += 'These estimates depend on future cash generation and assumptions; they are not validated price targets. The full calculations and limitations appear in the worksheet appendix.'
+        return team_report[:end].rstrip() + '\n\n**Checked worksheet valuation**\n\n' + explanation + '\n\n' + team_report[end:].lstrip('\n')
     insertion = ('\n\n**Checked worksheet valuation**\n\n'
                  'The worksheet scenarios are illustrative and are not a validated investment target. '
                  'The worksheet is the source for these figures and the final decision.\n\n'
                  + '\n'.join(selected) + '\n\n')
     return team_report[:end].rstrip() + insertion + team_report[end:].lstrip('\n')
+
+
+def readable_overview(report: str) -> str:
+    """Join source-cited business and operating excerpts into short paragraphs."""
+    match = re.search(r'(?ms)^## Overview\s*\n(.*?)(?=^## |\Z)', report)
+    if not match:
+        return report
+    text = match.group(1)
+    text = re.sub(r'(?m)^(?:Annual filing, (?:business model|sales channel|products and markets|revenue source)|Latest release, reported result|Geographic result|Recent management action):\s*', '', text)
+    text = re.sub(r'(?m)^Investor interpretation:\s*', '', text)
+    text = re.sub(r'(?m)^Latest release, period:\s*', '', text)
+    text = re.sub(r'(?m)^\*\*Insight: Not established from the saved source records\.\*\*\s*', '', text)
+    text = re.sub(r'\n\s*\n(?=(?:We |Our |Net revenue |Americas net revenue ))', ' ', text)
+    return report[:match.start(1)] + text + report[match.end(1):]
+
+
+def checked_saved_judgment(body: str, run_dir: Path) -> str:
+    """Remove a contradictory old cash-flow claim from the display copy only."""
+    from scripts.company_position import annual_fact, comparable
+    facts = read_packet(run_dir / 'facts.json')
+    cash, capex = annual_fact(facts, 'cash_from_operations'), annual_fact(facts, 'capex')
+    if not comparable(cash, capex):
+        return body
+    concepts = facts.get('concepts', {})
+    cash_fact = (concepts.get('cash_from_operations') or {}).get('current') or {}
+    capex_fact = (concepts.get('capex') or {}).get('current') or {}
+    accession = cash_fact.get('accn')
+    selected = (read_packet(run_dir / '02_step_2_output.json').get('10-K') or {}).get('accession')
+    if (not accession or accession != capex_fact.get('accn') or accession != selected
+            or str(cash[1]) != facts.get('fiscal_year_end') or capex[0] < 0):
+        return body
+    match = re.search(r'(?ms)^## Judgment\s*\n(.*?)(?=^## |\Z)', body)
+    if not match:
+        return body
+    if cash[0] > capex[0]:
+        pattern = r'(?im)^\s*[*-]\s*(?:the company.s\s+)?capital (?:spending|expenditures?|capex)\s+(?:exceeds?|exceeded|outstrips?|outstripped|is greater than|was greater than)\s+(?:its\s+)?(?:cash generation|cash (?:flow|from operations)|operating cash flow)\.?\s*$'
+        replacement = '* Annual operating cash flow exceeded capital spending; other cash needs can reduce the amount available to investors.'
+        section = re.sub(pattern, replacement, match.group(1))
+        return body[:match.start(1)] + section + body[match.end(1):]
+    return body
+
+
+def readable_financial_facts(report: str, run_dir: Path) -> str:
+    """Format source-matched annual amount lines without altering the audit."""
+    from scripts.company_position import annual_fact
+    facts = read_packet(run_dir / 'facts.json')
+    labels = {'Revenue': 'total_revenue', 'Operating income': 'operating_income',
+              'Net income': 'net_income', 'Cash from operations': 'cash_from_operations',
+              'Capital spending': 'capex'}
+    def format_line(match):
+        label, raw, suffix = match.groups()
+        item = annual_fact(facts, labels[label])
+        if not item or float(raw.replace(',', '')) != item[0] or item[2] not in suffix:
+            return match.group(0)
+        value = item[0]
+        scale, unit = (1e9, 'billion') if abs(value) >= 1e9 else (1e6, 'million')
+        if abs(value) < 1e6:
+            return match.group(0)
+        return f'- {label}: {value / scale:,.2f} {unit} (year ended {item[1]}).{suffix}'
+    result = re.sub(r'(?m)^- (Revenue|Operating income|Net income|Cash from operations|Capital spending): ([\d,]+)\.(.*)$', format_line, report)
+    if result != report:
+        result = result.replace('Financial facts and ratios below are produced from saved SEC facts and deterministic calculations.',
+                                'Annual amounts below use the filing’s reporting currency; ratios use saved SEC facts.')
+    return re.sub(r'(?m)^\*\*Insight: Not established from the saved source records\.\*\*\s*\n?', '', result)
 
 def add_on_investment_discussion(run_dir: Path) -> list[str]:
     """State what the two optional add-ons add without changing the rating."""
@@ -491,6 +579,10 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
 
     peer_relative=saved_section("peer_relative_valuation.md", "Peer-relative valuation")
     guidance=saved_section("guidance_credibility.md", "Guidance credibility monitor")
+    guidance_data = read_packet(run_dir / 'guidance_monitor.json')
+    if guidance_data.get('guidance_revisions'):
+        from scripts.guidance_monitor import render as render_guidance
+        guidance = render_guidance(guidance_data)
     thesis_path = run_dir / "bull_bear_thesis.md"
     thesis = thesis_path.read_text(encoding="utf-8") if thesis_path.exists() else (
         "## Filing-bounded Bull / Base / Bear thesis matrix\n\n"
@@ -499,7 +591,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     )
     decision=worksheet_decision(body)
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
-    team_report = client_team_report(team_report)
+    team_report = readable_financial_facts(readable_overview(client_team_report(team_report)), run_dir)
     team_report = add_worksheet_valuation(team_report, body)
     team_report = add_current_decision(team_report, decision)
     evidence = verifier_evidence(verified.read_text(encoding="utf-8"))
@@ -545,11 +637,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
                        f"A sustained improvement or deterioration in both could change the worksheet assessment. {revenue[2]} {operating[2]}")
     text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
           "## Client decision", decision, monitor, "",
-          "## Verification record", evidence or "- No verifier evidence was saved for this run.", "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
-          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(), "", "## Pipeline timing"]
+          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
+          "", "## Appendix — verification and methodology", "", "## Verification record", evidence or "- No verifier evidence was saved for this run.", "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
-    text += ["", "## Worksheet — sole authoritative client view", body.rstrip()]
+    text += ["", "## Worksheet — sole authoritative client view", checked_saved_judgment(body, run_dir).rstrip()]
     text += [""] + PUBLIC_DISCLOSURE
     from dashboard_view import financial_markdown
     path=run_dir/"final_desk_report.md"; path.write_text(financial_markdown("\n".join(text)+"\n"),encoding="utf-8")

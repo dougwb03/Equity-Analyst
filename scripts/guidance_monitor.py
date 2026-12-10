@@ -527,11 +527,39 @@ def historic_earnings_releases(client: sec.EdgarClient, cik: str, current_access
     return history, errors
 
 
+def matched_guidance_summary(result: dict[str, Any]) -> tuple[str, str]:
+    """Prefer same-metric, same-period revisions to a text-only signal."""
+    current = result.get('current_accession')
+    revisions = [r for r in result.get('guidance_revisions', [])
+                 if isinstance(r, dict) and isinstance(r.get('current'), dict)
+                 and isinstance(r.get('prior'), dict) and current
+                 and r['current'].get('accession') == current and r.get('metric') and r.get('period')
+                 and r['current'].get('target') and r['prior'].get('target')
+                 and r.get('change') in ('cut', 'raised', 'reaffirmed')]
+    revenue = [r for r in revisions if re.fullmatch(r'(?:net |total |product )?revenue', str(r.get('metric', '')), re.I)]
+    if revenue:
+        revisions = revenue
+    if revisions:
+        changes = {r['change'] for r in revisions}
+        if len(changes) == 1:
+            row = next((r for r in revisions if re.search(r'full.year|^20\d{2}$', str(r.get('period', '')), re.I)), revisions[0])
+            action = {'cut': 'lowered, reduced, or withdrawn', 'raised': 'raised or increased', 'reaffirmed': 'reaffirmed'}[row['change']]
+            signal = f"the comparable {row['metric']} outlook for {row['period']} was {row['change']}; the previous range was {row['prior']['target']} and the latest range is {row['current']['target']}"
+            outcomes = [x for x in result.get('guidance_delivery', []) if isinstance(x, dict)
+                        and isinstance(x.get('actual'), dict) and x['actual'].get('accession') == current
+                        and x.get('metric') and x.get('period') and x.get('outcome') in ('exceeded', 'met', 'missed')]
+            if outcomes:
+                item = next((x for x in outcomes if re.search(r'revenue', str(x.get('metric', '')), re.I)), outcomes[0])
+                signal += f"; {item['period']} {item['metric']} {item['outcome']} its earlier target"
+            return action, signal
+        return 'mixed comparable revisions', 'matched targets changed in different directions; review each metric and period separately'
+    return result.get('guidance_action', 'not established'), result.get('guidance_signal', 'not established')
+
+
 def render(result: dict[str, Any]) -> str:
     history = result.get("history", [])
     disclosures = sum(bool(item.get("guidance_excerpts")) for item in history)
-    action = result.get("guidance_action", "not established")
-    signal = result.get("guidance_signal", "not established")
+    action, signal = matched_guidance_summary(result)
     lines = [
         "## Earnings versus filed projection",
         "",
@@ -611,7 +639,7 @@ def render(result: dict[str, Any]) -> str:
     monitors = investor_monitors(rows)
     lines += [f"- {item}" for item in monitors] if monitors else ["- No safely parsed metric is available. Read the saved release before setting a monitor."]
     credibility = ('limited to the comparable observations above' if deliveries else 'not established' if not comparisons else 'limited to the explicit comparison above')
-    action, signal = result.get("guidance_action", "not established"), result.get("guidance_signal", "not established")
+    action, signal = matched_guidance_summary(result)
     lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a filing-based operating signal, not a forecast or a change to the worksheet decision.",
               f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
               "- Investor checklist: identify the guided metric, period and range in the current disclosure; compare the next reported result on the same basis, and watch the operating decisions management links to that outlook. A target alone does not establish execution.",
@@ -670,6 +698,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     result['actuals'] = all_actuals
     result['guidance_delivery'] = compare_delivery(all_guidance, all_actuals, currency_line, annual_filed)
     result['guidance_revisions'] = guidance_revisions(all_guidance, currency_line, annual_filed)
+    result['guidance_action'], result['guidance_signal'] = matched_guidance_summary(result)
     report = run_dir / "guidance_credibility.md"
     report.write_text(render(result), encoding="utf-8")
     (run_dir / "guidance_monitor.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

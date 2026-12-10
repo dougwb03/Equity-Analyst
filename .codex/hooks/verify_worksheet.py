@@ -861,9 +861,10 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
     root = Path(__file__).resolve().parents[2]
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
-    from desk import client_team_report, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT
+    from desk import (client_team_report, readable_overview, readable_financial_facts, add_worksheet_valuation,
+                      checked_saved_judgment, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT)
     from dashboard_view import financial_markdown
-    team_text = client_team_report(team_text)
+    team_text = add_worksheet_valuation(readable_financial_facts(readable_overview(client_team_report(team_text)), report.parent), worksheet_text)
     if any(_PROMPT_ECHO_HEADING.match(line.strip()) or _PROMPT_ECHO_TEXT.search(line)
            for line in report_text.splitlines()):
         return ["refused: final report contains internal agent instructions"]
@@ -877,7 +878,8 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         return ["refused: final report does not contain the saved source-gated team report"]
     if "## Verification record" not in report_text:
         return ["refused: final report has no verification record summary"]
-    if worksheet_text not in report_text and financial_markdown(worksheet_text) not in report_text:
+    displayed_worksheet = checked_saved_judgment(worksheet_text, report.parent)
+    if displayed_worksheet not in report_text and financial_markdown(displayed_worksheet) not in report_text:
         return ["refused: final report does not contain the checked worksheet"]
     return verify(worksheet, settings_path, market_path)
 

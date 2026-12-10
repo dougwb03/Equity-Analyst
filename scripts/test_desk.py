@@ -11,6 +11,35 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_saved_lulu_replay_displays_checked_valuation_and_corrected_judgment(self):
+        import shutil
+        source = Path(__file__).parents[1] / 'runs/LULU_2026-12-09_17-46-00_EST'
+        if not source.exists():
+            self.skipTest('Saved LULU evidence is unavailable')
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory) / 'run'
+            shutil.copytree(source, run)
+            original = next(run.glob('worksheet_*.md')).read_text()
+            text = desk.final_report(run, 'LULU', {}).read_text()
+            self.assertIn(r'\$65.54, \$88.63 and \$129.58', text)
+            self.assertIn('not conventional free cash flow to equity', text)
+            self.assertNotIn('Valuation assessment: not assessed pending', text)
+            self.assertNotIn('capital spending exceeds its cash generation', text)
+            self.assertIn('operating cash flow exceeded capital spending', text)
+            self.assertIn('net revenue outlook for 2026 was cut', text)
+            self.assertNotIn('neutral disclosure context', text)
+            self.assertLess(text.index('## Overview'), text.index('## Verification record'))
+            self.assertEqual(next(run.glob('worksheet_*.md')).read_text(), original)
+            hook_spec = importlib.util.spec_from_file_location('report_hook', Path(__file__).parents[1] / '.codex/hooks/verify_worksheet.py')
+            hook = importlib.util.module_from_spec(hook_spec)
+            hook_spec.loader.exec_module(hook)
+            report = run / 'final_desk_report.md'
+            settings = Path(__file__).parents[1] / 'worksheet_settings.json'
+            sheet = next(run.glob('worksheet_*.md'))
+            self.assertEqual(hook.verify_final_report(report, sheet, settings, run / 'market_data.json'), [])
+            report.write_text(text.replace('Annual operating cash flow exceeded capital spending; other cash needs', 'Cash was not checked; other cash needs'))
+            self.assertTrue(hook.verify_final_report(report, sheet, settings, run / 'market_data.json'))
+
     def test_prompt_echo_is_rejected_and_next_research_section_survives(self):
         raw = ('## Investment Recommendation\n### System:\nSecret agent instruction.\n'
                '## Identity\nYou are an Investment Advisor.\n## Output\n'
@@ -131,7 +160,7 @@ class DeskTests(unittest.TestCase):
             self.assertLess(text.index("## Client decision"), text.index("## Verification record"))
             self.assertIn("### Verification Marks", text)
             self.assertIn("### Verifier Semantic Check", text)
-            self.assertLess(text.index("### Verification Marks"), text.index("## Overview"))
+            self.assertGreater(text.index("### Verification Marks"), text.index("## Overview"))
             self.assertIn("## Relative value analysis", text)
             self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix", text)
             self.assertIn("## External analyst-consensus context", text)
