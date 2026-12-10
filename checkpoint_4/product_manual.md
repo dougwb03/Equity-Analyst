@@ -124,9 +124,10 @@ number manually.
 
 ## Client method and limits
 
-The worksheet selects an operating-cash-flow component forecast when its
-required enterprise bridge is available. Where that bridge is incomplete, it
-can use an owner-earnings approximation for a company with positive annual
+The worksheet can calculate operating-cash-flow component scenarios even when
+the enterprise bridge is incomplete; such scenarios are illustrative and
+produce a limit-based Hold. Where that bridge is incomplete, it can instead use
+an owner-earnings approximation for a company with positive annual
 earnings and cash flows. The approximation deducts capital spending and stock
 compensation from operating cash flow. It assumes no net new borrowing and
 does not separately add cash or deduct debt. It is **not conventional free

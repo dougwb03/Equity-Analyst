@@ -218,10 +218,11 @@ The guidance monitor runs during the agent-team workflow. Peer, relative-value
 and Bull / Base / Bear modules add context after the worksheet. These features
 do not change the worksheet calculation or its final recommendation.
 
-The production worksheet selects a filing-supported forecast method. When the
-operating-cash-flow component forecast has a supported equity bridge, it
-calculates component scenarios. When that bridge is incomplete and annual
-profits and cash flows qualify, it can use an owner-earnings approximation:
+The production worksheet selects a filing-supported forecast method. It can
+calculate component scenarios with an unresolved equity bridge, but treats
+those scenarios as illustrative and returns a limit-based Hold. When the
+bridge is incomplete and annual profits and cash flows qualify, it can instead
+use an owner-earnings approximation:
 operating cash flow less capital spending and stock compensation. This is not
 conventional FCFE. It assumes no net new borrowing and does not separately
 add cash or deduct debt. The low, base and high estimates use declared growth
