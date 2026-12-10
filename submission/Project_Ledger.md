@@ -1,10 +1,10 @@
 # Project — Team Ledger (Douglas Buckeridge, Alex Lisitsas, Kole Williams)
 
-1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/9aba72d1c7a922c4d42cd354841b42d7a747a71c>
-2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/9aba72d1c7a922c4d42cd354841b42d7a747a71c/runs/live>
-3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/9aba72d1c7a922c4d42cd354841b42d7a747a71c/checkpoint_4/audits.md>
-4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/9aba72d1c7a922c4d42cd354841b42d7a747a71c/checkpoint_4/product_manual.md>
-5. We presented in Session 13.
+1. Desk: <https://github.com/dougwb03/Equity-Analyst/tree/0f59a19446bb4321a424f37986b0b3c1b344f89d>
+2. Live record: <https://github.com/dougwb03/Equity-Analyst/tree/0f59a19446bb4321a424f37986b0b3c1b344f89d/runs/live>
+3. Audits: <https://github.com/dougwb03/Equity-Analyst/blob/0f59a19446bb4321a424f37986b0b3c1b344f89d/checkpoint_4/audits.md>
+4. Product manual: <https://github.com/dougwb03/Equity-Analyst/blob/0f59a19446bb4321a424f37986b0b3c1b344f89d/checkpoint_4/product_manual.md>
+5. We present in Session 13.
 
 
 This is a learning exercise, not financial advice.
