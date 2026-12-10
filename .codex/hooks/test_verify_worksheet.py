@@ -14,6 +14,47 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_source_line_number_does_not_hide_equal_unsupported_claim(self):
+        self.assertEqual(checker.relevant_numbers('- Amount: 987654321; 10-K.txt, line 987654321.'), ['987654321'])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'facts.json').write_text('{}')
+            (root / 'settings.json').write_text('{}')
+            (root / 'market.json').write_text('{}')
+            sheet = root / 'worksheet.md'; sheet.write_text('- Amount: 987654321; 10-K.txt, line 987654321.\n')
+            self.assertTrue(any('987654321' in error for error in checker.verify(sheet, root / 'settings.json', root / 'market.json')))
+
+    def test_explicit_depreciation_amounts_are_independently_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / 'facts.json').write_text('{}')
+            (run / '10-K.txt').write_text('Depreciation and amortization of $348.6 million. Cash included $3.6 billion of depreciation and amortization.\nDepreciation and amortization\n348.6\n')
+            values = checker.supported_values(run, {}, {})
+            self.assertIn(348_600_000, values)
+            self.assertIn(3_600_000_000, values)
+            self.assertNotIn(348_600_001, values)
+            self.assertNotIn(348_000_000, values)
+
+    def test_filing_heading_identifiers_do_not_reject_supported_fact(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AVGO_2026-12-10_14-43-19_EST'
+        if not source.exists():
+            self.skipTest('Saved filing evidence unavailable')
+        spec = importlib.util.spec_from_file_location('heading_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            settings = repo / 'worksheet_settings.json'; market = run / 'market_data.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'worksheet_persona.md', 'unused', 'Review the saved evidence.')
+            original = sheet.read_text()
+            cash_line = next(line for line in original.splitlines() if line.startswith('- Cash from operations:'))
+            self.assertNotIn('ITEM 6.', cash_line)
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            value = cash_line.split(': ', 1)[1].split(';', 1)[0]
+            altered = str(int(value) + 1234567)
+            sheet.write_text(original.replace(cash_line, cash_line.replace(value, altered, 1)))
+            self.assertTrue(any(altered in error for error in checker.verify(sheet, settings, market)))
+
     def test_owner_forecast_rejects_changed_discount_input(self):
         repo = Path(__file__).resolve().parents[2]
         source = repo / 'runs/MSFT_2026-12-09_20-50-20_EST'

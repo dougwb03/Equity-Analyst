@@ -104,7 +104,16 @@ def nearby_section(text: str, index: int) -> str:
         value = re.sub(r"\s+", " ", line).strip()
         if re.match(r"^(?:Liquidity and Capital Resources|Cash Flows|Management.?s Discussion and Analysis(?: of Financial Condition and Results of Operations)?)$", value, re.I):
             return value
-        if re.match(r"^(?:ITEM\s+\d+[A-Z]?\.?|[A-Z][A-Z ,&/()-]{4,}|\d+\.\s+.{3,})$", value):
+        # Item numbers and numbered heading prefixes are source identifiers,
+        # not financial facts. Keep the descriptive title so a worksheet
+        # citation cannot be mistaken for a numeric claim by the hook.
+        item = re.match(r"^ITEM\s+\d+[A-Z]?\.?\s*(.*)$", value, re.I)
+        if item:
+            return item.group(1).strip(' .:—–-') or 'section not identified in saved text'
+        numbered = re.match(r"^\d+\.\s+(.{3,})$", value)
+        if numbered:
+            return numbered.group(1).strip()
+        if re.match(r"^[A-Z][A-Z ,&/()-]{4,}$", value):
             return value
     return "section not identified in saved text"
 
@@ -1177,6 +1186,12 @@ def market_multiple_crosschecks(facts: dict, selection: dict, forecast: dict, sh
     try:
         if not price or not shares or shares <= 0 or price['value'] <= 0:
             return []
+        # The independent hook permits annual cross-checks only when the
+        # annual filing was available at the earnings-release cutoff.
+        filing_time = dt.datetime.fromisoformat(selection['10-K']['accepted'].replace('Z', '+00:00'))
+        release_time = dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z', '+00:00'))
+        if filing_time > release_time:
+            return []
         packet_shares = forecast.get('shares') or (forecast.get('inputs') or {}).get('shares')
         if packet_shares != shares:
             return []
@@ -1186,7 +1201,7 @@ def market_multiple_crosschecks(facts: dict, selection: dict, forecast: dict, sh
         released_annual = annual.get('period_kind') == 'annual'
         lines = []
         for key, title in (('net_income', 'earnings'), ('cash_from_operations', 'operating cash flow')):
-            item = facts['concepts'][key]['current']
+            item = facts['concepts'][key]['current'] or {}
             if item.get('accn') != accession or item.get('end') != end:
                 continue
             if not 350 <= (dt.date.fromisoformat(item['end']) - dt.date.fromisoformat(item['start'])).days + 1 <= 380:

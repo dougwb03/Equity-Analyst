@@ -193,10 +193,22 @@ def supported_values(run_dir: Path, settings: dict, market: dict) -> set[float]:
     # Direct statement values are allowed only when their named row is in saved filing text.
     for text_file in run_dir.glob("*.txt"):
         text = text_file.read_text(errors="replace")
-        for amount in re.findall(r"(?:depreciation\s+and\s+amortization|depreciation,\s+amortization,\s+and\s+other)(?:\s|\n|\$|\(|\)){1,80}([0-9][0-9,]*)", text, re.I):
+        for amount in re.findall(r"(?:depreciation\s+and\s+amortization|depreciation,\s+amortization,\s+and\s+other)(?:\s|\n|\$|\(|\)){1,80}([0-9][0-9,]*)(?![0-9.,])", text, re.I):
             values.add(float(amount.replace(",", "")) * 1_000_000)
         for amount in re.findall(r"\$\s*([0-9][0-9,]*(?:\.\d+)?)\s*(?:million|m)\s+of\s+depreciation\s+and\s+amortization", text, re.I):
             values.add(float(amount.replace(",", "")) * 1_000_000)
+        # MD&A can put an explicit unit and amount on either side of the
+        # named adjustment. Do not infer a scale from a nearby table here.
+        for amount, unit in re.findall(
+            r"(?:depreciation\s+and\s+amortization|depreciation,\s+amortization,\s+and\s+other)\s+of\s+\$\s*([0-9][0-9,]*(?:\.\d+)?)\s+(million|billion)\b",
+            text, re.I,
+        ):
+            values.add(float(amount.replace(",", "")) * (1_000_000 if unit.lower() == 'million' else 1_000_000_000))
+        for amount, unit in re.findall(
+            r"\$\s*([0-9][0-9,]*(?:\.\d+)?)\s+(million|billion)\s+of\s+(?:depreciation\s+and\s+amortization|depreciation,\s+amortization,\s+and\s+other)\b",
+            text, re.I,
+        ):
+            values.add(float(amount.replace(",", "")) * (1_000_000 if unit.lower() == 'million' else 1_000_000_000))
         cover = re.search(r"outstanding\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+A\s+common stock,?\s+([0-9][0-9,]*)\s+shares?\s+of\s+Class\s+B\s+common stock", text, re.I | re.S)
         if cover:
             values.add(float(int(cover.group(1).replace(",", "")) + int(cover.group(2).replace(",", ""))))
@@ -218,7 +230,10 @@ def relevant_numbers(line: str) -> list[str]:
     # SEC form names identify a document; their leading number is not a claim.
     line = re.sub(r"\b(?:\d{1,3}-[A-Z](?:/[A-Z])?|S-\d+|20-F|40-F)\b", "", line, flags=re.I)
     line = re.sub(r"\bForm\s+\d+\b", "", line, flags=re.I)
-    return [token for token in NUMBER.findall(line) if not re.fullmatch(r"\d+", token) or not re.search(r"(?:line|section)\s+" + re.escape(token) + r"\b", line, re.I)]
+    # Remove only the citation, not an equal-valued financial claim elsewhere
+    # on the same line.
+    line = re.sub(r"\b(?:line|section)\s+\d+\b", "", line, flags=re.I)
+    return NUMBER.findall(line)
 
 
 def as_of_filing_forms(run_dir: Path) -> set[str]:

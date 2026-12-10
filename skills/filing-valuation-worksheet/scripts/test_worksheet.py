@@ -436,6 +436,20 @@ class WorksheetTests(unittest.TestCase):
         text = "FORWARD-LOOKING INFORMATION\nLiquidity and Capital Resources\nCash flow included $3.6 billion of depreciation and amortization."
         self.assertEqual(worksheet.nearby_section(text, text.index("$3.6")), "Liquidity and Capital Resources")
 
+    def test_nearby_section_uses_item_title_without_numeric_identifier(self):
+        text = "ITEM 6.\n[RESERVED]\nITEM 7. MANAGEMENT DISCUSSION AND ANALYSIS\nCash from operations"
+        self.assertEqual(worksheet.nearby_section(text, text.index("Cash from operations")), "MANAGEMENT DISCUSSION AND ANALYSIS")
+        self.assertEqual(worksheet.nearby_section("ITEM 6.\nCash flow", len("ITEM 6.\nCash flow")), "section not identified in saved text")
+        self.assertEqual(worksheet.nearby_section("12. Segment information\nCash flow", len("12. Segment information\nCash flow")), "Segment information")
+
+    def test_market_crosschecks_skip_late_filings_and_missing_facts(self):
+        selection = {'10-K': {'accepted': '2026-03-02 08:00:00', 'accession': 'annual'}, '8-K': {'accepted': '2026-03-01 16:00:00'}}
+        facts = {'fiscal_year_end': '2025-12-31', 'concepts': {'net_income': {'current': None}, 'cash_from_operations': {'current': None}}}
+        forecast = {'shares': 100}
+        self.assertEqual(worksheet.market_multiple_crosschecks(facts, selection, forecast, 100, {'value': 10}), [])
+        selection['10-K']['accepted'] = '2026-02-28 08:00:00'
+        self.assertEqual(worksheet.market_multiple_crosschecks(facts, selection, forecast, 100, {'value': 10}), [])
+
     def test_share_count_adds_disclosed_common_share_classes(self):
         text = "As of January 1, 2026, Sample Issuer had outstanding 100 shares of Class A common stock, 40 shares of Class B common stock, and 0 shares of Class C common stock."
         shares, source = worksheet.extract_shares({"10-Q.txt": text})
