@@ -13,6 +13,18 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_saved_pg_alternative_annual_labels_are_verified_without_relaxing_facts(self):
+        repo=Path(__file__).resolve().parents[2]
+        source=repo/'runs/PG_2026-12-09_19-16-44_EST'
+        if not source.exists(): self.skipTest('Saved PG evidence unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp)/'run';shutil.copytree(source,run)
+            sheet=next(run.glob('worksheet_*.md'));settings=repo/'worksheet_settings.json';market=run/'market_data.json'
+            self.assertEqual(checker.verify(sheet,settings,market),[])
+            facts=json.loads((run/'facts.json').read_text());facts['concepts']['capex']['current']['val']+=1
+            (run/'facts.json').write_text(json.dumps(facts))
+            self.assertTrue(checker.verify(sheet,settings,market))
+
     def test_saved_owner_forecasts_source_checks_and_directional_rules(self):
         import sys
         repo=Path(__file__).resolve().parents[2]

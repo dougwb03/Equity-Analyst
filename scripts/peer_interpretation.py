@@ -13,8 +13,10 @@ def number(value):
 
 
 def eligible(peers):
+    from scripts.peer_suitability import SCREEN_VERSION
     return [p for p in peers if p.get('validation_status', 'SEC/LSEG validated') == 'SEC/LSEG validated'
             and p.get('business_suitability') == 'supported'
+            and p.get('business_screen_version') == SCREEN_VERSION
             and number(p.get('p_e')) and p['p_e'] > 0 and number(p.get('price')) and p['price'] > 0
             and number(p.get('eps')) and p['eps'] > 0
             and math.isclose(p['price']/p['eps'],p['p_e'],rel_tol=1e-9,abs_tol=1e-9)]

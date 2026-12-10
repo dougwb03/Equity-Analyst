@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import json
+import html
 import tempfile
 import logging
 from datetime import date, timedelta
@@ -11,7 +12,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, valuation_description, withhold_legacy_peer_conclusions
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, withhold_legacy_peer_conclusions, scenario_cards, investment_snapshot
 from desk import sanitize_client_text
 import os
 import shlex
@@ -230,7 +231,20 @@ st.markdown("""
     [data-testid="stTextInput"] input { background: #fff; border-color: #b8c9cd; border-radius: 7px; }
     [data-testid="stExpander"] { background: #fff; border: 1px solid var(--ledger-line); border-radius: 10px; }
     [data-testid="stMetric"] { background: #fff; border: 1px solid var(--ledger-line);
-        border-radius: 9px; padding: 0.75rem 0.9rem; }
+        border-left: 4px solid #50877c; border-radius: 9px; padding: 0.75rem 0.9rem; }
+    [data-testid="stMetricValue"] { color: #173e4c; }
+    .decision-copy { background: #edf5f3; border-left: 4px solid #33766b;
+        border-radius: 8px; padding: 1rem 1.15rem; color: #173b3b; line-height: 1.55; }
+    .decision-copy p { margin: 0; }
+    .scenario-card { height: 100%; min-height: 220px; border: 1px solid #d4e1df;
+        border-top: 4px solid #418970; border-radius: 10px; background: #f0f8f3;
+        padding: 1rem 1.1rem; color: #173b32; }
+    .scenario-card.base { background: #f0f5fa; border-color: #d6e2ec; border-top-color: #537ca4; color: #203b55; }
+    .scenario-card.bear { background: #fcf3f2; border-color: #eedcda; border-top-color: #b9645d; color: #59332f; }
+    .scenario-title { font-size: 1.05rem; font-weight: 750; margin-bottom: .35rem; }
+    .scenario-card p { margin: .35rem 0; line-height: 1.45; font-size: .9rem; }
+    .scenario-value { font-size: 1.3rem; font-weight: 750; margin-top: .65rem; }
+    .scenario-label { font-size: .76rem; color: #536b71; }
     .stProgress > div > div > div > div { background: var(--ledger-sky); }
     [data-testid="stMarkdownContainer"] table { display: block; width: 100%; max-width: 100%; overflow-x: auto; }
     [data-testid="stMarkdownContainer"] th, [data-testid="stMarkdownContainer"] td {
@@ -244,6 +258,7 @@ st.markdown("""
             padding: 1rem 0 0; }
         .ledger-features { grid-template-columns: 1fr; }
         .ledger-feature { min-height: 0; }
+        .scenario-card { height: auto; min-height: 0; margin-bottom: .75rem; }
     }
 </style>
 <div class="ledger-masthead">
@@ -372,9 +387,10 @@ with dashboard_tab:
                 st.markdown(report_for_page(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}"))
             cols = st.columns([1, 3])
             cols[0].metric("Worksheet recommendation", recommendation.upper())
-            cols[1].markdown(report_for_page("**Why:** " + data['rationale']))
+            cols[1].markdown('<div class="decision-copy"><p><strong>Why this view:</strong> '
+                             + html.escape(data['rationale'].replace('\\$', '$')) + '</p></div>', unsafe_allow_html=True)
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
-            if recommendation == 'Hold' and re.search(r'limit|not.*valid|not establish|not computed|unavailable', data['rationale'] + ' ' + data['conviction'], re.I):
+            if recommendation == 'Hold' and re.search(r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', data['rationale'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
         synthesis_path = report.parent / 'investment_synthesis.md'
         if synthesis_path.exists():
@@ -382,12 +398,10 @@ with dashboard_tab:
             conflict = re.search(r'(?m)^\*\*Evidence in conflict:\*\* .+$', synthesis_text)
             if conflict:
                 st.markdown(report_for_page(sanitize_client_text(conflict.group(0))), unsafe_allow_html=False)
-        from scripts.peer_interpretation import interpretation, recent_context, eligible, result_supported
+        from scripts.peer_interpretation import interpretation, result_supported
         relative_packet = packet(report.parent / 'relative_value.json')
-        if relative_packet:
+        if result_supported(relative_packet.get('peers', []), relative_packet.get('result', {}), relative_packet.get('target', {})):
             st.markdown(report_for_page('**Relative valuation:** ' + interpretation(relative_packet.get('target', {}), relative_packet.get('peers', []), relative_packet.get('result', {}))))
-            for item in recent_context(report.parent):
-                st.caption(report_for_page(item))
         report_body = report.read_text(encoding='utf-8')
         positioning = section(report_body, 'Market Positioning and Growth Outlook')
         overview_text = section(report_body, 'Overview')
@@ -412,43 +426,18 @@ with dashboard_tab:
         if strategy:
             with st.expander('Strategic developments'):
                 st.markdown(report_for_page(sanitize_client_text(strategy)), unsafe_allow_html=False)
-        st.markdown("### Investment snapshot")
-        metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
-        strengths, risks, catalysts = st.columns(3)
-        with strengths:
-            st.markdown('**Strengths**')
-            margin = derived.get('operating_margin')
-            if isinstance(margin, (int, float)) and margin > 0:
-                st.write(f"Annual operating margin: {percent(margin)}.")
-            cash = derived.get('free_cash_flow_proxy')
-            if isinstance(cash, (int, float)) and cash > 0:
-                st.write(report_for_page(f"Annual operating cash flow after capital spending: {money(cash)}."))
-        with risks:
-            st.markdown('**Risks**')
-            if isinstance(derived.get('operating_margin'), (int, float)) and derived['operating_margin'] < 0:
-                st.write(f"Annual operating margin: {percent(derived['operating_margin'])}.")
-            if isinstance(derived.get('free_cash_flow_proxy'), (int, float)) and derived['free_cash_flow_proxy'] < 0:
-                st.write(report_for_page(f"Annual operating cash flow after capital spending: {money(derived['free_cash_flow_proxy'])}."))
-            growth = derived.get('revenue_growth')
-            if isinstance(growth, (int, float)) and growth < 0:
-                st.write(f"Annual revenue change: {percent(growth)}; monitor demand in the next comparable period.")
-            conversion = derived.get('cash_conversion')
-            if isinstance(conversion, (int, float)) and conversion < 1:
-                st.write(f"Operating cash flow was {conversion:.2f}× net income; cash conversion needs monitoring.")
-        with catalysts:
-            st.markdown('**Next to watch**')
-            targets = [x for x in data['guidance'].get('guidance_rows', []) if x.get('metric') and x.get('target') and x.get('accession') == data['guidance'].get('current_accession')]
-            if targets:
-                target_row = targets[0]
-                st.write(report_for_page(f"{target_row.get('period', 'Next period')}: {target_row['metric']} guidance {target_row['target']}."))
-            else:
-                st.write('The next earnings release can update the operating outlook.')
-        valuation_text = valuation_description(data)
-        if valuation_text:
-            st.caption(report_for_page(valuation_text))
+        snapshot = investment_snapshot(data, report.parent)
+        populated = [(title, snapshot[key]) for title,key in (('Strengths','strengths'),('Risks','risks'),('Investor monitors','monitors')) if snapshot[key]]
+        if populated:
+            st.markdown("### Investment snapshot")
+            for column, (title, items) in zip(st.columns(len(populated)), populated):
+                with column:
+                    st.markdown('**' + title + '**')
+                    for item in items:
+                        st.write(report_for_page(item))
         st.markdown("### Company snapshot")
-        fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end') or 'period not established'
-        st.caption(f"Annual filing figures · year ended {fperiod}. Ratios use the saved annual financial evidence; they are not current-quarter measures.")
+        fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end')
+        st.caption((f"Annual filing figures · year ended {fperiod}." if fperiod else 'Annual filing figures.') + ' Ratios are not current-quarter measures.')
         metrics = annual.get('metrics', {}); derived = annual.get('derived', {})
         values = [('Revenue', money(metrics.get('total_revenue', {}).get('current'))), ('Revenue growth', percent(derived.get('revenue_growth'))), ('Operating margin', percent(derived.get('operating_margin'))), ('Net income', money(metrics.get('net_income', {}).get('current'))), ('Free cash flow proxy', money(derived.get('free_cash_flow_proxy'))), ('Cash conversion', f"{derived['cash_conversion']:.2f}x" if isinstance(derived.get('cash_conversion'), (int,float)) else 'Not available')]
         values = [(label, value) for label, value in values if value != 'Not available']
@@ -470,9 +459,9 @@ with dashboard_tab:
                     column.metric(row['Line item'].capitalize(), quarterly_value(row), help=f"{row['Fiscal period']} · {row['Basis']} · {row['Source']}")
                 st.caption(f"{latest_rows[0]['Fiscal period']} · metric units and accounting basis appear in each card's details.")
         target = peer.get('target', {})
-        if isinstance(target.get('p_e'), (int, float)):
-            st.caption(report_for_page(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target.get('price_date', 'date not established')}."))
-        st.markdown('### Research signals')
+        if (isinstance(target.get('p_e'), (int, float)) and not isinstance(target.get('p_e'), bool)
+                and money(target.get('price')) != 'Not available' and target.get('price_date')):
+            st.caption(report_for_page(f"Filing-time P/E: {target['p_e']:.1f}× · reference close {money(target.get('price'))} on {target['price_date']}."))
         signal_cards = []
         relative_result = relative_packet.get('result', {}) if isinstance(relative_packet.get('result'), dict) else {}
         target_peer = relative_packet.get('target', {}) if isinstance(relative_packet.get('target'), dict) else {}
@@ -482,19 +471,28 @@ with dashboard_tab:
         current_revisions = [row for row in revisions if data['guidance'].get('current_accession') and isinstance(row, dict) and isinstance(row.get('current'), dict) and row['current'].get('accession') == data['guidance'].get('current_accession') and row.get('change') in ('raised', 'cut', 'reaffirmed', 'mixed')]
         if current_revisions:
             item = current_revisions[0]
-            signal_cards.append(('Guidance revision', item['change'].capitalize(), f"{item.get('metric', 'Metric')} · {item.get('period', 'period not established')} · {item.get('basis', 'basis not established')}. See Unique Features for the targets."))
+            signal_cards.append((f"{item.get('metric', 'Guidance')} guidance", item['change'].capitalize(), f"{item.get('period', 'period not established')} · {item.get('basis', 'basis not established')}. See Unique Features for the targets."))
         analyst = packet(report.parent / 'analyst_consensus.json')
         if analyst.get('status') == 'available' and analyst.get('recommendation'):
             signal_cards.append(('Analyst consensus', str(analyst['recommendation']).replace('_', ' ').title(), 'External provider snapshot; it does not determine the worksheet action.'))
         if signal_cards:
+            st.markdown('### Research signals')
             columns = st.columns(len(signal_cards))
             for column, (label, value, explanation) in zip(columns, signal_cards):
                 column.metric(label, value, help=explanation)
-        else:
-            st.caption('Research signals will appear when comparable saved evidence is available.')
-        if data['thesis']:
-            with st.expander('Bull / Base / Bear investor monitors'):
-                st.markdown(report_for_page(sanitize_client_text(data['thesis'])))
+        scenarios = scenario_cards(data, report.parent)
+        if scenarios:
+            st.markdown('### Investment scenarios')
+            reasons = {'Bull':'Stronger results can support the investment case.',
+                       'Base':'Results remain near the saved operating baselines.',
+                       'Bear':'Weaker results can pressure the investment case.'}
+            for column, card in zip(st.columns(len(scenarios)), scenarios):
+                conditions=''.join('<p>' + html.escape(item) + '</p>' for item in card['conditions'])
+                value=('<div class="scenario-value">' + html.escape(card['value']) + '</div><div class="scenario-label">Estimated value per share</div>') if card['value'] else ''
+                column.markdown('<div class="scenario-card ' + card['label'].lower() + '"><div class="scenario-title">'
+                                + html.escape(card['label']) + '</div><p>' + reasons[card['label']] + '</p>'
+                                + conditions + value + '</div>', unsafe_allow_html=True)
+            st.caption('Conditions are monitors, not predictions. Estimates depend on the worksheet assumptions.')
         st.markdown("### Stock performance")
         symbol = str(manifest.get('ticker') or '')
         if st.button('Refresh LSEG market data', disabled=not bool(symbol), help='Requests current daily history from LSEG; does not rerun the desk.'):
@@ -513,20 +511,22 @@ with dashboard_tab:
             timeframe = st.radio('Chart period', ['1M','3M','6M','1Y'], index=3, horizontal=True, key='chart_period')
             selected = price_window(rows, {'1M':31,'3M':92,'6M':183,'1Y':365}[timeframe])
             year = price_window(rows,365)
-            x,y,z,w = st.columns(4)
-            x.metric('Period price return', f"{(selected[-1]['close']/selected[0]['close']-1)*100:+.1f}%" if len(selected)>1 else 'Not available')
-            y.metric('1Y price return', f"{(year[-1]['close']/year[0]['close']-1)*100:+.1f}%" if len(year)>1 and (year[-1]['date']-year[0]['date']).days >= 350 else 'Insufficient history')
-            z.metric('High close, available year', money(max(r['close'] for r in year)))
-            w.metric('Low close, available year', money(min(r['close'] for r in year)))
+            price_metrics = []
+            if len(selected)>1:
+                price_metrics.append(('Period price return',f"{(selected[-1]['close']/selected[0]['close']-1)*100:+.1f}%"))
+            if len(year)>1 and (year[-1]['date']-year[0]['date']).days >= 350:
+                price_metrics.append(('1Y price return',f"{(year[-1]['close']/year[0]['close']-1)*100:+.1f}%"))
+            price_metrics.extend([('High close, available year',money(max(r['close'] for r in year))),
+                                  ('Low close, available year',money(min(r['close'] for r in year)))])
+            for column,(label,value) in zip(st.columns(len(price_metrics)),price_metrics):
+                column.metric(label,value)
             frame = pd.DataFrame(selected)
             base = alt.Chart(frame).encode(x=alt.X('date:T', title=None))
-            st.altair_chart(base.mark_line(color='#1d70b7', strokeWidth=2).encode(y=alt.Y('close:Q', title='Daily close', scale=alt.Scale(zero=False)), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('close:Q', title='Close', format=',.2f')]).properties(height=260), use_container_width=True)
+            st.altair_chart(base.mark_line(color='#26796d', strokeWidth=2.5).encode(y=alt.Y('close:Q', title='Daily close', scale=alt.Scale(zero=False)), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('close:Q', title='Close', format=',.2f')]).properties(height=260), use_container_width=True)
             if any(r['volume'] is not None for r in selected):
-                st.altair_chart(base.mark_bar(color='#91a9bf').encode(y=alt.Y('volume:Q', title='Volume'), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('volume:Q', title='Shares', format=',.0f')]).properties(height=100), use_container_width=True)
+                st.altair_chart(base.mark_bar(color='#6d91ad').encode(y=alt.Y('volume:Q', title='Volume'), tooltip=[alt.Tooltip('date:T', title='Date'), alt.Tooltip('volume:Q', title='Shares', format=',.0f')]).properties(height=100), use_container_width=True)
             if (year[-1]['date']-year[0]['date']).days < 350:
                 st.caption('The saved history covers less than a full year; highs and lows cover only the available observations.')
-        else:
-            st.info('Daily price and volume history is unavailable in this run. You can retry the LSEG refresh.')
 
 with summary_tab:
     st.subheader('Report Summary')
@@ -610,7 +610,8 @@ with features_tab:
             for col, label, value in zip(cols, ('Comparable results', 'Exceeded', 'Met', 'Missed'), (len(delivery), counts['exceeded'], counts['met'], counts['missed'])):
                 col.metric(label, value)
             st.caption('Comparable saved observations only. A small sample does not establish management forecasting skill.')
-            st.dataframe(pd.DataFrame([{'Metric': x.get('metric'), 'Period': x.get('period'), 'Guidance': x.get('guidance'), 'Actual': str(x.get('actual', {}).get('value', '')) + ' ' + str(x.get('actual', {}).get('units', '')), 'Outcome': x.get('outcome'), 'Source': f"{x.get('actual', {}).get('accession', '')} · {x.get('actual', {}).get('source_file', '')}:{x.get('actual', {}).get('line', '')}"} for x in delivery]), hide_index=True, use_container_width=True)
+            from scripts.guidance_monitor import format_guidance_actual
+            st.dataframe(pd.DataFrame([{'Metric': x.get('metric'), 'Period': x.get('period'), 'Guidance': x.get('guidance'), 'Actual': format_guidance_actual(x.get('actual', {})), 'Outcome': x.get('outcome'), 'Source': f"{x.get('actual', {}).get('accession', '')} · {x.get('actual', {}).get('source_file', '')}:{x.get('actual', {}).get('line', '')}"} for x in delivery]), hide_index=True, use_container_width=True)
             for row in delivery:
                 actual = row.get('actual', {})
                 if actual.get('note'):

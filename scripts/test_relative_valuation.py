@@ -12,7 +12,7 @@ SPEC.loader.exec_module(relative)
 class RelativeValuationTests(unittest.TestCase):
     def test_rejected_candidates_and_reasons_move_to_audit(self):
         target={'ticker':'TARGET','price':10,'p_e':10,'eps':1,'revenue_growth':.1,'operating_margin':.2}
-        peer={**target,'ticker':'GOOD','business_suitability':'supported'}
+        peer={**target,'ticker':'GOOD','business_suitability':'supported','business_screen_version':'specific-evidence-v2'}
         rejected={**target,'ticker':'REJECTED','business_suitability':'not established',
                   'business_suitability_reason':'principal products differ'}
         text=relative.render({'target':target,'peers':[rejected,peer],

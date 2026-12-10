@@ -14,6 +14,13 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class PeerSuitabilityTests(unittest.TestCase):
+    def test_generic_words_and_diversified_parent_do_not_qualify(self):
+        generic=('Our comprehensive foundation and infrastructure overview is powered by innovation and solutions. ' * 4)
+        sales=('Our revenue is generated through subscriptions and software licenses, with revenue from those sources.' * 3)
+        profile={'sic':'1234','business':generic,'revenue_evidence':sales}
+        self.assertFalse(compare(profile,profile)[0])
+        self.assertFalse(compare(profile,{**profile,'selection':'The public parent includes other businesses'})[0])
+
     def test_saved_lulu_business_comparison_uses_activities_not_sic(self):
         run=ROOT/'runs/LULU_2026-12-09_17-46-00_EST'
         if not run.exists():
@@ -34,7 +41,7 @@ class PeerSuitabilityTests(unittest.TestCase):
         self.assertFalse(compare(target,deck)[0])
         wrapped=('Our brands\nsell\nour\nproducts through\nquality domestic and international retailers and international distributors in\nour\nwholesale channel, and directly to\nglobal consumers through\nour\nDirect-to-Consumer channel, which is comprised of an e-commerce and retail\nstore presence.')
         deck['revenue_evidence']=revenue_evidence('Item 1. Business\n'+wrapped+'\nItem 1A. Risk Factors')
-        self.assertTrue(compare(target,deck)[0])
+        self.assertFalse(compare(target,deck)[0])
         target['exited_activities']=announced_exits((run/'8-K_exhibit_99_1.txt').read_text())
         self.assertIn('footwear', target['exited_activities'])
         self.assertFalse(compare(target,deck)[0])
@@ -59,7 +66,7 @@ class PeerSuitabilityTests(unittest.TestCase):
         self.assertIn('withheld',shown)
         self.assertIn('## Next',shown)
         self.assertIn('$100',text)
-        self.assertEqual(withhold_legacy_peer_conclusions(text,[{'business_suitability':'supported'}]),text)
+        self.assertEqual(withhold_legacy_peer_conclusions(text,[{'business_suitability':'supported','business_screen_version':'specific-evidence-v2'}]),text)
 
     def test_mixed_filing_and_later_peer_are_refused(self):
         facts=[{'key':'total_revenue','period':'current','value':1,'filing':'annual'},
@@ -90,7 +97,7 @@ class PeerSuitabilityTests(unittest.TestCase):
             text=(ROOT/'runs'/paths[ticker]/'10-K.txt').read_text()
             return {'sic':sic,'business':principal_business(text),'revenue_evidence':revenue_evidence(text)}
         adobe=profile('ADBE','7372')
-        self.assertTrue(compare(adobe,profile('MSFT','7372'))[0])
+        self.assertFalse(compare(adobe,profile('MSFT','7372'))[0])
         self.assertFalse(compare(adobe,profile('NVDA','3674'))[0])
         self.assertFalse(compare(adobe,profile('SNOW','7372'))[0])
         missing={**profile('MSFT','7372'),'revenue_evidence':''}
@@ -133,7 +140,7 @@ class PeerSuitabilityTests(unittest.TestCase):
                 result,_=relative.build(run)
             by_ticker={item['ticker']:item for item in result['peers']}
             self.assertEqual(by_ticker['NVDA']['business_suitability'],'not established')
-            self.assertEqual(by_ticker['MSFT']['business_suitability'],'supported')
+            self.assertEqual(by_ticker['MSFT']['business_suitability'],'not established')
             self.assertEqual(result['classification'],'not established')
 
 

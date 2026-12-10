@@ -314,9 +314,9 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict) -> 
         filing=(run_dir/'10-K.txt').read_text()
         patterns={'total_revenue':re.escape(str(concepts['total_revenue'].get('reported_label') or 'total revenue')),
                   'cash_from_operations':r'net cash (?:provided by|from) operating activities',
-                  'capex':r'(?:purchases? (?:of|related to)|payments? (?:to acquire|for))\s*(?:property (?:and|&) equipment|property, plant and equipment)(?: and intangible assets)?',
+                  'capex':r'(?:(?:purchases? (?:of|related to)|payments? (?:to acquire|for))\s*(?:property (?:and|&) equipment|property, plant and equipment)(?: and intangible assets)?|capital expenditures)',
                   'stock_compensation':r'(?:stock|share)[- ]based compensation(?: expense)?',
-                  'net_income':r'net income(?: \(loss\))?'}
+                  'net_income':r'(?:net income(?: \(loss\))?|net earnings attributable to (?!non[ -]?controlling|minority)[^\n]{1,100})'}
         for k,pattern in patterns.items():
             found=False
             for scale in (1,1000,1_000_000,1_000_000_000):

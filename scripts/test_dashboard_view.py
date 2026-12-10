@@ -4,12 +4,39 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from dashboard_view import dashboard_data, financial_statement, quarterly_income, money, price_rows, price_window, safe_error
+from dashboard_view import dashboard_data, financial_statement, quarterly_income, money, price_rows, price_window, safe_error, scenario_cards, investment_snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DashboardDataTests(unittest.TestCase):
+    def test_scenario_cards_use_saved_conditions_and_only_matching_values(self):
+        run=ROOT/'runs/LULU_2026-12-09_15-36-14_EST'
+        data=dashboard_data(run,run/'final_desk_report.md')
+        cards=scenario_cards(data,run)
+        self.assertEqual([card['label'] for card in cards],['Bull','Base','Bear'])
+        self.assertTrue(any('3.030 billion' in item for item in cards[0]['conditions']))
+        self.assertTrue(all(card['value'] is None for card in cards))
+        snapshot=investment_snapshot(data,run)
+        self.assertTrue(any('decreased 9%' in risk for risk in snapshot['risks']))
+        self.assertTrue(snapshot['monitors'])
+
+    def test_scenario_values_require_the_selected_worksheet_range(self):
+        data={'thesis':'| Revenue trend | baseline | Above baseline | Below baseline | source |',
+              'annual':{},'forecast':{'status':'computed','model':'owner_earnings_scenarios','low':10.,'mid':20.,'high':30.},
+              'worksheet':'- Owner-earnings forecast: evidence.\n- Low value per share: 10.0000; mid value per share: 20.0000; high value per share: 30.0000.'}
+        with tempfile.TemporaryDirectory() as directory:
+            cards=scenario_cards(data,Path(directory))
+            self.assertEqual([card['value'] for card in cards],['$30.00','$20.00','$10.00'])
+            data['thesis']=r'| Revenue trend | \$10 baseline | Above \$10 | Below \$10 | source |'
+            self.assertIn('$10',scenario_cards(data,Path(directory))[0]['conditions'][0])
+            self.assertNotIn('\\',scenario_cards(data,Path(directory))[0]['conditions'][0])
+            data['worksheet']='unrelated worksheet'
+            self.assertTrue(all(card['value'] is None for card in scenario_cards(data,Path(directory))))
+            self.assertEqual(scenario_cards({'annual':{},'forecast':{},'thesis':''},Path(directory)),[])
+            self.assertEqual(investment_snapshot({'annual':{},'forecast':{},'thesis':''},Path(directory)),
+                             {'strengths':[],'risks':[],'monitors':[]})
+
     def test_statement_rows_reconcile_to_saved_xbrl_and_do_not_fill_missing(self):
         run = ROOT / 'runs/LULU_2026-12-09_13-36-03_EST'
         if not run.exists():

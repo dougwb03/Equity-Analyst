@@ -11,9 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SavedPeerEvidenceTests(unittest.TestCase):
-    def test_stale_or_incorrect_saved_median_is_not_reused(self):
+    def test_old_screen_version_cannot_support_a_relative_price(self):
         peers=[{'ticker':'A','price':10,'eps':1,'p_e':10,'business_suitability':'supported'},
                {'ticker':'B','price':10,'eps':.5,'p_e':20,'business_suitability':'supported'}]
+        self.assertFalse(result_supported(peers,{'status':'computed','peer_median_p_e':15}, {'price':10,'eps':2,'implied_price':30}))
+        self.assertIn('not established',interpretation({'price':10,'eps':2},peers,{'status':'computed','peer_median_p_e':15}))
+
+    def test_stale_or_incorrect_saved_median_is_not_reused(self):
+        peers=[{'ticker':'A','price':10,'eps':1,'p_e':10,'business_suitability':'supported','business_screen_version':'specific-evidence-v2'},
+               {'ticker':'B','price':10,'eps':.5,'p_e':20,'business_suitability':'supported','business_screen_version':'specific-evidence-v2'}]
         target={'price':10,'eps':2,'p_e':5}
         result={'status':'computed','peer_median_p_e':15,'implied_price':30,'difference_pct':200}
         self.assertTrue(result_supported(peers,result,target))
@@ -63,8 +69,8 @@ class SavedPeerEvidenceTests(unittest.TestCase):
 
     def test_fallback_and_missing_metrics_are_not_medians(self):
         target = {'p_e': 10, 'revenue_growth': .1, 'operating_margin': .2}
-        peers = [{'ticker': 'A', 'price': 10, 'eps':1, 'p_e': 10, 'revenue_growth': .1, 'business_suitability':'supported'},
-                 {'ticker': 'B', 'price': 10, 'eps':.5, 'p_e': 20, 'revenue_growth': .2, 'business_suitability':'supported'},
+        peers = [{'ticker': 'A', 'price': 10, 'eps':1, 'p_e': 10, 'revenue_growth': .1, 'business_suitability':'supported','business_screen_version':'specific-evidence-v2'},
+                 {'ticker': 'B', 'price': 10, 'eps':.5, 'p_e': 20, 'revenue_growth': .2, 'business_suitability':'supported','business_screen_version':'specific-evidence-v2'},
                  {'ticker': 'C', 'price': 10, 'p_e': 2, 'revenue_growth': 0,
                   'operating_margin': 0, 'validation_status': 'Yahoo Finance fallback; SEC/LSEG validation unavailable'}]
         lines = analysis(target, peers)

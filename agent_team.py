@@ -2174,6 +2174,29 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     return output or "__DETERMINISTIC_SEMANTIC_FALLBACK__"
 
 
+def semantic_period_conflict(semantic: str, facts: dict[str, Any]) -> bool:
+    """Flag a review that says the current annual period is absent when facts contain it."""
+    end = str(facts.get('fiscal_year_end') or '')
+    try:
+        year = int(end[:4])
+    except ValueError:
+        return False
+    entries = [entry for entry in (facts.get('concepts') or {}).values() if isinstance(entry, dict)]
+    current = [entry.get('current') or {} for entry in entries]
+    if not any(row.get('end') == end and row.get('val') is not None for row in current):
+        return False
+    text = ' '.join(semantic.split())
+    denial = r'(?:does not (?:include|contain|provide)|does not have|no information)'
+    prior_end = str(facts.get('prior_fiscal_year_end') or '')
+    paired = any((entry.get('current') or {}).get('end') == end and (entry.get('current') or {}).get('val') is not None
+                 and (entry.get('prior') or {}).get('end') == prior_end and (entry.get('prior') or {}).get('val') is not None
+                 for entry in entries) if prior_end else False
+    period = r'(?:fiscal year\s*\(?'+str(year)+r'\)?|current fiscal year)'
+    return bool(re.search(denial + r'.{0,180}'+period, text, re.I)
+                or (paired and re.search(r'(?:no comparable annual|lack of comparable annual).{0,180}'+period, text, re.I))
+                or re.search(r'(?:only contains data|data (?:is|are) available)\s+(?:up to|through)\s+'+str(year-1)+r'-\d\d-\d\d', text, re.I))
+
+
 def verifier_node(state: DeskState) -> dict[str, Any]:
     """Save the numeric marks and one independent, clearly labelled model review."""
     print("Verifier starting...")
@@ -2188,6 +2211,11 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
         status = "unavailable"
         semantic = ("**Semantic review unavailable.** The provider did not return a complete usable review. "
                     "Numeric marks are separate; a reader must assess the saved sources and business interpretation.")
+    elif semantic_period_conflict(semantic, facts):
+        (run_dir / 'semantic_verification_raw.md').write_text(semantic + '\n', encoding='utf-8')
+        status = 'unavailable'
+        semantic = ('**Semantic review unavailable.** The model review conflicts with the saved annual facts about the current fiscal period. '
+                    'The raw review is saved in semantic_verification_raw.md for audit; numeric marks remain separate and human review is required.')
     else:
         status = "completed"
         semantic = ("**Semantic model review completed.** The review below may identify unresolved issues; "

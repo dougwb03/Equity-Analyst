@@ -14,6 +14,17 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_saved_tax_revision_is_not_a_negative_operating_signal(self):
+        run=Path(__file__).parents[1]/'runs/KO_2026-12-09_19-15-34_EST'
+        if not run.exists(): self.skipTest('Saved KO evidence unavailable')
+        data=json.loads((run/'guidance_monitor.json').read_text())
+        action,signal=guidance.matched_guidance_summary(data)
+        self.assertEqual(action,'financial assumption revised')
+        self.assertIn('tax rate',signal.lower())
+        self.assertIn('not a demand or operating outlook revision',signal)
+        self.assertEqual(guidance.format_guidance_actual({'value':'1681700000.0','units':'USD'}),'$1.68 billion')
+        self.assertEqual(guidance.format_guidance_actual({'value':'1.74','units':'USD per diluted share'}),'$1.74 per diluted share')
+
     def test_current_matched_guidance_overrides_neutral_text_signal(self):
         run = Path(__file__).parents[1] / 'runs/LULU_2026-12-09_17-46-00_EST'
         if not run.exists():

@@ -32,10 +32,12 @@ def finite_positive(value: Any) -> float | None:
 
 def eligible_peers(peers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Keep peers with the two values needed for a trailing-P/E comparison."""
+    from scripts.peer_suitability import SCREEN_VERSION
     return [
         peer for peer in peers
         if peer.get("validation_status", "SEC/LSEG validated") == "SEC/LSEG validated"
         and peer.get('business_suitability') == 'supported'
+        and peer.get('business_screen_version') == SCREEN_VERSION
         and finite_positive(peer.get("p_e")) is not None
         and finite_positive(peer.get("price")) is not None
         and finite_positive(peer.get("eps")) is not None
@@ -119,11 +121,12 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, targe
         packet, failure = collect_peer(client, selection)
         if packet is None:
             return None, (failure or {}).get("reason", "SEC facts were unavailable")
-        from scripts.peer_suitability import compare, comparable_evidence, sec_profile, financial_accession
+        from scripts.peer_suitability import SCREEN_VERSION, compare, comparable_evidence, sec_profile, financial_accession
         if not target_profile:
             return None, 'target principal-business evidence is unavailable'
         accession = financial_accession(packet.get('facts', []))
         profile = sec_profile(client, sec, packet['cik'], accession, accepted)
+        profile['selection'] = selection.get('basis', '')
         comparable, reason = compare(target_profile, profile)
         if not comparable:
             return None, reason
@@ -136,6 +139,7 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, targe
             "price_date": price_date,
             "selection": selection["basis"],
             "business_suitability": "supported", "business_suitability_reason": reason,
+            "business_screen_version": SCREEN_VERSION,
             "business_suitability_rank": len(product) * 2 + len(revenue),
             'business_evidence': {**{k:v for k,v in profile.items() if k not in ('business', 'revenue_evidence')},
                                   'business_excerpt':' '.join(profile.get('business','').split())[:450],

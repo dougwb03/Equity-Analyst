@@ -11,6 +11,16 @@ SPEC.loader.exec_module(agent_team)
 
 
 class AgentTeamTests(unittest.TestCase):
+    def test_semantic_review_conflicting_with_saved_current_year_is_disclosed_and_saved(self):
+        facts={'fiscal_year_end':'2026-06-30','prior_fiscal_year_end':'2025-06-30','concepts':{'total_revenue':{'current':{'end':'2026-06-30','val':10},'prior':{'end':'2025-06-30','val':9}}}}
+        raw='There are no comparable annual results provided in the filings for the current fiscal year (2026).'
+        with tempfile.TemporaryDirectory() as tmp, patch.object(agent_team,'verifier_model',return_value=raw) as call:
+            result=agent_team.verifier_node({'run_dir':tmp,'model':'test','report':'Filings read: 10-K\n## Overview\nNo numeric claim.\n','facts':facts})
+            self.assertEqual(call.call_count,1)
+            self.assertEqual(result['semantic_status'],'unavailable')
+            self.assertIn('conflicts with the saved annual facts',Path(result['verified_report']).read_text())
+            self.assertEqual((Path(tmp)/'semantic_verification_raw.md').read_text().strip(),raw)
+
     def test_verifier_rejects_markdown_prompt_echo_without_answer(self):
         with patch.dict(agent_team.os.environ, {'API_KEY': 'test'}), patch.object(
                 agent_team, 'direct_model_completion', return_value='### System:\nInstructions\n\n### User:\nPacket'):

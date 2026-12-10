@@ -14,7 +14,7 @@ def issuer(ticker, price=10.0, eps=1.0, pe=10.0):
     eps = price / pe
     return {"ticker": ticker, "price": price, "price_date": "2026-12-01", "eps": eps,
             "p_e": pe, "revenue_growth": 0.10, "operating_margin": 0.20,
-            "filing": "0000000000-00-000001", "selection": "saved SEC selection", "business_suitability": "supported"}
+            "filing": "0000000000-00-000001", "selection": "saved SEC selection", "business_suitability": "supported", "business_screen_version": "specific-evidence-v2"}
 
 
 class RelativeValueTests(unittest.TestCase):

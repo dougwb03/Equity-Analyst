@@ -192,7 +192,8 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 
 
 def render(result: dict[str, Any]) -> str:
-    relevant = [item for item in result['peers'] if item.get('business_suitability') == 'supported']
+    from scripts.peer_suitability import SCREEN_VERSION
+    relevant = [item for item in result['peers'] if item.get('business_suitability') == 'supported' and item.get('business_screen_version') == SCREEN_VERSION]
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
              "- Peer selection: annual filing evidence must support comparable principal products and revenue activities. SEC classification provides context, and financial inputs require SEC/LSEG validation. Yahoo fallback rows are excluded from medians."]
@@ -236,7 +237,8 @@ def render(result: dict[str, Any]) -> str:
     for item in result['peers']:
         evidence=item.get('business_evidence') or {}
         source=evidence.get('filing_url') or 'peer business filing unavailable'
-        lines.append(f"- Business suitability, {item['ticker']}: {item.get('business_suitability_reason', 'not established')}. Source: {source}; SIC: {evidence.get('sic', 'not established')}. The SEC classification is current metadata; consolidated revenue mixes can differ.")
+        version_note = ' Screen version predates the current evidence rules and is excluded.' if item.get('business_screen_version') != SCREEN_VERSION else ''
+        lines.append(f"- Business suitability, {item['ticker']}: {item.get('business_suitability_reason', 'not established')}. Source: {source}; SIC: {evidence.get('sic', 'not established')}. The SEC classification is current metadata; consolidated revenue mixes can differ.{version_note}")
     discovery = result.get("peer_discovery", {})
     if discovery.get("excluded"):
         lines.append("- Excluded from SEC/LSEG calculation: " + "; ".join(f"{x['ticker']} — {x['reason']}" for x in discovery["excluded"]) + ".")
@@ -253,7 +255,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     selected = json.loads((run_dir / "market_data.json").read_text(encoding="utf-8"))
     accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
-    from scripts.peer_suitability import compare, comparable_evidence, announced_exits, sec_profile, financial_accession
+    from scripts.peer_suitability import SCREEN_VERSION, compare, comparable_evidence, announced_exits, sec_profile, financial_accession
     target_profile = {}
     client = None
     try:
@@ -298,6 +300,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
                 accession = financial_accession(entry.get('facts', []))
                 cik = str(entry.get('cik') or sec.resolve_ticker(client, ticker)[0]).zfill(10)
                 peer_profile = sec_profile(client, sec, cik, accession, accepted)
+                peer_profile['selection'] = entry.get('selection', {}).get('basis', '')
                 peer_evidence = {k:v for k,v in peer_profile.items() if k not in ('business', 'revenue_evidence')}
                 peer_evidence['business_excerpt'] = ' '.join(peer_profile.get('business','').split())[:450]
                 peer_evidence['revenue_excerpt'] = ' '.join(peer_profile.get('revenue_evidence','').split())[:700]
@@ -311,6 +314,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         peers.append({"ticker": ticker, "price": peer_price, "price_date": peer_date,
                       "selection": entry.get("selection", {}).get("basis", "selection basis not saved"),
                       'business_suitability': suitability, 'business_suitability_reason': suitability_reason,
+                      'business_screen_version': SCREEN_VERSION,
                       'business_suitability_rank': suitability_rank,
                       'business_evidence': peer_evidence,
                       **measures(entry.get("facts", []), peer_price)})

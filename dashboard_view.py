@@ -24,7 +24,9 @@ def section(text: str, heading: str) -> str:
 
 def withhold_legacy_peer_conclusions(report: str, peers: list[dict]) -> str:
     """Keep saved reports intact while withholding unvalidated historical peers."""
-    if not peers or any('business_suitability' in peer for peer in peers):
+    from scripts.peer_suitability import SCREEN_VERSION
+    supported = [peer for peer in peers if peer.get('business_suitability') == 'supported']
+    if not peers or (supported and all(peer.get('business_screen_version') == SCREEN_VERSION for peer in supported)) or (not supported and any(peer.get('business_screen_version') == SCREEN_VERSION for peer in peers)):
         return report
     explanation = ('Business comparability was not established under the current peer screen. '
                    'The historical relative price and peer conclusion are withheld.')
@@ -49,6 +51,7 @@ def dashboard_data(run: Path, report_path: Path | None = None) -> dict:
         worksheet = sheets[-1].read_text(encoding='utf-8') if sheets else ''
     except OSError:
         worksheet = ''
+    report_text = ''
     if report_path is not None:
         try:
             report_text = report_path.read_text(encoding='utf-8', errors='replace')
@@ -64,6 +67,9 @@ def dashboard_data(run: Path, report_path: Path | None = None) -> dict:
     forecast = packet(run / 'forecast_valuation.json')
     market = packet(run / 'market_data.json')
     guidance = packet(run / 'guidance_monitor.json')
+    if guidance:
+        from scripts.guidance_monitor import matched_guidance_summary
+        guidance['guidance_action'], guidance['guidance_signal'] = matched_guidance_summary(guidance)
     manifest = packet(run / 'run_manifest.json')
     peer = packet(run / 'peer_relative_valuation.json')
     filings = packet(run / '02_step_2_output.json')
@@ -71,6 +77,10 @@ def dashboard_data(run: Path, report_path: Path | None = None) -> dict:
         thesis = (run / 'bull_bear_thesis.md').read_text(encoding='utf-8')
     except OSError:
         thesis = ''
+    if report_path is not None:
+        # A saved report is authoritative for its own embedded conditions.
+        # Do not silently substitute a later side artifact from the folder.
+        thesis = section(report_text, 'Filing-bounded Bull / Base / Bear thesis matrix')
     return {'recommendation': rec.group(1) if rec else None,
             'rationale': rec.group(2) if rec else '',
             'conviction': conviction.group(1) if conviction else 'Not established',
@@ -135,6 +145,79 @@ def quarterly_value(row: dict) -> str:
     if units.lower() in ('usd per diluted share', 'usd per share'):
         return f'{money(value)} per share'
     return f'{value:,.2f} {units}'.strip()
+
+
+def scenario_cards(data: dict, run: Path) -> list[dict]:
+    """Present saved thesis conditions and supported worksheet scenarios."""
+    thesis = (data.get('thesis') or '').replace('\\$', '$')
+    rows = []
+    for line in thesis.splitlines():
+        cells = [cell.strip() for cell in line.strip().strip('|').split('|')]
+        if len(cells) == 5 and cells[0] in ('Revenue trend', 'Operating margin', 'Cash flow and debt'):
+            rows.append(cells)
+    guidance = (data.get('annual') or {}).get('annual_guidance_scenario') or (data.get('annual') or {}).get('guidance_scenario') or {}
+    guided = None
+    try:
+        source = guidance['source_file']; line = int(guidance['line']); target = str(guidance['target'])
+        saved = (run / '8-K_exhibit_99_1.txt').read_text(encoding='utf-8').splitlines()
+        if (source == '8-K_exhibit_99_1.txt' and 1 <= line <= len(saved)
+                and target in ' '.join(saved[line-1].split()) and target in thesis.replace('\\$', '$')):
+            guided = f"{guidance['metric']} · {guidance['period']}: {target}"
+    except (KeyError, OSError, TypeError, ValueError):
+        pass
+    forecast = data.get('forecast') or {}
+    # The existing description checks the saved worksheet and value alignment.
+    value_ready = (forecast.get('model') == 'owner_earnings_scenarios'
+                   and valuation_description(data).startswith('Owner-earnings estimate'))
+    result = []
+    for label, index, value_key, prefix in (('Bull',2,'high','Above'), ('Base',1,'mid','Within'), ('Bear',3,'low','Below')):
+        conditions = []
+        if guided:
+            conditions.append(f'{prefix} management guidance range — {guided}.')
+        for row in rows:
+            if guided and row[0] == 'Revenue trend':
+                continue
+            value = row[index]
+            if value and not re.search(r'not (?:established|meaningful)|missing|reassess|instead|unknown', value, re.I):
+                conditions.append(f'{row[0]}: {value}.')
+            if len(conditions) >= 2:
+                break
+        if not conditions and not value_ready:
+            continue
+        result.append({'label':label, 'conditions':conditions,
+                       'value':money(forecast[value_key]) if value_ready else None})
+    return result
+
+
+def investment_snapshot(data: dict, run: Path) -> dict[str, list[str]]:
+    """Select only existing reported signals and saved, measurable monitors."""
+    derived = (data.get('annual') or {}).get('derived') or {}
+    strengths, risks, monitors = [], [], []
+    margin, cash, growth = (derived.get(k) for k in ('operating_margin','free_cash_flow_proxy','revenue_growth'))
+    if isinstance(margin,(int,float)) and not isinstance(margin,bool) and math.isfinite(margin):
+        (strengths if margin > 0 else risks if margin < 0 else []).append(f'Annual operating margin: {percent(margin)}.')
+    if isinstance(cash,(int,float)) and not isinstance(cash,bool) and math.isfinite(cash):
+        (strengths if cash > 0 else risks if cash < 0 else []).append(f'Annual cash flow after capital spending: {money(cash)}.')
+    if isinstance(growth,(int,float)) and not isinstance(growth,bool) and math.isfinite(growth) and growth < 0:
+        risks.append(f'Annual revenue changed {percent(growth)}.')
+    conversion=derived.get('cash_conversion')
+    if isinstance(conversion,(int,float)) and not isinstance(conversion,bool) and math.isfinite(conversion) and conversion < 1:
+        risks.append(f'Annual operating cash flow was {conversion:.2f}× net income.')
+    from scripts.peer_interpretation import recent_context
+    for item in recent_context(run):
+        if not item.startswith('Recent result'):
+            continue
+        evidence = item.split(': ',1)[-1]
+        if re.search(r'\b(?:decreased|declined|decline)\b', evidence, re.I):
+            risks.insert(0,evidence)
+        elif re.search(r'\b(?:increased|grew|growth)\b', evidence, re.I):
+            strengths.insert(0,evidence)
+        break
+    cards = scenario_cards(data, run)
+    base = next((card for card in cards if card['label']=='Base'), None)
+    if base:
+        monitors.extend(base['conditions'])
+    return {'strengths':strengths[:2], 'risks':risks[:2], 'monitors':monitors[:3]}
 
 
 def valuation_description(data: dict) -> str:
@@ -382,7 +465,7 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
     data = dashboard_data(run, report_path)
     summary = report_summary(run, report_path)
     def clean(value):
-        value = str(value)
+        value = str(value).replace('\\$', '$')
         value = re.sub(r'<!--\s*\[source: line\|file=([^|]+)\|line=(\d+)\]\s*-->', r'[\1:L\2]', value)
         value = re.sub(r'<!--\s*\[source: xbrl\|tag=([^|]+)\|period=([^|]+)\|value=[^]]+\]\s*-->', r'[\1, \2]', value)
         value = re.sub(r'<!--.*?-->', '', value)
@@ -440,7 +523,7 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
             return ''
         return f'<section><h2>{clean(title)}</h2>' + ''.join(f'<p>{clean(item)}</p>' for item in items) + '</section>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{company} investment brief</title><style>
-body{{margin:0;background:#f3f6f6;color:#203345;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere}}main{{max-width:950px;margin:auto;padding:24px}}header{{background:#102339;color:white;border-radius:14px;padding:24px}}h1{{margin:0;font-size:26px}}header p{{margin:5px 0;color:#c4d2da}}section{{background:white;border:1px solid #dce5e4;border-radius:10px;padding:18px;margin-top:14px}}h2{{font-size:16px;margin:0 0 8px}}p{{margin:7px 0}}.decision{{border-left:5px solid #87959a}}.decision.buy{{border-left-color:#208360}}.decision.hold{{border-left-color:#b18434}}.decision.sell{{border-left-color:#b05050}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}}.card{{background:#f5f8f7;border-radius:7px;padding:12px}}.card span{{display:block;color:#617782;font-size:12px}}.card strong{{font-size:18px}}.label{{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a8d0c5}}.action{{font-size:25px;font-weight:bold}}small{{color:#627581}}
+body{{margin:0;background:#f3f6f6;color:#203345;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere}}main{{max-width:950px;margin:auto;padding:24px}}header{{background:#102339;color:white;border-radius:14px;padding:24px}}h1{{margin:0;font-size:26px}}header p{{margin:5px 0;color:#c4d2da}}section{{background:white;border:1px solid #dce5e4;border-radius:10px;padding:18px;margin-top:14px}}h2{{font-size:16px;color:#173f47;margin:0 0 8px}}p{{margin:7px 0}}.decision{{background:#f3f8f7;border-left:5px solid #87959a}}.decision.buy{{border-left-color:#208360}}.decision.hold{{border-left-color:#b18434}}.decision.sell{{border-left-color:#b05050}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}}.card{{background:#eef5f3;border-radius:7px;padding:12px;border-top:3px solid #6b9b90}}.card span{{display:block;color:#516b73;font-size:12px}}.card strong{{font-size:18px;color:#173f47}}.label{{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a8d0c5}}.action{{font-size:25px;font-weight:bold}}small{{color:#627581}}
 </style></head><body><main><header><div class="label">Team Ledger · Investment brief</div><h1>{company} {ticker}</h1><p>{clean(price)}</p></header><section class="decision {decision_class}"><div class="action">{decision}</div><p>{rationale}</p>{evidence_warning}</section>{blocks('Investment takeaways',takeaways[:3])}{annual_section}{blocks('Company overview',overview)}{blocks('Valuation',valuation)}{blocks('Peer valuation',peer)}{blocks('Guidance',guidance)}{blocks('Strategic developments',strategy)}{blocks('Investor monitors',monitors[:4])}{blocks('External analyst context',consensus)}<section><small>Based on saved research. The worksheet is the authoritative client decision; forecasts and relative prices are not validated targets. See the final report and verification records for sources and limitations.</small></section></main></body></html>'''
 
 

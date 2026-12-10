@@ -463,6 +463,9 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     decision_class = {"Buy": "buy", "Hold": "hold", "Sell": "sell"}.get(action, "hold")
     thesis = read_packet(run_dir / "bull_bear_thesis.json")
     guidance = read_packet(run_dir / "guidance_monitor.json")
+    if guidance:
+        from scripts.guidance_monitor import matched_guidance_summary
+        guidance['guidance_action'], guidance['guidance_signal'] = matched_guidance_summary(guidance)
     relative_packet = read_packet(run_dir / "relative_value.json")
     analyst_context = read_packet(run_dir / "analyst_consensus.json")
     relative = relative_packet.get("result", {}) if isinstance(relative_packet.get("result"), dict) else {}
@@ -605,6 +608,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     )
     synthesis_path = run_dir / "investment_synthesis.md"
     synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
+    from dashboard_view import withhold_legacy_peer_conclusions
+    saved_peers = read_packet(run_dir / 'relative_value.json').get('peers', [])
+    peer_relative = withhold_legacy_peer_conclusions(peer_relative, saved_peers)
+    relative_text = withhold_legacy_peer_conclusions(relative_text, saved_peers)
+    synthesis = withhold_legacy_peer_conclusions(synthesis, saved_peers)
     analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
     monitor = ''
     thesis_packet = read_packet(run_dir / 'bull_bear_thesis.json')

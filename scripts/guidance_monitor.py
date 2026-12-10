@@ -545,6 +545,9 @@ def matched_guidance_summary(result: dict[str, Any]) -> tuple[str, str]:
             row = next((r for r in revisions if re.search(r'full.year|^20\d{2}$', str(r.get('period', '')), re.I)), revisions[0])
             action = {'cut': 'lowered, reduced, or withdrawn', 'raised': 'raised or increased', 'reaffirmed': 'reaffirmed'}[row['change']]
             signal = f"the comparable {row['metric']} outlook for {row['period']} was {row['change']}; the previous range was {row['prior']['target']} and the latest range is {row['current']['target']}"
+            if re.search(r'\btax\b|\binterest rate\b', str(row['metric']), re.I):
+                action = 'financial assumption revised'
+                signal += '; this is a financial assumption, not a demand or operating outlook revision'
             outcomes = [x for x in result.get('guidance_delivery', []) if isinstance(x, dict)
                         and isinstance(x.get('actual'), dict) and x['actual'].get('accession') == current
                         and x.get('metric') and x.get('period') and x.get('outcome') in ('exceeded', 'met', 'missed')]
@@ -556,6 +559,24 @@ def matched_guidance_summary(result: dict[str, Any]) -> tuple[str, str]:
     return result.get('guidance_action', 'not established'), result.get('guidance_signal', 'not established')
 
 
+def format_guidance_actual(actual: dict) -> str:
+    """Display reported units without changing the comparison or stored value."""
+    value, unit = str(actual.get('value', '')), str(actual.get('units', ''))
+    try:
+        number = Decimal(value)
+        if not number.is_finite():
+            raise InvalidOperation
+        if unit == 'USD per diluted share':
+            return f'${number:,.2f} per diluted share'
+        if unit == 'USD' and abs(number) >= 1_000_000_000:
+            return f'${number / Decimal(1_000_000_000):,.2f} billion'
+        if unit == 'USD' and abs(number) >= 1_000_000:
+            return f'${number / Decimal(1_000_000):,.2f} million'
+    except (InvalidOperation, ValueError):
+        pass
+    return f'{value} {unit}'.strip()
+
+
 def render(result: dict[str, Any]) -> str:
     history = result.get("history", [])
     disclosures = sum(bool(item.get("guidance_excerpts")) for item in history)
@@ -563,7 +584,7 @@ def render(result: dict[str, Any]) -> str:
     lines = [
         "## Earnings versus filed projection",
         "",
-        f"**Investment takeaway:** Management guidance was {action}; {signal}. The outlook is an operating signal, not a valuation or proof of delivery.",
+        f"**Investment takeaway:** Management guidance was {action}; {signal}. This is not a valuation or proof of delivery.",
         "",
         "- Comparisons use management guidance and compatible reported results, not analyst consensus.",
     ]
@@ -583,7 +604,7 @@ def render(result: dict[str, Any]) -> str:
                 sources += f"; [currency, annual filing line {row['currency_source_line']}](10-K.txt)"
             if a.get('note'):
                 sources += f"; [actual-result adjustment note, line {a['note_line']}]({a['source_file']})"
-            lines.append(f"| {row['metric']} — {row['period']} | {row['earliest_saved_guidance']} | {row['guidance']} | {a['value']} {a['units']} | {row['outcome']} | {sources} |")
+            lines.append(f"| {row['metric']} — {row['period']} | {row['earliest_saved_guidance']} | {row['guidance']} | {format_guidance_actual(a)} | {row['outcome']} | {sources} |")
         lines += ['', '- These are filing-bounded observations, not a statistical estimate of forecasting skill. The earliest saved target may not be the original, and guidance without an explicitly labeled GAAP basis is matched only to the same unadjusted metric.',
                   '- Investor implication: use a compatible target as a monitor, and reassess after the next matching result; a small sample does not establish management credibility.']
         for row in deliveries:
@@ -640,7 +661,7 @@ def render(result: dict[str, Any]) -> str:
     lines += [f"- {item}" for item in monitors] if monitors else ["- No safely parsed metric is available. Read the saved release before setting a monitor."]
     credibility = ('limited to the comparable observations above' if deliveries else 'not established' if not comparisons else 'limited to the explicit comparison above')
     action, signal = matched_guidance_summary(result)
-    lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is a filing-based operating signal, not a forecast or a change to the worksheet decision.",
+    lines += ["", f"- **Guidance conclusion: {action}.** Investor interpretation: {signal}. This is filing-based context, not a forecast or a change to the worksheet decision.",
               f"- **Credibility conclusion: {credibility}.** A disclosure is not a comparable management target unless the desk can match its metric, period, units, and range to a later reported result without estimation.",
               "- Investor checklist: identify the guided metric, period and range in the current disclosure; compare the next reported result on the same basis, and watch the operating decisions management links to that outlook. A target alone does not establish execution.",
               "- What would establish a score: an explicit prior target for revenue, EPS, margin, or cash flow with a stated period and units, plus the matching later reported metric from an SEC filing.",

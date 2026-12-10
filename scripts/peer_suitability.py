@@ -5,6 +5,7 @@ import datetime as dt
 import re
 from collections import Counter
 
+SCREEN_VERSION = 'specific-evidence-v2'
 
 # These words describe issuers and filings rather than specific products or
 # revenue sources. The filter applies to every company and industry.
@@ -16,6 +17,7 @@ COMMON |= set('accounting acquisition additional agreement amount associated att
 # their own. These exclusions apply across industries, including software.
 NONPRODUCT = set('accessorie activitie agentic america annual apparelbrand arrangement assortment assistant awarenes brand branded category channel collaborate commerce core design designed distinctive distribution distributor expand feel fitnes general higher industrie line lifestyle location lower marketing mobile needs offer online operate order percentage point professional program range rate refer report represented retail retailer segment sourcing store strateg strategic strategy style subsidiary subsidiarie third total website while women'.split())
 NONPRODUCT |= set('activation categorie center expanded expect fabric generate generated improving increasing inventory massive material number partie plan quality selling serve training usage wholesale'.split())
+NONPRODUCT |= set('ability addition authorized base both cash centric combine comprehensive comprised contain control corporation currency developer effort engagement established finished fixed fluctuation foundation fully impact infrastructure level licensed name nature network orchestration overview powered premise prior provider purchase ratably recognize relationship require resource sold some statement structure technical terms than trade transaction united upon used value variety volume workflow'.split())
 
 
 def principal_business(text: str) -> str:
@@ -92,6 +94,8 @@ def announced_exits(text: str) -> list[str]:
 
 def compare(target: dict, peer: dict) -> tuple[bool, str]:
     """Require shared economic activity and sales evidence; SIC is context."""
+    if re.search(r'parent includes other businesses|diversified public parent', str(peer.get('selection', '')), re.I):
+        return False, 'the named competing business is part of a diversified public parent; consolidated comparability is not established'
     target_sic, peer_sic=str(target.get('sic') or ''),str(peer.get('sic') or '')
     a,b=target.get('business',''),peer.get('business','')
     if len(a)<150 or len(b)<150:
@@ -100,7 +104,7 @@ def compare(target: dict, peer: dict) -> tuple[bool, str]:
     common,revenue_common,revenue_specific=comparable_evidence(target,peer)
     if not target_revenue or not peer_revenue or len(revenue_common)<2:
         return False, 'comparable revenue sources are not established from the annual filings'
-    if len(common)<2 and not (len(common)>=1 and len(revenue_specific)>=2):
+    if len(common)<2 or not (common & revenue_specific):
         reason = 'principal products and revenue activities lack sufficient specific overlap'
         return False, reason + (' after excluding announced target exits in the saved release' if target.get('exited_activities') else '')
     sic = ('same SEC classification' if re.fullmatch(r'\d{4}',target_sic) and target_sic==peer_sic

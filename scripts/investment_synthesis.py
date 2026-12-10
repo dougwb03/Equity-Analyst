@@ -108,6 +108,9 @@ def render(run_dir: Path) -> str:
 
     peer = read(run_dir / 'peer_relative_valuation.json')
     guidance = read(run_dir / 'guidance_monitor.json')
+    if guidance:
+        from scripts.guidance_monitor import matched_guidance_summary
+        guidance['guidance_action'], guidance['guidance_signal'] = matched_guidance_summary(guidance)
     relative_packet = read(run_dir / 'relative_value.json')
     if not result_supported(relative_packet.get('peers', []), relative_packet.get('result', {}), relative_packet.get('target', {})):
         relative_packet = {**relative_packet, 'result': {'status': 'not computed', 'reason': 'business-comparable peer median is not established'}}
@@ -155,8 +158,8 @@ def render(run_dir: Path) -> str:
             lines += ['', '**Evidence in conflict:** Recent revenue growth coexists with an annual operating loss. Growth has not yet established durable profitability.']
     if outlook:
         lines += ['', outlook]
-    elif guidance.get('guidance_action') in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed'):
-        lines += ['', '**Guidance:** The saved monitor reports that management ' + str(guidance['guidance_action']) + ' its outlook. The exact metric, period and basis are in the guidance monitor; delivery is not established by the change alone.']
+    elif guidance.get('guidance_action') in ('raised or increased', 'lowered, reduced, or withdrawn', 'reaffirmed', 'financial assumption revised'):
+        lines += ['', '**Guidance:** ' + str(guidance.get('guidance_signal', 'The specific revision is not established.')) + '.']
     else:
         lines += ['', '**Guidance:** A comparable saved revenue revision is not established; see the guidance monitor for any disclosed targets.']
     if highlights:
