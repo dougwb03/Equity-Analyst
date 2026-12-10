@@ -13,6 +13,55 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_dated_multiline_registrant_share_count_is_checked_from_filing(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/CAT_2026-12-09_19-45-15_EST'
+        if not source.exists():
+            self.skipTest('Saved CAT evidence is unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'
+            shutil.copytree(source, run)
+            sheet = next(run.glob('worksheet_*.md'))
+            self.assertIn(459674889, checker.filing_share_values(run, {'10-Q'}))
+            self.assertNotIn(459674889, checker.filing_share_values(run, {'10-K'}))
+            self.assertEqual(checker.verify(sheet, repo / 'worksheet_settings.json', run / 'market_data.json'), [])
+            sheet.write_text(sheet.read_text().replace('459674889;', '459674888;', 1))
+            self.assertTrue(any('459674888' in failure for failure in checker.verify(sheet, repo / 'worksheet_settings.json', run / 'market_data.json')))
+
+    def test_dated_shares_require_registrant_common_stock_outstanding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-Q.txt').write_text(
+                'At June 30, 2026,\n123,456,789\nshares of common stock of the registrant were outstanding.\n'
+                'At June 30, 2026,\n222,222,222\nweighted-average shares of common stock of the registrant were outstanding.\n'
+                'At June 30, 2026,\n333,333,333\nshares of preferred stock of the registrant were outstanding.\n'
+                'At June 30, 2026,\n444,444,444\nshares of common stock of another company were outstanding.\n'
+                'As of Sept. 30, 2026,\n555,555,555\nshares of common stock of the registrant were outstanding.\n'
+                'At February 30, 2026,\n666,666,666\nshares of common stock of the registrant were outstanding.\n')
+            values = checker.filing_share_values(run, {'10-Q'})
+            self.assertIn(123456789, values)
+            self.assertIn(555555555, values)
+            self.assertTrue({222222222, 333333333, 444444444, 666666666}.isdisjoint(values))
+            (run / '02_step_2_output.json').write_text(json.dumps({'10-Q': {'accepted': '2026-08-05 08:43:40'}, '8-K': {'accepted': '2026-10-29 06:33:40'}}))
+            values = checker.filing_share_values(run, {'10-Q'})
+            self.assertIn(123456789, values)
+            self.assertNotIn(555555555, values)
+            (run / '02_step_2_output.json').write_text(json.dumps({'10-Q': {'accepted': '2026-10-29 07:00:00'}, '8-K': {'accepted': '2026-10-29 06:33:40'}}))
+            self.assertNotIn(123456789, checker.filing_share_values(run, {'10-Q'}))
+            self.assertEqual(checker.filing_share_values(run, {'10-K'}), set())
+
+    def test_dated_multiline_share_count_passes_both_hooks_in_isolated_fixture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); run = self.fixture(root); sheet = run / 'worksheet.md'
+            (run / '10-Q.txt').write_text('At December 30, 2025,\n123,456,789\nshares of common stock of the registrant were outstanding.\n')
+            sheet.write_text('Shares outstanding: 123456789\n')
+            (run / 'verified_report.md').write_text('Filings read: 10-Q\n')
+            (run / 'investment_report.md').write_text('Reported context.\n')
+            report = run / 'final_desk_report.md'
+            report.write_text('Filings read: 10-Q\n\nReported context.\n\n## Verification record\nChecked.\n\nShares outstanding: 123456789\n')
+            self.assertEqual(checker.verify(sheet, root / 'settings.json', root / 'market.json'), [])
+            self.assertEqual(checker.verify_final_report(report, sheet, root / 'settings.json', root / 'market.json'), [])
+
     def test_saved_pg_alternative_annual_labels_are_verified_without_relaxing_facts(self):
         repo=Path(__file__).resolve().parents[2]
         source=repo/'runs/PG_2026-12-09_19-16-44_EST'

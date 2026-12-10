@@ -67,6 +67,32 @@ def filing_share_values(run_dir: Path, allowed_forms: set[str] | None = None) ->
             values.add(float(amount.replace(",", "")))
         for amount in re.findall(r"([0-9][0-9,]*)\s+shares?\s+of[^.\n]{0,120}?common stock(?:\s+were)?\s+(?:issued\s+and\s+)?outstanding", text, re.I):
             values.add(float(amount.replace(",", "")))
+        # Some SEC covers place the dated count and its description on
+        # separate lines. Require the complete direct statement, including
+        # the registrant and outstanding status, rather than accepting a
+        # nearby weighted-average or issued-share figure.
+        if text_file.name in ('10-K.txt', '10-Q.txt'):
+            dated_registrant = (
+                r"\b(?:at|as\s+of)\s+(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?"
+                r"\s+(\d{1,2}),?\s+(\d{4})\s*,?\s+([0-9][0-9,]{2,})\s+shares?\s+of\s+"
+                r"(?:common\s+stock\s+of\s+(?:the\s+)?registrant|(?:the\s+)?registrant['’]s\s+common\s+stock)"
+                r"\s+(?:were|was|are|is)\s+outstanding\b"
+            )
+            for month, day, year, amount in re.findall(dated_registrant, text, re.I):
+                try:
+                    short_month = 'Sep' if month.lower() == 'sept' else month[:3].title()
+                    share_date = dt.datetime.strptime(f'{short_month} {day} {year}', '%b %d %Y').date()
+                    selection_path = run_dir / '02_step_2_output.json'
+                    if selection_path.exists():
+                        selection = json.loads(selection_path.read_text())
+                        form = text_file.name[:-4]
+                        filing_time = dt.datetime.fromisoformat(str(selection[form]['accepted']).replace('Z', '+00:00'))
+                        cutoff_time = dt.datetime.fromisoformat(str(selection['8-K']['accepted']).replace('Z', '+00:00'))
+                        if filing_time > cutoff_time or share_date > filing_time.date() or share_date > cutoff_time.date():
+                            continue
+                    values.add(float(amount.replace(',', '')))
+                except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+                    continue
         for amount, unit in re.findall(
             r"number\s+of\s+shares\s+of\s+common\s+stock\s+of\s+the\s+registrant\s+outstanding\s+as\s+of.{0,140}?was\s+([0-9][0-9,]*(?:\.\d+)?)\s*(million|billion)?",
             text, re.I | re.S,
