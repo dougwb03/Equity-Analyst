@@ -1047,6 +1047,34 @@ def checked_judgment(judgment: str, strength: dict[str, Any], release_text: str)
         return filing_bounded_judgment(strength, release_text)
     return result
 
+def withhold_unverified_forecast(run_dir: Path, settings: dict[str, Any], market: dict[str, Any], forecast: dict[str, Any]) -> dict[str, Any]:
+    """Withhold an unsupported scenario before it can enter the client worksheet.
+
+    The final worksheet hook still checks every displayed figure and the Hold
+    decision. Keep the rejected packet separately for diagnosis.
+    """
+    if forecast.get('status') != 'computed':
+        return forecast
+    import importlib.util
+    path = ROOT / '.codex' / 'hooks' / 'verify_worksheet.py'
+    try:
+        spec = importlib.util.spec_from_file_location('worksheet_independent_check', path)
+        if spec is None or spec.loader is None:
+            raise OSError('independent verification is unavailable')
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        _, failures = checker.independently_checked_forecast(run_dir, settings, market)
+    except (OSError, ImportError, ValueError, TypeError, KeyError):
+        failures = ['independent forecast verification could not be completed']
+    if not failures:
+        return forecast
+    (run_dir / 'forecast_valuation_withheld.json').write_text(json.dumps({'forecast': forecast, 'verification_failures': failures}, indent=2) + '\n', encoding='utf-8')
+    safe = {k: forecast[k] for k in ('excluded_valuation_filings', 'annual_balance_evidence', 'assumptions', 'input_sources', 'shares_source') if k in forecast}
+    safe.update({'status': 'not computed', 'reason': 'The valuation is withheld because its filing evidence or calculations could not be independently verified.', 'inputs': {}})
+    (run_dir / 'forecast_valuation.json').write_text(json.dumps(safe, indent=2) + '\n', encoding='utf-8')
+    return safe
+
+
 def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | None, market_data: Path | None,
                     env: dict[str, str], persona: Path, model_name: str, test_judgment: str | None = None) -> Path:
     manifest, facts, texts = load_json(run_dir / "run_manifest.json"), load_json(run_dir / "facts.json"), saved_texts(run_dir)
@@ -1157,6 +1185,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                                      if key in ("total_revenue", "operating_income", "net_income", "cash_from_operations", "depreciation", "capex", "stock_compensation", "cash_and_equivalents", "marketable_securities", "long_term_debt", "current_debt", "short_term_debt", "weighted_average_shares", "equity_method_investments", "public_equity_method_carrying_value", "public_equity_method_fair_value")}
         forecast["shares_source"] = shares_source
         (run_dir / "forecast_valuation.json").write_text(json.dumps(forecast, indent=2) + "\n", encoding="utf-8")
+        forecast = withhold_unverified_forecast(run_dir, settings, load_json(market_data) if market_data else {}, forecast)
         value = {"low": forecast.get("low"), "mid": forecast.get("mid"), "high": forecast.get("high"),
                  "reason": forecast.get("reason", "forecast inputs are incomplete"), "method": "forecast_dcf", "shares": shares}
     else:

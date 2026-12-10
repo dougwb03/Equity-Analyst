@@ -34,6 +34,37 @@ class ForecastValuationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             forecast_value(**args)
 
+class OwnerEarningsTests(unittest.TestCase):
+    def test_missing_prior_or_current_fact_is_not_treated_as_zero_or_python_error(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        for period in ('current', 'prior'):
+            facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {
+                'total_revenue': {'current': {'val': 100, 'start': '2025-01-01', 'end': '2025-12-31'}, 'prior': {'val': 90, 'start': '2024-01-01', 'end': '2024-12-31'}}}}
+            facts['concepts']['total_revenue'][period] = None
+            result = owner_earnings_forecast(facts, 10, {})
+            self.assertEqual(result['status'], 'not computed')
+            self.assertIn('missing total revenue ' + period, result['reason'])
+            self.assertNotIn('NoneType', result['reason'])
+
+    def test_sensitivity_requires_discount_rate_above_terminal_growth(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        def item(value, start, end): return {'val': value, 'start': start, 'end': end}
+        facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {}}
+        for key, current, prior in [('total_revenue', 100, 90), ('cash_from_operations', 50, 40), ('capex', 5, 4), ('stock_compensation', 3, 2), ('net_income', 30, 25)]:
+            facts['concepts'][key] = {'current': item(current, '2025-01-01', '2025-12-31'), 'prior': item(prior, '2024-01-01', '2024-12-31')}
+        result = owner_earnings_forecast(facts, 10, {'terminal_growth': .025, 'discount_rate': .03, 'discount_spread': .001, 'forecast_years': 5})
+        self.assertEqual(result['status'], 'not computed')
+        self.assertIn('assumptions are invalid', result['reason'])
+        result = owner_earnings_forecast(facts, 10, {'terminal_growth': 'bad', 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5})
+        self.assertEqual(result['reason'], 'forecast assumptions are missing or invalid')
+
+    def test_invalid_date_produces_plain_language_limit(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end': '2025-12-31', 'concepts': {'total_revenue': {'current': {'val': 100, 'start': 'bad', 'end': '2025-12-31'}}}}
+        result = owner_earnings_forecast(facts, 10, {})
+        self.assertEqual(result['status'], 'not computed')
+        self.assertEqual(result['reason'], 'annual filing dates are missing or invalid')
+
 class FilingForecastTests(unittest.TestCase):
     def test_missing_separate_stock_compensation_does_not_block_gaap_operating_forecast(self):
         from scripts.forecast_valuation import filing_forecast

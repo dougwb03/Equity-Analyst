@@ -23,14 +23,21 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
     end = facts.get('fiscal_year_end')
     try:
         for key in keys:
-            entry = concepts[key]
+            entry = concepts.get(key)
+            if not isinstance(entry, dict):
+                raise ValueError('missing ' + key.replace('_', ' '))
             for period in ('current', 'prior'):
-                item = entry[period]
+                item = entry.get(period)
+                if not isinstance(item, dict) or item.get('val') is None:
+                    raise ValueError('missing ' + key.replace('_', ' ') + ' ' + period)
                 v = item['val']
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
                     raise ValueError('missing ' + key.replace('_', ' ') + ' ' + period)
                 values[key + '_' + period] = float(v)
-                start, finish = date.fromisoformat(item['start']), date.fromisoformat(item['end'])
+                try:
+                    start, finish = date.fromisoformat(item['start']), date.fromisoformat(item['end'])
+                except (TypeError, ValueError):
+                    raise ValueError('annual filing dates are missing or invalid') from None
                 if not 350 <= (finish-start).days+1 <= 380:
                     raise ValueError('annual periods are not comparable')
                 if period == 'current' and item['end'] != end:
@@ -63,8 +70,11 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
         if guidance_growth is not None and (not math.isfinite(guidance_growth) or not -.5 <= guidance_growth <= .5):
             raise ValueError('guidance growth is invalid')
         initial = max(-.10, min(.25, guidance_growth if guidance_growth is not None else historical_growth))
-        terminal, rate, spread, years = float(config['terminal_growth']), float(config['discount_rate']), float(config['discount_spread']), int(config['forecast_years'])
-        if not 2 <= years <= 20 or not 0 <= terminal < rate-spread or spread < 0:
+        try:
+            terminal, rate, spread, years = float(config['terminal_growth']), float(config['discount_rate']), float(config['discount_spread']), int(config['forecast_years'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            raise ValueError('forecast assumptions are missing or invalid') from None
+        if not 2 <= years <= 20 or not 0 <= terminal < min(rate-spread, rate-.01) or spread < 0:
             raise ValueError('discount or growth assumptions are invalid')
         def calculate(growth, discount):
             flow = base_cash; pv = 0.; rows = []
@@ -86,8 +96,10 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
                 'scenarios':cases,'discount_sensitivity':sensitivity}
     except KeyError as exc:
         return {'status':'not computed','reason':'missing or incomplete annual ' + str(exc.args[0]).replace('_', ' '),'inputs':values}
-    except (TypeError, ValueError, OverflowError, ZeroDivisionError) as exc:
+    except ValueError as exc:
         return {'status':'not computed','reason':str(exc),'inputs':values}
+    except (TypeError, OverflowError, ZeroDivisionError):
+        return {'status':'not computed','reason':'annual filing inputs or forecast assumptions are incomplete or invalid','inputs':values}
 
 
 def forecast_value(*, revenue: float, cash_margin: float, growth_rates: list[float],
