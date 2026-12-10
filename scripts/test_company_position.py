@@ -14,6 +14,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CompanyPositionTests(unittest.TestCase):
+    def test_saved_business_segments_and_funding_context_use_filing_evidence(self):
+        from scripts.company_position import build
+        cases = [('NVDA_2026-12-10_11-16-07_EST', 'Compute & Networking segment'),
+                 ('COST_2026-12-10_11-19-49_EST', 'membership warehouses')]
+        for name, phrase in cases:
+            run = ROOT / 'runs' / name
+            if not run.exists():
+                self.skipTest('Saved evidence unavailable')
+            with self.subTest(name=name):
+                overview, market = build(run)
+                self.assertIn(phrase, overview)
+                self.assertIn('**Annual demand context:** Revenue increased', market)
+                self.assertIn('does not establish successful expansion', market)
+                self.assertIn('does not establish a lasting competitive advantage', market)
+                facts = json.loads((run / 'facts.json').read_text())
+                report = agent_team.source_gate('## Overview\n' + overview + '\n## Market Positioning and Growth Outlook\n' + market, run, facts)
+                self.assertFalse([row for row in agent_team.verification_rows(report, run, facts) if row['mark'] != 'correct'])
+        self.assertEqual(build(ROOT / 'runs' / cases[0][0])[0].count('The Compute & Networking segment includes'), 1)
+
     def test_diversified_saved_business_and_split_sales_are_supported(self):
         from scripts.company_position import build
         run = ROOT / 'runs/AMZN_2026-12-09_21-17-27_EST'
@@ -225,6 +244,22 @@ class CompanyPositionTests(unittest.TestCase):
             with patch('checkpoint_1.equity_desk.EdgarClient'), patch('scripts.guidance_monitor.build') as monitor:
                 agent_team.step_7(state)
             monitor.assert_called_once_with(Path(directory))
+
+    def test_release_comparisons_accept_multiple_common_formats(self):
+        from scripts.company_position import build
+        samples = [
+            ('Net sales for the quarter increased 11.2 percent, to $93.9 billion, from $84.4 billion last year.', '11.2 percent'),
+            ('Revenue of $115.8 billion, up 103% from a year ago', '103%'),
+            ('Sales and revenues for the third quarter of 2026 were $20.7 billion, a 17% increase compared with $17.6 billion in the third quarter of 2025.', '17%'),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory)
+            for text, expected in samples:
+                with self.subTest(text=text):
+                    (run / '8-K_exhibit_99_1.txt').write_text(text + '\n')
+                    overview, market = build(run)
+                    self.assertIn(expected, overview)
+                    self.assertIn('Demand momentum: 4/5', market)
 
     def test_missing_files_withhold_all_scores(self):
         import tempfile

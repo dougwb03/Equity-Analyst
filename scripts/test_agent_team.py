@@ -768,11 +768,144 @@ class AgentTeamTests(unittest.TestCase):
         self.assertIn("**Main support:** evidence", normalized)
         self.assertIn("**Valuation limit:** limit", normalized)
 
+    def test_research_evidence_ids_are_resolved_and_unknown_ids_are_rejected(self):
+        catalog = [{'id': 'E001', 'text': 'The company sells equipment to customers.', 'source': 'line|file=10-K.txt|line=1'}]
+        raw = ('## Overview\n\n**Evidence:** [E001] **Interpretation:** If demand increases, earnings could improve.\n\n'
+               '**Evidence:** [E999] **Interpretation:** If demand grows, earnings could improve.\n\n'
+               '## Market Positioning and Growth Outlook\n\n'
+               '**Demand momentum:** **Evidence:** [E001] **Interpretation:** If orders rise, sales could grow.\n')
+        result = agent_team.resolve_evidence_research(raw, catalog)
+        self.assertIn('The company sells equipment to customers.', result)
+        self.assertIn('[source: line|file=10-K.txt|line=1]', result)
+        self.assertIn('**Interpretation:**', result)
+        self.assertNotIn('invented item', result)
+        self.assertNotIn('[E999]', result)
+
+    def test_research_citation_gate_keeps_supported_paragraphs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('The company sells equipment to customers.\n')
+            source = '<!-- [source: line|file=10-K.txt|line=1] -->'
+            body = ('## Overview\n\nSupported evidence. ' + source + '\n\nUnsupported paragraph.\n\n'
+                    '## Market Positioning and Growth Outlook\n\n**Demand momentum:** Supported evidence. ' + source)
+            result = agent_team.retain_cited_research(body, run, {})
+            self.assertIn('Supported evidence.', result)
+            self.assertNotIn('Unsupported paragraph.', result)
+
+    def test_semantic_rejection_removes_only_exact_rejected_research_sentence(self):
+        report = ('## Overview\n\n**Interpretation:** The product dominates its market. '
+                  'Customers face other options. <!-- [source: line|file=10-K.txt|line=1] -->\n\n'
+                  '## Market Positioning and Growth Outlook\n\nEvidence.\n\n'
+                  '## Valuation Insights\n\nThe product dominates its market.\n')
+        reviewed, removed = agent_team.apply_semantic_rejections(report, 'REJECT: The product dominates its market.')
+        self.assertEqual(removed, ['The product dominates its market.'])
+        self.assertNotIn('The product dominates its market.', agent_team.section_text(reviewed, 'Overview'))
+        self.assertIn('Customers face other options.', agent_team.section_text(reviewed, 'Overview'))
+        self.assertIn('The product dominates its market.', agent_team.section_text(reviewed, 'Valuation Insights'))
+
+    def test_overview_recovers_product_list_from_split_filing_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('Item 1. Business\nProducts\nWidget\n®\nis a line of devices. The Widget line includes Widget Pro and Widget Air.\nItem 1A. Risk Factors\n')
+            citation = '<!-- [source: line|file=10-K.txt|line=5] -->'
+            report = ('## Overview\n\n**Reported evidence:** A supported statement. ' + citation + '\n\n'
+                      '## Market Positioning and Growth Outlook\n\n**Demand momentum:** Evidence. ' + citation)
+            result = agent_team.retain_cited_research(report, run, {})
+            self.assertIn('The Widget line includes Widget Pro and Widget Air.', result)
+            self.assertIn('file=10-K.txt|line=5', result)
+
+    def test_research_retains_valid_facts_when_interpretation_fails(self):
+        catalog = [{'id': 'E001', 'text': 'The company sells equipment to customers.', 'source': 'line|file=10-K.txt|line=1'}]
+        raw = ('## Overview\n\n**Evidence:** [E001] **Interpretation:** Revenue will grow 999 percent.\n\n'
+               '## Market Positioning and Growth Outlook\n\n'
+               '**Demand momentum:** **Evidence:** [E001] **Interpretation:** Revenue will grow 999 percent.\n')
+        result = agent_team.resolve_evidence_research(raw, catalog)
+        self.assertIn('The company sells equipment to customers.', result)
+        self.assertNotIn('999', result)
+        self.assertIn('**Demand momentum:**', result)
+
+    def test_missing_demand_interpretation_keeps_reported_volume_driver(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '8-K_exhibit_99_1.txt').write_text(
+                'Sales increased 17% to $20 billion from $17 billion last year. The increase was primarily due to higher sales volume.\n')
+            citation = '<!-- [source: line|file=8-K_exhibit_99_1.txt|line=1] -->'
+            report = ('## Overview\n\nA company sells goods. ' + citation + '\n\n'
+                      '## Market Positioning and Growth Outlook\n\n'
+                      '**Demand momentum:** Sales increased 17% to $20 billion from $17 billion last year. ' + citation + '\n\n'
+                      '**Expansion capacity:** Funding context. ' + citation + '\n\n'
+                      '**Strategic durability:** Competition context. ' + citation)
+            result = agent_team.retain_cited_research(report, run, {})
+            self.assertIn('The increase was primarily due to higher sales volume.', result)
+            self.assertIn('Higher volume can spread fixed operating costs', result)
+            self.assertIn('file=8-K_exhibit_99_1.txt|line=1', result)
+
+    def test_research_subheadings_preserve_three_independent_assessments(self):
+        catalog = [{'id': 'E001', 'text': 'The company sells equipment to customers.',
+                    'source': 'line|file=10-K.txt|line=1'}]
+        raw = ('## Overview\n\n**Evidence:** [E001] **Interpretation:** Sales depend on customer demand.\n\n'
+               '## Market Positioning and Growth Outlook\n\n'
+               '### Demand momentum\n**Evidence:** [E001] **Interpretation:** Orders affect revenue.\n\n'
+               '### Expansion capacity\n**Evidence:** [E001] **Interpretation:** Distribution can limit growth.\n\n'
+               '### Strategic durability\n**Evidence:** [E001] **Interpretation:** Competition affects margins.')
+        output = agent_team.resolve_evidence_research(agent_team.sanitize_role_output(raw), catalog)
+        market = agent_team.research_section(output, 'Market Positioning and Growth Outlook')
+        for label in ('Demand momentum', 'Expansion capacity', 'Strategic durability'):
+            self.assertEqual(market.count('**' + label + ':**'), 1)
+        self.assertIn('Distribution can limit growth.', market)
+        self.assertIn('Competition affects margins.', market)
+
+    def test_research_packet_excludes_interim_filed_after_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('Item 1. Business\nThe company sells equipment.\nItem 1A. Risk Factors\nRisk.\nItem 1B.\nItem 7. Management discussion.\nAnnual results.\nItem 7A.\n')
+            (run / '10-Q.txt').write_text('Item 2. Management discussion.\nConfidential future operating trend.\nItem 3.\n')
+            filings = {'8-K': {'filed': '2026-01-01'}, '10-Q': {'filed': '2026-01-02'}}
+            self.assertEqual(agent_team.research_packet(run, filings, {})['context']['interim_mda'], '')
+            filings['10-Q']['filed'] = '2025-12-31'
+            self.assertIn('Confidential future operating trend', agent_team.research_packet(run, filings, {})['context']['interim_mda'])
+
+    def test_comparable_sales_table_checks_row_column_and_basis(self):
+        run = Path(__file__).resolve().parents[1] / 'runs/COST_2026-12-10_11-19-49_EST'
+        if not run.exists():
+            self.skipTest('Saved filing unavailable')
+        facts = agent_team.json.loads((run / 'facts.json').read_text())
+        context = agent_team.comparable_sales_context(run)
+        self.assertIn('fourth-quarter comparable-sales growth of 9.4%', context)
+        self.assertFalse([x for x in agent_team.verification_rows(context, run, facts) if x['mark'] != 'correct'])
+        source = {'kind': 'line', 'file': '8-K_exhibit_99_1.txt', 'line': '34'}
+        for text in ('The fiscal-year comparable-sales growth was 9.4% for Total Company.',
+                     'The fourth-quarter adjusted comparable-sales growth was 9.4% for Total Company.',
+                     'The fourth-quarter comparable-sales growth was 9.4% for Canada.'):
+            self.assertNotEqual(agent_team.machine_mark(text, '9.4%', source, run, facts)[0], 'correct')
+
+    def test_research_packet_selects_mda_not_market_risk_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('Item 1.\nBusiness\nProducts and services.\nItem 1A.\nRisk Factors\nSupplier risks.\nItem 1B.\nOther.\nItem 7.\nManagement discussion of operations.\nItem 7A.\nMarket risk.\n')
+            context = agent_team.research_packet(run, {}, {})['context']
+            self.assertIn('Management discussion of operations', context['mda_or_interim_filing'])
+            self.assertNotIn('Market risk.', context['mda_or_interim_filing'])
+            self.assertIn('Products and services', context['business_or_interim_filing'])
+            self.assertIn('Supplier risks', context['risk_factors'])
+
+    def test_research_sections_can_be_qualitative_and_cited(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-K.txt').write_text('A company sells goods.\n')
+            cite = '<!-- [source: line|file=10-K.txt|line=1] -->'
+            overview = 'A company sells goods. ' + cite
+            market = '\n\n'.join('**' + label + ':** A company sells goods. ' + cite for label in ('Demand momentum', 'Expansion capacity', 'Strategic durability'))
+            body = '## Overview\n\n' + overview + '\n\n## Market Positioning and Growth Outlook\n\n' + market
+            self.assertIn('**Strategic durability:** A company sells goods.', agent_team.retain_cited_research(body, run, {}))
+            outputs = {'Research Analyst': body, 'Investment Advisor': '## Investment Recommendation\n**Main support:** x\n**Main risk:** x\n**Monitor:** x\n**Valuation limit:** x'}
+            self.assertIsNone(agent_team.structure_failure(outputs))
+
     def test_roles_state_numeric_decision_triggers_without_making_them_filing_facts(self):
         research = (Path(__file__).parents[1] / "roles" / "research_analyst.md").read_text()
         financial = (Path(__file__).parents[1] / "roles" / "financial_analyst.md").read_text()
         advisor = (Path(__file__).parents[1] / "roles" / "investment_advisor.md").read_text()
-        self.assertIn("at least 10%", research)
+        self.assertIn("score is optional", research)
         self.assertIn("at least net income", financial)
         self.assertRegex(advisor, r"falls by at\s+least 2 percentage points")
 

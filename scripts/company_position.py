@@ -122,6 +122,8 @@ def build(run_dir: Path):
     release = lines(run_dir / '8-K_exhibit_99_1.txt')
     business = pick(annual, [r'^our platform is .*powers .*cloud', r'^our company operates in .*lines of business', r'^the company designs?, manufactures? and markets?\b', r'^with .{0,100}\b(?:is|are)\b.{0,100}\bmanufacturer of\b', r'^we (?:offer|provide|sell|design|develop) (?:a |an |our )?(?:comprehensive |broad |global |number of |range of )?(?:line |portfolio |platform |products|services)', r'^we sell our platform', r'^we generate (?:net )?revenue'], max_len=700)
     if not business:
+        business = pick(annual, [r'^we operate membership warehouses and e.commerce'], max_len=2200)
+    if not business:
         from scripts.peer_suitability import principal_business
         annual_text='\n'.join(annual)
         section=principal_business(annual_text)
@@ -140,6 +142,24 @@ def build(run_dir: Path):
             and not re.search(r'year.over.year|year over year', result[1], re.I)
             and not (period and re.search(r'compar(?:ed|ison).*corresponding period', period[1], re.I))):
         result = None
+    # Releases often put the comparison in a headline or a complete sentence,
+    # with either percent or % and with a prior-year rather than a year-over-year label.
+    if not result:
+        for index, raw in enumerate(release, 1):
+            for sentence in re.split(r'(?<=\.)\s+(?=[A-Z])', ' '.join(raw.split())):
+                if (re.search(r'\b(?:net sales|total revenue|revenue)\b', sentence, re.I)
+                    and re.search(r'\b(?:increased|decreased|up|down|grew|declined)\s+\d+(?:\.\d+)?\s*(?:%|percent)', sentence, re.I)
+                    and re.search(r'\b(?:last year|year.over.year|year over year|a year ago|prior year)\b', sentence, re.I)
+                    and not re.search(r'\bexcluding\b', sentence, re.I)
+                    and len(sentence) <= 400):
+                    result = (index, sentence)
+                    break
+            if result:
+                break
+    if not result:
+        result = pick(release, [r'^sales and revenues for .* were .*\b\d+(?:\.\d+)?% (?:increase|decrease) compared with'], min_len=30, max_len=400)
+        if result:
+            result = (result[0], re.split(r'(?<=\.)\s+(?=[A-Z])', result[1])[0])
     split_measure = None
     if not result:
         for index, raw in enumerate(release[:-1]):
@@ -159,13 +179,15 @@ def build(run_dir: Path):
     geographic = pick(release, [r'^(?:americas|international|north america|europe|asia) (?:net )?revenues? (?:increased|decreased|grew|declined)'])
     guidance = pick(release, [r'^(?:for .*?,?\s*)?(?:the )?company (?:now )?expects (?:net |total |product )?revenue'], max_len=550)
     activity = pick(release, [r'^comparable sales (?:increased|decreased|grew|declined)', r'^(?:net|total) revenues?\s+(?:increased|decreased|grew|declined)\s+\d', r'^product revenue of .*year.over.year.*growth', r'^\w+ achieved (?:record )?revenue of .*year.over.year growth'], min_len=25, max_len=450)
-    if not activity and result and (split_measure or re.search(r'\b(?:quarterly revenue of|revenue was)\b', result[1], re.I)):
+    if not activity and result:
         activity = result
     action = pick(release, [r'^the company plans to (?:exit|open|expand|invest|launch)', r'^grew total customers .*year.over.year'], max_len=1000)
     strength = pick(release, [r'^income from operations (?:increased|decreased|grew|declined)', r'^operating margin was', r'^net revenue retention rate'], max_len=450)
     overview = []
     if business:
         text = business[1].split(' Our apparel assortment includes:')[0]
+        if re.match(r'^we operate membership warehouses', text, re.I):
+            text = re.split(r'(?<!\d)\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
         if re.match(r'^(?:the company designs?|with .{0,200}\bmanufacturer of\b)', text, re.I):
             text = re.split(r'(?<!\d)\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
         overview.append('Annual filing, business model: ' + cite((business[0], text), '10-K.txt'))
@@ -183,6 +205,25 @@ def build(run_dir: Path):
             first = re.split(r'(?<!\d)\.\s+(?=[A-Z])', item[1], maxsplit=1)[0].rstrip('.') + '.'
             if len(first) <= 350:
                 overview.append('Annual filing, business activity: ' + cite((item[0], first), '10-K.txt'))
+    # Segment descriptions are more representative than the first product
+    # sentence in a long business section. Require multiple distinct labels.
+    segment_descriptions = []
+    for index, raw in enumerate(annual, 1):
+        text = ' '.join(raw.split())
+        if (re.match(r'^the [A-Za-z][A-Za-z &/-]{1,50} segment includes\b', text, re.I)
+                and 30 <= len(text) <= 350
+                and all(text.casefold() != item[1].casefold() for item in segment_descriptions)):
+            segment_descriptions.append((index, text))
+        if len(segment_descriptions) == 3:
+            break
+    if len(segment_descriptions) >= 2:
+        overview.extend('Annual filing, business segment: ' + cite(item, '10-K.txt')
+                        for item in segment_descriptions)
+    membership = pick(annual, [r'^membership fee revenue (?:increased|decreased|grew|declined).*\bin 20\d{2}\b'], max_len=1000)
+    if membership:
+        membership = (membership[0], re.split(r'(?<!\d)\.\s+(?=[A-Z])', membership[1], maxsplit=1)[0].rstrip('.') + '.')
+    if membership and business and re.search(r'\bmembership\b', business[1], re.I):
+        overview.append('Annual filing, membership revenue: ' + cite(membership, '10-K.txt'))
     if channels:
         sentences = re.split(r'(?<!\d)\.\s+(?=[A-Z])', channels[1])
         first = next((part for part in sentences if re.search(r'\b(?:sell|sells|generate|generates)\b.*\bthrough\b', part, re.I)), sentences[0]).rstrip('.') + '.'
@@ -237,14 +278,18 @@ def build(run_dir: Path):
     change = None
     if activity:
         text = activity[1]
-        match = re.search(r'\b(increased|decreased|grew|declined)\s+(\d+(?:\.\d+)?)%', text, re.I)
+        match = re.search(r'\b(increased|decreased|grew|declined)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)', text, re.I)
         if not match:
-            signed = re.search(r'\b(up|down)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)\s+year.over.year', text, re.I)
+            signed = re.search(r'\b(up|down)\s+(\d+(?:\.\d+)?)\s*(?:%|percent)\s+(?:year.over.year|from a year ago)' , text, re.I)
             match = re.search(r'\b(\d+(?:\.\d+)?)%\s+year.over.year\s+(growth|decline)', text, re.I)
             change = ((-1 if signed.group(1).lower() == 'down' else 1) * float(signed.group(2)) if signed else
                       (-1 if match and match.group(2).lower() == 'decline' else 1) * float(match.group(1)) if match else None)
         else:
             change = (-1 if match.group(1).lower() in ('decreased', 'declined') else 1) * float(match.group(2))
+        if change is None:
+            reversed_change = re.search(r'\b(\d+(?:\.\d+)?)%\s+(increase|decrease) compared with', text, re.I)
+            if reversed_change:
+                change = float(reversed_change.group(1)) * (-1 if reversed_change.group(2).lower() == 'decrease' else 1)
         if change is not None:
             score = 2 if change < 0 else 4 if change >= 10 else 3
             if guidance and re.search(r'\brepresenting a decline of \d+(?:\.\d+)?%', guidance[1], re.I):
@@ -260,6 +305,15 @@ def build(run_dir: Path):
             market.append('**Demand momentum: not scored** — A safely comparable change is unavailable.')
     else:
         market.append('**Demand momentum: not scored** — A safely comparable change is unavailable.')
+    if facts:
+        current_revenue = annual_fact(facts, 'total_revenue')
+        prior_revenue = annual_fact(facts, 'total_revenue', 'prior')
+        if (current_revenue and prior_revenue and prior_revenue[0] > 0
+                and current_revenue[0] >= 0
+                and 350 <= (current_revenue[1] - prior_revenue[1]).days <= 380):
+            direction = ('increased' if current_revenue[0] > prior_revenue[0] else
+                         'decreased' if current_revenue[0] < prior_revenue[0] else 'was unchanged')
+            market.append(f'**Annual demand context:** Revenue {direction} in the latest annual filing compared with the preceding annual period. This historical comparison does not establish the latest quarter or future demand. ' + current_revenue[2] + ' ' + prior_revenue[2])
     if guidance:
         sentence = re.split(r'(?<!\d)\.\s+', guidance[1], maxsplit=1)[0].rstrip('.') + '.'
         market.append('Management outlook: ' + cite((guidance[0], sentence), '8-K_exhibit_99_1.txt'))
@@ -283,13 +337,13 @@ def build(run_dir: Path):
             market.append('Reported capacity context: ' + cite(action, '8-K_exhibit_99_1.txt'))
     # Require adjacent annual periods; never interpret non-comparable periods as a trend.
     annual_pair = (current_op and prior_op and 350 <= (current_op[1] - prior_op[1]).days <= 380)
-    if annual_pair and change is not None and business:
+    if annual_pair and change is not None and (business or segment_descriptions):
         if current_op[0] < 0 and prior_op[0] < 0:
             score, reason = 2, 'Two annual operating losses limit evidence of durable profitability despite the recent demand trend.'
         elif current_op[0] > 0 and prior_op[0] > 0 and current_op[0] < prior_op[0] and change < 0:
             score, reason = 2, 'Annual operating income fell and recent demand declined; historical profitability does not establish resilience.'
         elif current_op[0] > 0 and prior_op[0] > 0 and change >= 0:
-            score, reason = 4, 'Two profitable annual periods and non-declining recent demand support resilience, but do not establish a competitive moat.'
+            score, reason = 4, 'Two profitable annual periods and non-declining recent demand support resilience, but this does not establish a lasting competitive advantage.'
         else:
             score, reason = None, ''
         if score:
@@ -298,8 +352,61 @@ def build(run_dir: Path):
             market.append('**Strategic durability: not scored** — The available evidence does not satisfy a stated scoring case.')
     else:
         market.append('**Strategic durability: not scored** — Comparable annual operating income, recent demand or business-model evidence is missing.')
+    if aligned and not (execution or exit_plan):
+        if cash_support:
+            funding = 'Annual operating cash flow covered reported capital spending; this supports funding capacity but does not establish successful expansion.'
+        else:
+            funding = 'Annual capital spending exceeded operating cash flow; assess other funding sources before concluding that the spending is sustainable.'
+        market.append('**Funding context:** ' + funding + ' ' + cfo[2] + ' ' + capex[2])
+    if annual_pair and not (change is not None and business):
+        if current_op[0] > 0 and prior_op[0] > 0:
+            context = 'Operating income was positive in both annual periods; this does not establish a lasting competitive advantage.'
+        elif current_op[0] < 0 and prior_op[0] < 0:
+            context = 'Operating losses in both annual periods limit evidence of durable profitability.'
+        else:
+            context = 'Operating profitability changed between the two annual periods; one transition does not establish a durable trend.'
+        market.append('**Profitability context:** ' + context + ' ' + current_op[2] + ' ' + prior_op[2])
     if strength:
         market.append('Reported profitability or customer context: ' + cite(strength, '8-K_exhibit_99_1.txt'))
+    # Select complete, attributable disclosures across businesses. Each interpretation
+    # states a mechanism or condition, rather than treating a filing claim as proof.
+    def excerpt(records, patterns, max_sentence=360):
+        for pattern in patterns:
+            for index, raw in enumerate(records, 1):
+                for sentence in re.split(r'(?<!\d)\.\s+(?=[A-Z])', ' '.join(raw.split())):
+                    sentence = sentence.strip().rstrip('.') + '.'
+                    if 35 <= len(sentence) <= max_sentence and re.search(pattern, sentence, re.I):
+                        return index, sentence
+        return None
+
+    model_detail = excerpt(annual, [r'\b(?:operating efficiencies|designs and develops nearly the entire solution|fabless and contracting manufacturing strategy)\b'])
+    if model_detail:
+        overview.append('**Business economics:** ' + cite(model_detail, '10-K.txt') +
+                        ' This operating model affects costs, margins and the investment needed to grow.')
+    service_detail = excerpt(annual, [r"\b(?:advertising services include|subscription revenue consists|membership fee revenue increased)\b"])
+    if service_detail and not any(service_detail[1] in line for line in overview):
+        overview.append('**Revenue driver:** ' + cite(service_detail, '10-K.txt'))
+    driver = excerpt(release, [r'\b(?:data center|cloud|services|comparable sales) revenue (?:was|of) .*(?:year ago|year.over.year)',
+                               r'\b(?:data center|cloud|services) revenue of .*from a year ago'])
+    if driver and (not result or driver[0] != result[0]):
+        market.append('**Growth driver:** ' + cite(driver, '8-K_exhibit_99_1.txt') +
+                      ' Continued growth in this activity can support revenue, but its mix and costs will also affect profit.')
+    capacity = excerpt(release, [r'\b(?:plans? with .{0,100}supply chain partners|plans? to open|plans? to expand)\b'], 400)
+    if capacity:
+        market.append('**Expansion opportunity:** ' + cite(capacity, '8-K_exhibit_99_1.txt') +
+                      ' This is a plan; revenue and returns depend on execution and demand.')
+    competition = excerpt(annual, [r'\bmarkets? for the company.s products and services are highly competitive\b',
+                                    r'\bwe face strong competition from\b',
+                                    r'\b(?:intense|strong|highly) competition\b'], 400)
+    supply = excerpt(annual, [r'\bfabless and contracting manufacturing strategy\b',
+                               r'\brely on single.source partners\b',
+                               r'\bgrowth is dependent, in part, on our ability to acquire property\b'], 400)
+    if competition:
+        market.append('**Competitive risk:** ' + cite(competition, '10-K.txt') +
+                      ' Pricing pressure or a loss of customers can reduce growth and margins.')
+    if supply:
+        market.append('**Execution risk:** ' + cite(supply, '10-K.txt') +
+                      ' Constraints or delays can limit growth even when funding is available.')
     return '\n\n'.join(overview), '\n\n'.join(market)
 
 
@@ -377,9 +484,12 @@ def strategy_section(run_dir: Path) -> str:
     return ('Management statements below describe reported actions or plans; the investment implications are desk assessments, not management forecasts.\n\n'
             + '\n\n'.join(selected))
 
-def replace_sections(report: str, run_dir: Path) -> str:
-    overview, market = build(run_dir)
-    for name, text in [('Overview', overview), ('Market Positioning and Growth Outlook', market), ('Future Developments and Strategic Recommendations', strategy_section(run_dir))]:
+def replace_sections(report: str, run_dir: Path, *, preserve_research: bool = False) -> str:
+    sections = [('Future Developments and Strategic Recommendations', strategy_section(run_dir))]
+    if not preserve_research:
+        overview, market = build(run_dir)
+        sections = [('Overview', overview), ('Market Positioning and Growth Outlook', market)] + sections
+    for name, text in sections:
         pattern = r'(?ms)(^## ' + re.escape(name) + r'\s*\n).*?(?=^## |\Z)'
         report = re.sub(pattern, lambda match: match.group(1) + '\n' + text + '\n\n', report, count=1)
     return report

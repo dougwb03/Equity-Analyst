@@ -106,6 +106,8 @@ put a score inside the same sentence as a sourced financial number. Keep
 `48.4x` distinct from `5x`; do not round a P/E multiple to a different order
 of magnitude. Count only locations that the filing names in the category used.
 """
+    if role == "Research Analyst":
+        return instructions + "\nUse evidence IDs only for Overview and Market Positioning and Growth Outlook.\n" + citation_contract
     return instructions + citation_contract
 
 
@@ -219,9 +221,9 @@ def deterministic_role_fallback(role: str, packet: dict[str, Any]) -> str:
     return (
         "## Overview\n\nThe saved earnings release and periodic filing are available in this run. The narrative model did not return within the live-run limit, so this report preserves only filing-backed and deterministic analysis.\n\n"
         f"**Insight: The next saved earnings release is the required operating monitor.** {source}\n\n"
-        "## Market Positioning and Growth Outlook\n\n**Demand momentum:** 3/5 — The saved release is the required evidence for the current demand assessment.\n\n"
-        "**Expansion capacity:** 3/5 — The saved periodic filing is the required evidence for capacity and channel assessment.\n\n"
-        "**Strategic durability:** 3/5 — The saved filing packet is the required evidence for competition and execution assessment.\n\n"
+        "## Market Positioning and Growth Outlook\n\n**Demand momentum:** The saved release is the required evidence for the current demand assessment.\n\n"
+        "**Expansion capacity:** The saved periodic filing is the required evidence for capacity and channel assessment.\n\n"
+        "**Strategic durability:** The saved filing packet is the required evidence for competition and execution assessment.\n\n"
         f"**Insight: No unsupported business conclusion is added while the narrative provider is unavailable.** {source}\n\n"
         "## Future Developments and Strategic Recommendations\n\nThe saved filing packet remains the source for management actions, guidance, and issuer-specific risks. This live fallback does not infer a product, forecast, or strategic conclusion that the saved evidence does not establish.\n\n"
         f"**Insight: The next filing can establish the operating action or risk that changes this evidence limit.** {source}"
@@ -244,6 +246,9 @@ def sanitize_role_output(text: str) -> str:
         r"(?is)\n*Please note that this is a sample analysis.*?(?=\n\s*(?:\*\*Insight:|#{1,6}\s+)|\Z)",
         "\n", text,
     )
+    # Some models put the three assessment labels in subheadings without a colon.
+    text = re.sub(r'(?mi)^\s*#{1,6}\s+(Demand momentum|Expansion capacity|Strategic durability)\s*:?[ \t]*$',
+                  r'**\1:**', text)
     # Required score labels are report rows, not Markdown subheadings. This
     # prevents a provider's decorative heading level from dominating the UI.
     text = re.sub(
@@ -520,23 +525,300 @@ def step_7(state: DeskState) -> dict[str, Any]:
     return record(state, "07_step_7", {"requested_peers": requested, "peer_selection": selected}, {"peer_data": peers, "peer_selection": selected, "excluded_peers": excluded}) | {"peer_data": peers}
 
 
+def research_evidence(text: str, limit: int) -> str:
+    """Balance opening business descriptions with operational and risk evidence.
+
+    Preserve complete numbered lines; select broad concepts, never issuer names.
+    The filing remains authoritative when a packet is truncated.
+    """
+    if len(text) <= limit:
+        return text
+    lines = text.splitlines()
+    selected: set[int] = set()
+    used = 0
+    def add(index: int, budget: int) -> None:
+        nonlocal used
+        if index not in selected and used + len(lines[index]) + 1 <= budget:
+            selected.add(index)
+            used += len(lines[index]) + 1
+    # Business descriptions and financial statement headings tend to lead the
+    # section. Reserve half the budget before looking for other evidence.
+    for i in range(len(lines)):
+        add(i, limit // 2)
+    patterns = [r'\b(?:segment|products?|services?|customers?|membership|subscription)\b',
+                r'\b(?:competition|competitors|risk|supplier|supply|concentration)\b',
+                r'\b(?:cash flow|liquidity|capital|investment|capacity|debt)\b',
+                r'\b(?:growth|demand|sales|revenue|margin|operating income|guidance)\b']
+    # Round robin prevents the first topic from consuming the rest of the packet.
+    groups = [[i for i, line in enumerate(lines) if re.search(pattern, line, re.I)] for pattern in patterns]
+    for offset in range(max(map(len, groups), default=0)):
+        for group in groups:
+            if offset < len(group):
+                add(group[offset], limit - 100)
+    return '\n'.join(lines[i] for i in sorted(selected)) + '\n[Other filing lines omitted from this packet.]'
+
+
+def research_catalog(context: dict[str, Any], run_dir: Path, facts: dict[str, Any]) -> list[dict[str, str]]:
+    """Create stable evidence IDs from complete saved filing sentences.
+
+    Values are copied from numbered packet lines; no model supplies a path,
+    line number or financial value. Single-word table cells and fragments
+    cannot be detached from their headings and are deliberately excluded.
+    """
+    catalog: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str]] = set()
+    limits = {'business_or_interim_filing': 24, 'mda_or_interim_filing': 18,
+              'risk_factors': 12, 'earnings_release': 25, 'interim_mda': 12}
+    for field, limit in limits.items():
+        found = 0
+        for row in str(context.get(field, '')).splitlines():
+            match = re.match(r'^(10-K\.txt|10-Q\.txt|8-K_exhibit_99_1\.txt):L(\d+):\s*(.*)$', row)
+            if not match:
+                continue
+            filename, line, text = match.groups()
+            for sentence in re.split(r'(?<!\d)(?<=[.!?])\s+(?=[A-Z“])', ' '.join(text.split())):
+                sentence = sentence.strip()
+                if (not 45 <= len(sentence) <= 450 or not re.match(r'[A-Z]', sentence)
+                        or re.match(r'(?:This|These|Those|That|It|They|Such|In addition|Additionally|However|The increase|The decrease|The decline|The change)\b', sentence)
+                        or re.match(r'(?:First|Second|Third|Fourth)[- ]quarter revenue\b', sentence, re.I)
+                        or not re.search(r'[.!?]$', sentence)
+                        or not re.search(r'\b(?:we|our|company|revenue|sales|income|margin|cash|segment|market|demand|products?|services?|customers?|competition|suppl|capital|business|quarter|includes?|offerings?|portfolio|platforms?)\b', sentence, re.I)):
+                    continue
+                # Outlook values without their horizon are not standalone facts.
+                if (re.search(r'\b(?:expects?|expected|outlook|guidance|forecast)\b', sentence, re.I)
+                        and re.search(r'\b(?:revenue|sales|earnings|margin)\b', sentence, re.I)
+                        and not re.search(r'\b(?:quarter|fiscal|full.year|20\d{2})\b', sentence, re.I)):
+                    continue
+                source = {'kind': 'line', 'file': filename, 'line': line}
+                if any(machine_mark(sentence, number, source, run_dir, facts)[0] != 'correct'
+                       for number in report_claim_numbers(sentence)):
+                    continue
+                key = (filename, line, sentence)
+                if key in seen:
+                    continue
+                seen.add(key)
+                catalog.append({'id': f'E{len(catalog)+1:03d}', 'text': sentence,
+                                'source': f'line|file={filename}|line={line}', 'category': field})
+                found += 1
+                if found >= limit:
+                    break
+            if found >= limit:
+                break
+    from scripts.company_position import annual_fact
+    for key, label in (('total_revenue', 'Revenue'), ('operating_income', 'Operating income'),
+                       ('cash_from_operations', 'Operating cash flow'), ('capex', 'Capital spending')):
+        item = annual_fact(facts, key)
+        if not item:
+            continue
+        value, end, citation = item
+        text = f'In fiscal {end.year}, {label.lower()} was ${value:,.0f}.'
+        records = SOURCE.findall(citation)
+        if not records:
+            continue
+        fields = source_fields(records[0])
+        if any(machine_mark(text, number, fields, run_dir, facts)[0] != 'correct'
+               for number in report_claim_numbers(text)):
+            continue
+        catalog.append({'id': f'E{len(catalog)+1:03d}', 'text': text,
+                        'source': records[0], 'category': 'annual_financial_facts'})
+    return catalog
+
+
+def resolve_evidence_research(output: str, catalog: list[dict[str, str]], run_dir: Path | None = None, facts: dict[str, Any] | None = None) -> str:
+    """Resolve evidence identifiers in the two target sections, block by block.
+
+    Only the evidence text itself is asserted as fact. Interpretations are
+    explicitly labelled and tied to those same records for semantic review.
+    """
+    lookup = {item['id']: item for item in catalog}
+    def render_evidence(identifier: str) -> str:
+        item = lookup[identifier]
+        text = item['text']
+        if re.search(r'\b(?:world.s leading|worldwide leader|market leader|one of the largest)\b', text, re.I):
+            text = 'The company states: ' + text
+        return '**Reported evidence:** ' + text + f" <!-- [source: {item['source']}] -->"
+    if not research_section(output, 'Market Positioning and Growth Outlook'):
+        # Providers sometimes use the three assessment labels as headings
+        # without the enclosing market heading. Recover the original blocks.
+        marker = re.search(r'(?im)^\s*\*\*Demand momentum:\*\*', output)
+        if marker:
+            output = output[:marker.start()] + '\n\n## Market Positioning and Growth Outlook\n\n' + output[marker.start():]
+    if not research_section(output, 'Overview'):
+        output = '## Overview\n\n' + output
+    for part in ('Overview', 'Market Positioning and Growth Outlook'):
+        content = research_section(output, part) or ''
+        # Normalisation can collapse blank lines around subheadings. Restore
+        # each assessment as a separate evidence block before parsing IDs.
+        content = re.sub(r'(?m)^(\*\*(?:Demand momentum|Expansion capacity|Strategic durability):\*\*)[ \t]*\n[ \t]*(?=\*\*Evidence:\*\*)', r'\1 ', content, flags=re.I)
+        content = re.sub(r'(?m)(?<!\n)\n(?=\*\*(?:Demand momentum|Expansion capacity|Strategic durability):\*\*)', '\n\n', content, flags=re.I)
+        blocks = re.split(r'\n\s*\n', content)
+        rendered = []
+        pending_label = ''
+        for block in blocks:
+            heading = re.fullmatch(r'\s*\*\*(Demand momentum|Expansion capacity|Strategic durability):\*\*\s*', block, re.I)
+            if heading:
+                pending_label = heading.group(1)
+                continue
+            ids = re.findall(r'\[(E\d{3,})\]', block)
+            if not re.search(r'\*\*Evidence:\*\*', block, re.I) or not ids or any(identifier not in lookup for identifier in ids):
+                continue
+            if not re.search(r'\*\*Interpretation:\*\*', block, re.I):
+                continue
+            interpretation = re.split(r'\*\*Interpretation:\*\*', block, maxsplit=1, flags=re.I)[1]
+            interpretation = re.sub(r'\[(?:E\d{3,})\]', '', interpretation).strip()
+            interpretation = re.sub(r'<!--.*?-->', '', interpretation).strip()
+            # A model cannot insert new numerical facts into an interpretation.
+            evidence_text = ' '.join(lookup[x]['text'] for x in ids)
+            # A standalone table-row sentence can omit the business or
+            # geographic label in the preceding line; do not guess that label.
+            if any(re.match(r'(?:(?:First|Second|Third|Fourth)[- ]quarter revenue|The increase|The decrease|The decline|The change)\b', lookup[x]['text'], re.I) for x in ids):
+                continue
+            sources = [source_fields(lookup[x]['source']) for x in ids]
+            def supported_sentence(sentence: str) -> bool:
+                if re.search(r',\s*(?:could|may)\b', sentence, re.I):
+                    return False
+                if re.search(r'\bplanned\b', sentence, re.I) and not re.search(r'\b(?:plan|planned|plans|expects|intends)\b', evidence_text, re.I):
+                    return False
+                risky_terms = ('gross-margin advantage', 'gross margin advantage', 'competitive moat', 'pricing power', 'premium pricing', 'chief durability risk', 'chief risk', 'most important risk', 'primary risk')
+                if any(term in sentence.lower() and term not in evidence_text.lower() for term in risky_terms):
+                    return False
+                for concept in (r'\bcomparable.sales\b', r'\bprivate.label\b', r'\bhigh.margin\b', r'\binventory cycles?\b', r'\bcredit risk\b', r'\bmoat\b', r'\bdealer network\b'):
+                    if re.search(concept, sentence, re.I) and not re.search(concept, evidence_text, re.I):
+                        return False
+                # The exact cited fact is already printed above. Free-text
+                # arithmetic, number words and periods can be misleading even
+                # if a digit appears somewhere in an unrelated source line.
+                if report_claim_numbers(sentence) or re.search(r'\b(?:one|two|three|four|five|six|seven|eight|nine|ten|hundreds?|thousands?|millions?|billions?)\b', sentence, re.I):
+                    return False
+                if re.search(r'\bmanagement(?:.s)? (?:attributes?|links?|claims?|believes?)\b', sentence, re.I):
+                    return False
+                if (re.search(r'\b(?:hinges?|depends?) on\b.{0,55}\bcash flow\b', sentence, re.I)
+                        and not re.search(r'\b(?:hinges?|depends?) on\b.{0,55}\bcash flow\b', evidence_text, re.I)):
+                    return False
+                if (re.search(r'\b(?:quarter|quarterly|release)\b', sentence, re.I)
+                        and re.search(r'\b(?:driver|drove|driven|attribut\w*)\b', sentence, re.I)
+                        and not any(re.search(r'\b(?:driven|due to|reflecting|primarily)\b', lookup[x]['text'], re.I)
+                                    for x in ids if lookup[x].get('category') == 'earnings_release')):
+                    return False
+                # Specific proper names and technical hyphenated phrases are
+                # filing facts, not free-standing analyst judgments.
+                norm_evidence = re.sub(r'[-–—‑\s]+', ' ', evidence_text.casefold())
+                for term in re.findall(r'\b[A-Z][a-z]+(?:[ \u00a0\u202f]+[A-Z][a-z]+)+\b', sentence):
+                    term = re.sub(r'^(?:The|In|For|A|An)\s+', '', term)
+                    if len(term.split()) > 1 and re.sub(r'[-–—‑\s]+', ' ', term.casefold()) not in norm_evidence:
+                        return False
+                for term in re.findall(r'\b[A-Za-z]{4,}[-‑][A-Za-z]{4,}\b', sentence):
+                    common = ('year over year', 'quarter over quarter', 'forward looking', 'long term', 'short term', 'year on year')
+                    normalized = re.sub(r'[-–—‑\s]+', ' ', term.casefold())
+                    if normalized not in norm_evidence and normalized not in common:
+                        return False
+                return True
+            interpretation = ' '.join(sentence for sentence in re.split(r'(?<!U\.S\.)(?<!U\.K\.)(?<=[.!?])\s+', interpretation)
+                                      if supported_sentence(sentence))
+            if not interpretation:
+                # Keep independently verified facts when the model's wording
+                # fails; use the existing evidence-based assessment for the
+                # relevant dimension rather than discarding the whole block.
+                prefix = re.search(r'\*\*(Demand momentum|Expansion capacity|Strategic durability):\*\*', block, re.I)
+                current_label = prefix.group(1) if prefix else pending_label
+                label = f'**{current_label}:** ' if current_label else ''
+                pending_label = ''
+                unique = list(dict.fromkeys(ids))
+                evidence = '\n\n'.join(render_evidence(x) for x in unique)
+                replacement = assessed_fallback(run_dir, facts or {}, current_label) if run_dir is not None and current_label else ''
+                if replacement:
+                    replacement = re.sub(r'^\*\*' + re.escape(current_label) + r':\*\*\s*', '', replacement)
+                    present = {lookup[x]['source'] for x in unique}
+                    parts = []
+                    for paragraph in re.split(r'\n\s*\n', replacement):
+                        paragraph_sources = set(SOURCE.findall(paragraph))
+                        repeated_fact = re.search(r'(?:\boperating cash flow was\b|\bcapital spending was\b|\brecent comparable demand\s*:)', paragraph, re.I)
+                        if repeated_fact and paragraph_sources and paragraph_sources.issubset(present):
+                            continue
+                        parts.append(paragraph)
+                    if parts:
+                        evidence += '\n\n' + '\n\n'.join(parts)
+                rendered.append(label + evidence)
+                continue
+            # A discarded opening sentence must not leave an orphaned transition.
+            transition = re.match(r'^(?:However|Additionally|Moreover|Consequently|Nevertheless),\s+([a-z])', interpretation)
+            if transition:
+                interpretation = transition.group(1).upper() + interpretation[transition.end():]
+            prefix = re.search(r'\*\*(Demand momentum|Expansion capacity|Strategic durability):\*\*', block, re.I)
+            current_label = prefix.group(1) if prefix else pending_label
+            label = f'**{current_label}:** ' if current_label else ''
+            pending_label = ''
+            unique = list(dict.fromkeys(ids))
+            evidence = '\n\n'.join(render_evidence(x) for x in unique)
+            cites = ' '.join(f"<!-- [source: {lookup[x]['source']}] -->" for x in unique)
+            rendered.append(label + evidence + '\n\n**Interpretation:** Analyst assessment — ' + interpretation + ' ' + cites)
+        if not rendered:
+            output = replace_section(output, part, '## ' + part + '\n\n[No validated paragraph]')
+        if rendered:
+            # The report contract needs a distinct, sourced insight. The
+            # research interpretation is already explicitly identified as a
+            # judgment; retain its last sentence as the section's monitor.
+            analytical = next((item for item in reversed(rendered) if '**Interpretation:**' in item), '')
+            last = analytical.split('**Interpretation:**', 1)[-1].strip() if analytical else ''
+            source = next(iter(SOURCE.findall(last)), None)
+            words = re.sub(r'<!--.*?-->', '', last).strip().removeprefix('Analyst assessment — ').strip()
+            sentences = re.split(r'(?<=[.!?])\s+', words)
+            if source and sentences and sentences[-1]:
+                rendered.append('**Insight: ' + sentences[-1].rstrip('. ') + '.** <!-- [source: ' + source + '] -->')
+            output = replace_section(output, part, '## ' + part + '\n\n' + '\n\n'.join(rendered))
+    return output
+
+
+def research_packet(run_dir: Path, filings: dict[str, Any], facts: dict[str, Any]) -> dict[str, Any]:
+    """Build the single existing research call from saved, line-addressable evidence."""
+    periodic = run_dir / ('10-K.txt' if (run_dir / '10-K.txt').exists() else '10-Q.txt')
+    if periodic.exists():
+        if periodic.name == '10-K.txt':
+            business = sec.section_with_lines(periodic, r'item\s*1(?![a-z0-9])', r'item\s*1a\b')
+            mda = sec.section_with_lines(periodic, r'item\s*7(?![a-z0-9])', r'item\s*7a\b')
+            risk = sec.section_with_lines(periodic, r'item\s*1a\b', r'item\s*1b\b')
+        else:
+            business = mda = sec.section_with_lines(periodic, r'item\s*2(?![a-z0-9])', r'item\s*3(?![a-z0-9])')
+            risk = ''
+    else:
+        business = mda = risk = ''
+    release = run_dir / '8-K_exhibit_99_1.txt'
+    try:
+        guidance = json.loads((run_dir / 'guidance_monitor.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        guidance = {}
+    release_filed = str((filings.get('8-K') or {}).get('filed') or '')
+    interim_filed = str((filings.get('10-Q') or {}).get('filed') or '')
+    # Interim evidence is usable only if known to have been filed by the
+    # release-time cutoff; a later report would leak future information.
+    interim_allowed = bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}', release_filed)
+                           and re.fullmatch(r'\d{4}-\d{2}-\d{2}', interim_filed)
+                           and interim_filed <= release_filed)
+    if interim_allowed and interim_filed == release_filed:
+        release_time = str((filings.get('8-K') or {}).get('accepted') or '')
+        interim_time = str((filings.get('10-Q') or {}).get('accepted') or '')
+        interim_allowed = bool(release_time and interim_time and interim_time <= release_time)
+    context = {'filings': filings,
+        'business_or_interim_filing': research_evidence(business, 14000),
+        'mda_or_interim_filing': research_evidence(mda, 10000),
+        'risk_factors': research_evidence(risk, 6000),
+        'earnings_release': research_evidence(sec.numbered_text(release), 14000) if release.exists() else '',
+        'interim_mda': research_evidence(sec.section_with_lines(run_dir / '10-Q.txt', r'item\s*2(?![a-z0-9])', r'item\s*3(?![a-z0-9])'), 7000) if interim_allowed and (run_dir / '10-Q.txt').exists() else '',
+        'annual_financial_facts': sec.source_facts(facts) if facts.get('concepts') else [],
+        'guidance_monitor': {key: guidance.get(key) for key in ('guidance_rows', 'guidance_revisions', 'guidance_delivery') if guidance.get(key)},
+        'recent_material_sec_event': 'excluded from release-time analysis: it is later than the earnings release',
+        'company_call': 'excluded from release-time analysis: publication time has not been established',
+        'comparable_sales_table': comparable_sales_table(release) if release.exists() else []}
+    context['evidence_catalog'] = research_catalog(context, run_dir, facts)
+    return {'task': 'Prepare cited research analysis using the saved evidence.', 'context': context,
+            'expected_output': 'Markdown material for the assigned report parts.'}
+
+
 def research_node(state: DeskState) -> dict[str, Any]:
     run_dir = Path(state["run_dir"]); sources = {form: sec.filing_source(item) for form, item in state["filings"].items()}
-    periodic = run_dir / ("10-K.txt" if (run_dir / "10-K.txt").exists() else "10-Q.txt")
-    packet = {"task": "Prepare cited research analysis.", "context": {"filings": sources,
-        # A live desk needs the relevant evidence, not an entire 10-K in one
-        # model request. Smaller packets avoid shared-provider queue timeouts.
-        "business_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s+(?:1\.?\s+business|2\.?\s+management)", r"item\s+(?:1a|3)\.?"), 12_000),
-        "mda_or_interim_filing": sec.bounded_evidence(sec.section_with_lines(periodic, r"item\s*(?:7|2)\.?", r"item\s*(?:7a|3)\.?"), 12_000),
-        "earnings_release": evidence_excerpt(run_dir / "8-K_exhibit_99_1.txt", 8_000),
-        # The separately saved event is later than the release. A supplied
-        # transcript has no verified publication time. Neither can support
-        # a decision dated at the release cutoff.
-        "recent_material_sec_event": "excluded from the release-time analysis: any saved event is later than the earnings release",
-        "company_call": "excluded from the release-time analysis: publication time has not been established",
-        "company_call_source": "not used in release-time analysis",
-        "comparable_sales_table": comparable_sales_table(run_dir / "8-K_exhibit_99_1.txt")}, "expected_output": "Markdown material for the assigned report parts."}
+    packet = research_packet(run_dir, sources, state.get('facts', {}))
     output = call_role(state, "Research Analyst", packet)
+    output = resolve_evidence_research(output, packet['context']['evidence_catalog'], run_dir, state.get('facts', {}))
     roles = dict(state.get("role_outputs", {})); roles["Research Analyst"] = output
     return record(state, "08_research_analyst", packet, {"output": output}) | {"role_outputs": roles}
 
@@ -597,9 +879,9 @@ def structure_failure(role_outputs: dict[str, str]) -> dict[str, str] | None:
     market = section_text(role_outputs.get("Research Analyst", ""), "Market Positioning and Growth Outlook") or ""
     required_scores = ("Demand momentum", "Expansion capacity", "Strategic durability")
     for label in required_scores:
-        if not re.search(rf"\b{re.escape(label)}\s*:\s*[1-5]\s*/\s*5\b", market, re.I):
+        if not re.search(rf"\b{re.escape(label)}\s*:", market, re.I):
             return {"role": "Research Analyst", "part": "Market Positioning and Growth Outlook",
-                    "feedback": f"Include '{label}: n/5' with filing-backed evidence; do not omit any of the three required scores."}
+                    "feedback": f"Include a substantive, filing-backed qualitative assessment of {label}; a numerical score is optional."}
     future = section_text(role_outputs.get("Research Analyst", ""), "Future Developments and Strategic Recommendations") or ""
     for part in ("Overview", "Market Positioning and Growth Outlook", "Future Developments and Strategic Recommendations"):
         content = research_section(role_outputs.get("Research Analyst", ""), part) or ""
@@ -856,7 +1138,12 @@ def rework_node(state: DeskState) -> dict[str, Any]:
     # One retry is the only code path that can call a specialist twice.
     packet = {"task": "Revise only the failing part once.", "context": {"prior_output": state["role_outputs"][role], "manager_feedback": rework},
               "expected_output": f"One replacement Markdown section named '{rework['part']}', in 180 words or fewer, retaining valid citations. Put a blank line after the main paragraph, then one bold **Insight:** line with an exact filing and line citation. Do not revise any other part."}
+    if role == "Research Analyst" and state.get("run_dir"):
+        sources = {form: sec.filing_source(item) for form, item in state.get("filings", {}).items()}
+        packet["context"]["saved_evidence"] = research_packet(Path(state["run_dir"]), sources, state.get("facts", {}))["context"]
     output = call_role(state, role, packet, attempt=2)
+    if role == "Research Analyst" and packet["context"].get("saved_evidence"):
+        output = resolve_evidence_research(output, packet["context"]["saved_evidence"].get("evidence_catalog", []), Path(state["run_dir"]), state.get("facts", {}))
     # A retry replaces only one report part.  Preserve all other material from
     # the first role call so the compiling Manager still has every required
     # section available.
@@ -869,12 +1156,337 @@ def rework_node(state: DeskState) -> dict[str, Any]:
     if role == "Research Analyst" and rework["part"] == "Market Positioning and Growth Outlook":
         candidate = research_section(replacement, rework["part"]) or ""
         labels = ("Demand momentum", "Expansion capacity", "Strategic durability")
-        if any(not re.search(rf"\b{re.escape(label)}\s*:\s*[1-5]\s*/\s*5\b", candidate, re.I) for label in labels):
+        if any(not re.search(rf"\b{re.escape(label)}\s*:", candidate, re.I) for label in labels):
             replacement = state["role_outputs"][role]
             fallback_to_prior = True
     roles[role] = replacement
     return record(state, "12_rework", packet, {"role": role, "output": output,
                                                   "fallback_to_prior": fallback_to_prior}) | {"role_outputs": roles}
+
+
+def comparable_sales_context(run_dir: Path) -> str:
+    """Read a labelled quarter/year table without confusing adjusted columns."""
+    path = run_dir / '8-K_exhibit_99_1.txt'
+    if not path.exists():
+        return ''
+    saved = path.read_text(encoding='utf-8', errors='replace').splitlines()
+    rows = comparable_sales_table(path)
+    row = next((x for x in rows if re.fullmatch(r'total(?: company)?', x['label'], re.I)), None)
+    header = next((i for i, text in enumerate(saved, 1)
+                   if re.search(r'comparable sales.*fourth quarter.*fiscal year', text, re.I)), None)
+    if not row or not header:
+        return ''
+    match = re.fullmatch(r'(\d+)-(\d+)', row['source_lines'])
+    if not match:
+        return ''
+    first = int(match.group(1))
+    if (first <= 1 or first + 3 > len(saved) or saved[first - 2].strip() != row['label']
+            or saved[first - 1].strip() != row['fourth_quarter']):
+        return ''
+    amount, label = row['fourth_quarter'], row['label']
+    # The amount, row name and heading each have their own exact record.
+    sources = ' '.join(f'<!-- [source: line|file=8-K_exhibit_99_1.txt|line={line}] -->'
+                       for line in (first, first - 1, header))
+    return (f'**Existing-location demand:** The release reports fourth-quarter comparable-sales growth '
+            f'of {amount} for {label}. {sources} '
+            'Comparable sales help distinguish growth at existing operations from sales added by new locations; '
+            'they do not by themselves show the margin earned on those sales. ' + sources)
+
+
+def operating_funding_context(facts: dict[str, Any]) -> str:
+    """Explain funding with comparable annual cash flows, independent of scores."""
+    from scripts.company_position import annual_fact, comparable
+    operating, investment = annual_fact(facts, 'cash_from_operations'), annual_fact(facts, 'capex')
+    if not comparable(operating, investment) or investment[0] < 0:
+        return ''
+    cash, end, cash_source = operating
+    capex, _, capex_source = investment
+    if cash >= capex:
+        implication = ('Operating cash flow covered that spending in the same year. Other cash uses, including debt payments and distributions, '
+                       'also affect funding capacity; this comparison does not forecast future investment or returns.')
+    else:
+        implication = ('Capital spending exceeded operating cash flow in that year. Funding further investment '
+                       'may require existing cash, asset sales, borrowing or new capital; the figures do not show which source management will use.')
+    return (f'**Financial capacity:** In fiscal {end.year}, operating cash flow was ${cash:,.0f}. {cash_source}\n\n'
+            f'Capital spending was ${capex:,.0f} in the same year. {capex_source}\n\n'
+            + implication + ' ' + cash_source + ' ' + capex_source)
+
+
+def assessed_fallback(run_dir: Path, facts: dict[str, Any], label: str) -> str:
+    """Provide a bounded assessment from saved evidence if an agent block fails."""
+    from scripts.company_position import build, annual_fact
+    _, market = build(run_dir)
+    if label == 'Expansion capacity':
+        cash = operating_funding_context(facts)
+        opportunities = [p for p in re.split(r'\n\s*\n', market)
+                         if p.startswith(('**Expansion opportunity:**', '**Execution risk:**', 'Reported capacity context:'))]
+        if cash or opportunities:
+            return '**Expansion capacity:** ' + (' '.join(opportunities[:2]) + '\n\n' if opportunities else '') + cash
+    if label == 'Demand momentum':
+        demand = next((p for p in re.split(r'\n\s*\n', market)
+                       if re.match(r'\*\*Demand momentum:\s*[1-5]/5\*\*', p)), '')
+        if demand:
+            return re.sub(r'^\*\*Demand momentum:\s*[1-5]/5\*\*\s*[—-]\s*', '**Demand momentum:** ', demand)
+        annual = next((p for p in re.split(r'\n\s*\n', market) if p.startswith('**Annual demand context:**')), '')
+        if annual:
+            return '**Demand momentum:** ' + annual
+    if label == 'Strategic durability':
+        current, prior = annual_fact(facts, 'operating_income'), annual_fact(facts, 'operating_income', 'prior')
+        pair = current and prior and 350 <= (current[1] - prior[1]).days <= 380
+        risk = next((p for p in re.split(r'\n\s*\n', market)
+                     if p.startswith(('**Competitive risk:**', '**Execution risk:**'))), '')
+        profit = ''
+        if pair:
+            change = 'rose' if current[0] > prior[0] else 'fell' if current[0] < prior[0] else 'was unchanged'
+            profit = (f'Operating income {change} from the preceding annual period. {current[2]} {prior[2]} '
+                      'The trend in operating income can help assess resilience, but future demand and costs will determine whether it continues. '
+                      + current[2] + ' ' + prior[2])
+        if profit or risk:
+            return '**Strategic durability:** ' + profit + ('\n\n' + risk if risk else '')
+    return ''
+
+
+def retain_cited_research(body: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Retain research prose only when each factual paragraph has a saved source.
+
+    This is an attribution gate, not semantic verification. The existing
+    verifier still checks numbers and separately reviews cited context.
+    """
+    from scripts.company_position import build
+    fallback = None
+    for part, index in (("Overview", 0), ("Market Positioning and Growth Outlook", 1)):
+        content = research_section(body, part) or ''
+        blocks = [p.strip() for p in re.split(r'\n\s*\n', content) if p.strip()]
+        def valid_block(block: str) -> bool:
+            sources = [source_fields(x) for x in SOURCE.findall(block)]
+            if not sources:
+                return False
+            for source in sources:
+                if source.get('kind') == 'line':
+                    name, line = source.get('file', ''), source.get('line', '')
+                    allowed = {'10-K.txt', '10-Q.txt', '8-K.txt', '8-K_exhibit_99_1.txt'}
+                    if name not in allowed or not line.isdigit():
+                        return False
+                    path = run_dir / name
+                    if not path.exists() or not 1 <= int(line) <= len(path.read_text(encoding='utf-8', errors='replace').splitlines()):
+                        return False
+                elif source.get('kind') == 'xbrl':
+                    try:
+                        value = float(source.get('value', ''))
+                    except (TypeError, ValueError):
+                        return False
+                    matched = False
+                    for entry in (facts.get('concepts') or {}).values():
+                        if not isinstance(entry, dict) or entry.get('tag') != source.get('tag'):
+                            continue
+                        for key in ('current', 'prior'):
+                            row = entry.get(key) or {}
+                            period = f"{row.get('start')}:{row.get('end')}" if row.get('start') else str(row.get('end'))
+                            if source.get('period') == period and row.get('val') == value:
+                                matched = True
+                    if not matched:
+                        return False
+                else:
+                    return False
+            return True
+        accepted = []
+        for block in blocks:
+            if valid_block(block):
+                accepted.append(block)
+            elif not re.match(r'^\*\*Insight:', block, re.I):
+                # Reject this block alone. Fill its labelled assessment, if
+                # available, from the existing evidence-backed fallback.
+                label = re.search(r'\*\*(Demand momentum|Expansion capacity|Strategic durability):', block, re.I)
+                if label:
+                    if fallback is None:
+                        fallback = build(run_dir)
+                    candidate = assessed_fallback(run_dir, facts, label.group(1))
+                    if candidate:
+                        accepted.append(candidate)
+        if part == 'Overview':
+            if fallback is None:
+                fallback = build(run_dir)
+            existing_sources = {source for paragraph in accepted for source in SOURCE.findall(paragraph)}
+            # A retained risk or earnings paragraph must not crowd out the
+            # issuer's own business description and reportable segments.
+            business_rows = [p for p in re.split(r'\n\s*\n', fallback[0])
+                             if p.startswith(('Annual filing, business model:', 'Annual filing, business segment:'))]
+            for candidate in reversed(business_rows):
+                assertion = re.sub(r'<!--.*?-->', '', candidate.split(': ', 1)[-1]).strip()
+                if assertion and assertion not in ' '.join(accepted):
+                    if re.search(r'\b(?:world.s leading|worldwide leader|market leader)\b', assertion, re.I):
+                        assertion = assertion[0].lower() + assertion[1:]
+                        cites = ' '.join(f'<!-- [source: {x}] -->' for x in SOURCE.findall(candidate))
+                        candidate = 'Annual filing, business model: According to its annual filing, ' + assertion + ' ' + cites
+                    accepted.insert(0, candidate)
+                    existing_sources.update(SOURCE.findall(candidate))
+            # Filing converters often split a product heading from its opening
+            # sentence. Retain later complete product-list sentences on the
+            # same saved line, with their actual line record.
+            periodic = run_dir / '10-K.txt'
+            if periodic.exists():
+                business_text = sec.section_with_lines(periodic, r'item\s*1(?![a-z0-9])', r'item\s*1a\b')
+                additions = 0
+                for row in business_text.splitlines():
+                    match = re.match(r'^10-K\.txt:L(\d+):\s*(.*)$', row)
+                    if not match:
+                        continue
+                    for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z])', ' '.join(match.group(2).split())):
+                        if not re.search(r'\b(?:line|products?|services?|portfolio|offerings?) (?:includes?|consists? of)\b', sentence, re.I):
+                            continue
+                        if (not 40 <= len(sentence) <= 350 or not re.match(r'[A-Z]', sentence)
+                                or not re.search(r'[.!?]$', sentence) or sentence in ' '.join(accepted)):
+                            continue
+                        source = {'kind': 'line', 'file': '10-K.txt', 'line': match.group(1)}
+                        if any(machine_mark(sentence, n, source, run_dir, facts)[0] != 'correct' for n in report_claim_numbers(sentence)):
+                            continue
+                        accepted.append('**Annual filing, product or service:** ' + sentence + f' <!-- [source: line|file=10-K.txt|line={match.group(1)}] -->')
+                        additions += 1
+                        if additions == 2:
+                            break
+                    if additions == 2:
+                        break
+            if periodic.exists() and len([p for p in accepted if p.startswith('Annual filing, business segment:')]) < 2:
+                for row in business_text.splitlines():
+                    match = re.match(r'^10-K\.txt:L(\d+):\s*(.*)$', row)
+                    if not match:
+                        continue
+                    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', ' '.join(match.group(2).split()))
+                    sentence = next((v for v in sentences if 35 <= len(v) <= 450 and re.search(
+                        r'\b(?:primary|reportable|operating)\s+(?:business\s+)?segments?\b', v, re.I)), '')
+                    if not sentence or sentence in ' '.join(accepted):
+                        continue
+                    source = {'kind': 'line', 'file': '10-K.txt', 'line': match.group(1)}
+                    if any(machine_mark(sentence, n, source, run_dir, facts)[0] != 'correct' for n in report_claim_numbers(sentence)):
+                        continue
+                    accepted.insert(1, '**Annual filing, segments:** ' + sentence + f' <!-- [source: line|file=10-K.txt|line={match.group(1)}] -->')
+                    break
+            for prefix in ('Annual filing, membership revenue:', 'Annual filing, revenue source:',
+                           'Latest release, reported result:'):
+                if prefix.startswith('Latest release') and any('file=8-K_exhibit_99_1.txt' in source for source in existing_sources):
+                    continue
+                candidate = next((p for p in re.split(r'\n\s*\n', fallback[0]) if p.startswith(prefix)), '')
+                records = set(SOURCE.findall(candidate))
+                if candidate and records and not records.issubset(existing_sources):
+                    accepted.append(candidate)
+                    existing_sources.update(records)
+        if part == 'Market Positioning and Growth Outlook':
+            periodic = run_dir / '10-K.txt'
+            for label in ('Demand momentum', 'Expansion capacity', 'Strategic durability'):
+                if not any(re.search(r'\b' + re.escape(label) + r'\s*:', p, re.I) for p in accepted):
+                    if fallback is None:
+                        fallback = build(run_dir)
+                    candidate = assessed_fallback(run_dir, facts, label)
+                    if candidate:
+                        accepted.append(candidate)
+            # If numerical or semantic checks rejected only the analyst's
+            # wording, retain the filing facts and explain their investment
+            # significance without inventing a reported driver.
+            start = next((i for i, p in enumerate(accepted) if re.search(r'\bDemand momentum\s*:', p, re.I)), None)
+            if start is not None:
+                end = next((i for i in range(start + 1, len(accepted))
+                            if re.search(r'\b(?:Expansion capacity|Strategic durability)\s*:', accepted[i], re.I)), len(accepted))
+                demand_blocks = accepted[start:end]
+                if not any(re.search(r'\*\*(?:Interpretation|Analyst assessment):\*\*', p, re.I) for p in demand_blocks):
+                    context = ' '.join(demand_blocks)
+                    records = [x for p in demand_blocks for x in SOURCE.findall(p)]
+                    citation = next((x for x in records if source_fields(x).get('kind') == 'line'), '')
+                    # When a release states a driver on the same line as the
+                    # reported result, keep the full sentence and its source.
+                    # This avoids inferring a driver from another period.
+                    volume_driver = ''
+                    volume_source = ''
+                    for record in records:
+                        fields = source_fields(record)
+                        if fields.get('kind') != 'line' or fields.get('file') != '8-K_exhibit_99_1.txt' or not fields.get('line', '').isdigit():
+                            continue
+                        saved = (run_dir / fields['file']).read_text(encoding='utf-8', errors='replace').splitlines()
+                        line_no = int(fields['line'])
+                        if not 1 <= line_no <= len(saved):
+                            continue
+                        sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', ' '.join(saved[line_no - 1].split()))
+                        volume_driver = next((v for v in sentences if re.search(r'\b(?:increase|growth) was primarily due to\b.*\bvolume\b', v, re.I)), '')
+                        if volume_driver and all(machine_mark(volume_driver, n, fields, run_dir, facts)[0] == 'correct' for n in report_claim_numbers(volume_driver)):
+                            volume_source = record
+                            break
+                        volume_driver = ''
+                    if volume_driver:
+                        accepted.insert(end, '**Reported evidence:** ' + volume_driver + f' <!-- [source: {volume_source}] -->')
+                        end += 1
+                        basis = volume_source
+                        text = ('Higher volume can spread fixed operating costs across more sales; '
+                                'pricing, input costs and capacity also affect the resulting margin.')
+                    elif re.search(r'\bservices?\b', context, re.I):
+                        basis = next((x for p in demand_blocks if re.search(r'\bservices?\b', p, re.I) for x in SOURCE.findall(p)), citation)
+                        text = ('Service sales can diversify revenue across offerings. Their contribution to earnings '
+                                'also depends on the cost and mix of those services.')
+                    elif re.search(r'\bdata.center\b', context, re.I):
+                        basis = next((x for p in demand_blocks if re.search(r'\bdata.center\b', p, re.I) for x in SOURCE.findall(p)), citation)
+                        text = ('Data-center demand can support revenue, but customer spending and product mix '
+                                'can change the pace and profitability of growth.')
+                    else:
+                        basis = citation
+                        lead = ('The reported growth expands the revenue base.' if re.search(r'\b(?:increased|grew|growth|up)\b', context, re.I)
+                                else 'The direction of reported sales affects the revenue base.')
+                        text = lead + ' Its contribution to earnings depends on the associated margins and cash conversion.'
+                    if basis:
+                        accepted.insert(end, '**Analyst assessment:** ' + text + f' <!-- [source: {basis}] -->')
+            # A prior-year service trend and a later quarterly total are
+            # complementary evidence, not a same-period segment bridge.
+            if start is not None:
+                demand_end = next((i for i in range(start + 1, len(accepted))
+                                   if re.search(r'\b(?:Expansion capacity|Strategic durability)\s*:', accepted[i], re.I)), len(accepted))
+                demand = ' '.join(accepted[start:demand_end])
+                if (re.search(r'\bservices?\b', demand, re.I)
+                        and 'file=10-K.txt' in demand and 'file=8-K_exhibit_99_1.txt' in demand):
+                    refs = [x for p in accepted[start:demand_end] for x in SOURCE.findall(p)]
+                    annual_ref = next((x for x in refs if source_fields(x).get('file') == '10-K.txt'), '')
+                    release_ref = next((x for x in refs if source_fields(x).get('file') == '8-K_exhibit_99_1.txt'), '')
+                    if annual_ref and release_ref:
+                        accepted.insert(demand_end, '**Period distinction:** The annual service trend and the latest quarterly total cover different periods; '
+                                        'they do not establish how much services contributed to that quarter’s growth. '
+                                        + f'<!-- [source: {annual_ref}] --> <!-- [source: {release_ref}] -->')
+            # Where a filing describes integrated design of products and
+            # supporting software, make the mechanism and its cost visible.
+            if periodic.exists():
+                integrated = None
+                for i, raw in enumerate(periodic.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+                    for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z])', ' '.join(raw.split())):
+                        if (35 <= len(sentence) <= 350 and re.search(r'\bdesigns? and develops?\b', sentence, re.I)
+                                and re.search(r'\bhardware\b', sentence, re.I)
+                                and re.search(r'\b(?:software|operating system)\b', sentence, re.I)):
+                            integrated = (i, sentence)
+                            break
+                    if integrated:
+                        break
+                if integrated and integrated[1] not in ' '.join(accepted):
+                    where = next((i for i, p in enumerate(accepted) if re.search(r'\bStrategic durability\s*:', p, re.I)), None)
+                    if where is not None:
+                        citation = f'<!-- [source: line|file=10-K.txt|line={integrated[0]}] -->'
+                        accepted.insert(where + 1, '**Operating model:** ' + integrated[1] + ' ' + citation + '\n\n'
+                                        '**Analyst assessment:** Coordinated product and software design can support differentiation and '
+                                        'related services. Maintaining it requires development and execution; competition can still pressure returns. ' + citation)
+            comparable_context = comparable_sales_context(run_dir)
+            if comparable_context and not any('**Existing-location demand:**' in p for p in accepted):
+                pos = next((i for i, p in enumerate(accepted) if re.search(r'\bExpansion capacity\s*:', p, re.I)), len(accepted))
+                accepted.insert(pos, comparable_context)
+            funding = operating_funding_context(facts)
+            if funding and not any('**Financial capacity:**' in p for p in accepted):
+                funding_records = set(SOURCE.findall(funding))
+                present_records = {source for paragraph in accepted for source in SOURCE.findall(paragraph)}
+                # Add the comparison even if both facts appear: the model may
+                # have omitted the economic implication. Do not duplicate the facts.
+                if funding_records and funding_records.issubset(present_records):
+                    explanation = funding.split('\n\n')[-1]
+                    accepted.append('**Financial capacity:** ' + explanation)
+                else:
+                    accepted.append(funding)
+        if not accepted:
+            if fallback is None:
+                fallback = build(run_dir)
+            accepted = [fallback[index]]
+        body = replace_section(body, part, '## ' + part + '\n\n' + '\n\n'.join(accepted))
+    return body
 
 
 def compile_node(state: DeskState) -> dict[str, Any]:
@@ -889,7 +1501,8 @@ def compile_node(state: DeskState) -> dict[str, Any]:
     result = {"report_body": body, "manager_output_repaired": repaired}
     header = "Filings read: " + "; ".join(f"{form} ({item.accession})" for form, item in state["filings"].items()) + "\n"
     from scripts.company_position import replace_sections
-    body = replace_sections(body, Path(state["run_dir"]))
+    body = replace_sections(body, Path(state["run_dir"]), preserve_research=True)
+    body = retain_cited_research(body, Path(state["run_dir"]), state["facts"])
     report = canonical_source_markup(header + body.strip() + "\n", state["facts"])
     report = attach_deterministic_sources(report, Path(state["run_dir"]), state["facts"])
     report = source_gate(report, Path(state["run_dir"]), state["facts"])
@@ -1917,6 +2530,19 @@ def machine_mark(line: str, number: str, fields: dict[str, str], run_dir: Path, 
         if not target.exists() or not line_number.isdigit(): return "unsupported", "missing filing file or line"
         lines = target.read_text(encoding="utf-8").splitlines(); index = int(line_number) - 1
         if index < 0 or index >= len(lines): return "wrong", "line does not exist"
+        # A comparable-sales table may place its heading, row label and
+        # values on different saved lines. Verify the row and first-column
+        # mapping together; never substitute the adjacent adjusted value.
+        if (file == '8-K_exhibit_99_1.txt'
+                and re.search(r'\bcomparable.sales\b', line, re.I)
+                and re.search(r'\bfourth.quarter\b', line, re.I)
+                and not re.search(r'\b(?:adjusted|decreased|declined|fell)\b', line, re.I)):
+            for row in comparable_sales_table(target):
+                bounds = re.fullmatch(r'(\d+)-(\d+)', row['source_lines'])
+                if (bounds and int(bounds.group(1)) == index + 1
+                        and row['fourth_quarter'] == number
+                        and re.search(r'\b' + re.escape(row['label']) + r'\b', line, re.I)):
+                    return 'correct', f'{file}:L{index + 1} matches the labelled fourth-quarter table cell'
         source_tokens = NUMBER.findall(lines[index])
         context = ' '.join(lines[max(0, index - 5):index + 1])
         source_tokens = [token for token in source_tokens if _financial_line_compatible(line, number, lines[index], token, context)]
@@ -2224,10 +2850,10 @@ def verifier_model(state: DeskState, report: str, texts: dict[str, str], facts: 
     print("Verifier model check starting...")
     api_key = os.environ.get("API_KEY", "").strip()
     if not api_key: raise ValueError("API_KEY is required in .env.")
-    instructions = """You are the Verifier. Use only the JSON packet. Skip the Investment Recommendation thesis, but do verify every bold Insight line, including an Investment Advisor Insight. Check whether each sourced number has the correct period and definition. Focus on semantic errors that arithmetic and exact text matching cannot detect, such as adjusted versus unadjusted values. For each semantic error, give a correction only when the supplied filing text or facts supports it, with the actual filing line or XBRL tag and period. If no correction is supported, say so. Do not repeat correct claims, do not use outside knowledge, and write 350 words or fewer."""
-    packet = {"task": "Semantically verify sourced numbers and provide corrections.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Markdown semantic verification and corrections."}
+    instructions = """You are the independent Verifier. Use only the JSON packet. First explicitly review the Overview and Market Positioning and Growth Outlook: check each interpretation against the attached evidence, and state whether each of demand, expansion, and durability is supported, with issues and corrections. A citation existing is not proof that an interpretation follows from it. Then verify every bold Insight line, including an Investment Advisor Insight. Skip the rest of the Investment Recommendation thesis. Check factual qualitative claims as well as sourced numbers against their cited filing text. Check period, definition, causation, attribution, units and whether a line actually supports the claim. Flag unsupported competitive advantages, management plans, risks, and investor interpretations presented as facts. Focus on semantic errors that arithmetic and exact text matching cannot detect, such as adjusted versus unadjusted values. For each semantic error, give a correction only when the supplied filing text or facts supports it, with the actual filing line or XBRL tag and period. If no correction is supported, say so. Begin with one concise line for each: Overview, Demand momentum, Expansion capacity, Strategic durability, and Insights. Mark each as supported, issues found, or not reviewed. For each unsupported factual sentence in Overview or Market Positioning, output a separate line beginning REJECT: followed by the exact complete sentence as it appears in the report, without quotes or extra text; then explain the concern on a separate line. Do not reject explicitly labelled analyst judgments merely because they are forecasts or inferences; reject them if they imply a false or unsupported factual premise. Do not rewrite the sentence in the REJECT line. Supply a correction only from the saved evidence. Do not claim a review is complete if you omitted an assessment. Do not use outside knowledge, and write 500 words or fewer."""
+    packet = {"task": "Independently verify both company research sections and all sourced Insights; identify unsupported factual or analytical claims and provide corrections.", "context": {"compiled_report": report, "filing_texts": texts, "facts": facts}, "expected_output": "Markdown semantic verification and corrections."}
     try:
-        output = direct_model_completion(api_key, state["model"], instructions, packet, 1400, require_complete=True)
+        output = direct_model_completion(api_key, state["model"], instructions, packet, 2200, require_complete=True)
     except Exception:
         return "__DETERMINISTIC_SEMANTIC_FALLBACK__"
     # Some compatible providers return the prompt transcript instead of a
@@ -2261,6 +2887,44 @@ def semantic_period_conflict(semantic: str, facts: dict[str, Any]) -> bool:
                 or re.search(r'(?:only contains data|data (?:is|are) available)\s+(?:up to|through)\s+'+str(year-1)+r'-\d\d-\d\d', text, re.I))
 
 
+def apply_semantic_rejections(report: str, review: str) -> tuple[str, list[str]]:
+    """Remove exact research sentences rejected by the independent verifier.
+
+    A reviewer cannot rewrite a filing fact, inject text, or alter another
+    section. Only exact complete sentences from labelled interpretations are
+    eligible. The review itself is kept unchanged in the verification record.
+    """
+    rejected = [x.strip().strip('`"* ') for x in re.findall(r'(?mi)^[ \t]*(?:[-*][ \t]+|\d+\.[ \t]+)?(?:\*\*)?REJECT(?:\*\*)?:(?:\*\*)?[ \t]*(.+?)[ \t]*$', review)]
+    applied = []
+    for part in ('Overview', 'Market Positioning and Growth Outlook'):
+        content = section_text(report, part)
+        if not content:
+            continue
+        blocks = re.split(r'(\n\s*\n)', content)
+        for index, block in enumerate(blocks):
+            if not re.match(r'^\s*\*\*Interpretation:\*\*', block, re.I):
+                continue
+            for sentence in rejected:
+                if len(sentence) >= 20 and sentence in block:
+                    block = block.replace(sentence, '', 1)
+                    applied.append(sentence)
+            remaining = re.sub(r'<!--.*?-->|\*\*Interpretation:\*\*|Analyst assessment\s*[—-]', '', block).strip()
+            if not remaining:
+                context = ' '.join(blocks[max(0, index - 6):index])
+                citations = ' '.join(f'<!-- [source: {item}] -->' for item in SOURCE.findall(block))
+                if re.search(r'competit|pricing', context, re.I) and re.search(r'economic|macroeconomic', context, re.I):
+                    block = ('**Interpretation:** Analyst assessment — Competition may limit pricing, and weaker economic conditions '
+                             'may reduce demand; either can pressure profitability. ' + citations)
+                elif re.search(r'competit|rival', context, re.I) and re.search(r'advantage|differenti|design|platform', context, re.I):
+                    block = ('**Interpretation:** Analyst assessment — The stated advantage may support differentiation, '
+                             'while competition can limit its effect on sales and profit. ' + citations)
+                else:
+                    block = ''
+            blocks[index] = block
+        report = replace_section(report, part, '## ' + part + '\n\n' + ''.join(blocks).strip())
+    return report, applied
+
+
 def verifier_node(state: DeskState) -> dict[str, Any]:
     """Save the numeric marks and one independent, clearly labelled model review."""
     print("Verifier starting...")
@@ -2280,8 +2944,22 @@ def verifier_node(state: DeskState) -> dict[str, Any]:
         status = 'unavailable'
         semantic = ('**Semantic review unavailable.** The model review conflicts with the saved annual facts about the current fiscal period. '
                     'The raw review is saved in semantic_verification_raw.md for audit; numeric marks remain separate and human review is required.')
+    elif (section_text(report, 'Overview') and section_text(report, 'Market Positioning and Growth Outlook')
+          and not all(re.search(r'\b' + re.escape(label) + r'\b', semantic, re.I)
+                      for label in ('Overview', 'Demand momentum', 'Expansion capacity', 'Strategic durability'))):
+        (run_dir / 'semantic_verification_raw.md').write_text(semantic + '\n', encoding='utf-8')
+        status = 'unavailable'
+        semantic = ('**Semantic review unavailable.** The reviewer did not explicitly address every company research assessment. '
+                    'The raw review is saved for audit; numeric checks remain separate and human review is required.')
     else:
         status = "completed"
+        report, rejected = apply_semantic_rejections(report, semantic)
+        if rejected:
+            (run_dir / 'semantic_rejections.json').write_text(json.dumps(rejected, indent=2), encoding='utf-8')
+            if state.get('report_path'):
+                Path(state['report_path']).write_text(report, encoding='utf-8')
+            state['report'] = report
+            marks = verification_rows(report, run_dir, facts)
         semantic = ("**Semantic model review completed.** The review below may identify unresolved issues; "
                     "completion does not mean every claim is supported.\n\n" + semantic)
     save_json(run_dir / "semantic_verification.json", {"status": status})
