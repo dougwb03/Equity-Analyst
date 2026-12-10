@@ -70,7 +70,7 @@ checks do not remove the need for human review of interpretation.
 | Recommendation policy | The owner-earnings estimate can support Buy, Hold, or Sell under the worksheet rules. Sell requires the high estimate to be below the filing-time price by the policy margin, plus demand and earnings deterioration. An incomplete estimate or unresolved component bridge produces a limit-based Hold. | `worksheet_settings.json`; dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
-| Peer comparison | Selects filing-named or catalog-matched industry peers and compares reported trailing measures. | `peer_relative_valuation.md` and JSON. |
+| Peer comparison | Checks specific business and revenue evidence before comparing filing-time measures. SIC is context; diversified parents and old screening results can be withheld. | `peer_relative_valuation.md` and JSON. |
 | Earnings versus projection | Compares saved guidance and results only when the metric, period, units, currency, and accounting basis can be matched; it also records explicit issuer comparisons. | `guidance_credibility.md` and JSON. |
 | Relative-value comparison | Appears in the final report before the worksheet section. It first selects filing/catalog peers. Yahoo Finance can supply clearly labeled fallback candidate rows when selection is insufficient. Only SEC/LSEG-validated peers enter the median-P/E calculation. | `relative_value.md` and JSON. |
 | Analyst-consensus context | Saves a labeled public-provider snapshot for a reader's reasonableness check. It does not enter the valuation calculation or alter the final action. | `analyst_consensus.md` and JSON. |
@@ -86,7 +86,8 @@ with the issuer's period, metric, target, and prior target when stated. It
 shows a short management quote only when the release attributes it to a named
 person. Source line numbers point to the saved Exhibit 99.1. If the layout or
 period cannot be parsed safely, the table records that limit; consult the
-saved release. Guidance remains operating context and does not change the
+saved release. It identifies the metric behind a revision and distinguishes a
+tax-rate assumption from an operating outlook. Guidance does not change the
 worksheet action.
 
 ## Run the desk
@@ -114,7 +115,9 @@ supported action, operating metrics, verification counts, and add-on signals.
 It is a presentation layer only: `final_desk_report.md` remains the complete
 client-facing combined report, `verified_report.md` contains numerical marks,
 and the dated `worksheet_*.md` is the sole authoritative Buy, Hold, or Sell
-action. The folder must also contain saved filing text, `facts.json`, and
+action. The Dashboard shows the recommendation and conditional Bull, Base and
+Bear cards; the detailed scenario table remains in the final report. The folder
+must also contain saved filing text, `facts.json`, and
 `market_data.json`. If a required filing fact or LSEG price is unavailable, the
 desk reports `not known` or `not computed`; a user must not insert a replacement
 number manually.
@@ -173,7 +176,9 @@ the worksheet action.
 ### Saved-evidence valuation replay, December 9, 2026
 
 The following estimates use saved filing-time prices. They are not current
-prices or targets. Each replay passed the worksheet hook.
+prices or targets. Each local replay passed the worksheet hook. These diagnostic
+run folders are not part of the committed live record; this table alone does not
+make them independently reproducible from the submitted repository.
 
 | Company | Filing-time price | Low / base / high | Worksheet decision and limit |
 |---|---:|---:|---|
@@ -196,6 +201,15 @@ recommendations. The owner-earnings method can misstate value when cash,
 financing, dilution, or reinvestment differ from its assumptions. Its
 trailing-period extractor supports limited filing layouts, and banks and
 insurers need further methodology review.
+
+On 2026-12-09, a fresh PG run stopped at the worksheet hook because it did not
+recognize two annual statement labels. After the label fix, the saved-evidence
+worksheet replay and final report passed both hooks; no additional model call
+was made. The saved semantic review was marked unavailable because it wrongly
+said fiscal 2026 data was missing. The raw review was retained in the local
+replay. This was a diagnostic, not a qualifying live report. The final local
+regression run passed 271 application, 32 hook, 43 worksheet and 26 seeker
+tests. These checks do not establish valuation accuracy.
 
 The separate spinoff seeker uses filing-backed distribution facts, first
 regular-way prices, and a declared factor file. The team’s factor check is
@@ -265,27 +279,29 @@ tests a multi-year value range or validates an investment method.
 
 ## Audits
 
-[`audits.md`](audits.md) contains the ready-check format and two selected
-own-live-report audit tables: CRM and MRVL. The audit records 0 errors and 1
-missing-evidence item for each report. CRM's depreciation input is not mapped
-to a saved financial-statement line; MRVL's 75% Data Center claim points to the
-wrong exhibit line even though the filing supports the figure elsewhere. The
-ready check was completed by Kole Williams on 2026-12-08, and Alex Lisitsas
-completed the human audit sign-off on 2026-12-08. DELL remains a documented
-earlier-run failure case, not a selected clean audit.
+[`audits.md`](audits.md) contains the ready check and two selected own-live
+audit tables. CRM has **0 errors and 1 missing item**. MRVL has **2 errors and
+1 missing item** after the 2026-12-09 AI-assisted recheck: its worksheet used
+$348.0 million of depreciation instead of the filing's $348.6 million, which
+also changed its low value per share. CRM's depreciation source is not mapped;
+MRVL's 75% Data Center claim points to the wrong exhibit line. Alex Lisitsas
+audited both reports on 2026-12-08 and 2026-12-09; the later AI-assisted
+correction is identified separately in the audit. The original reports and
+their historical decisions remain unchanged. The ready checks were completed
+by Kole Williams and Alex. DELL is an earlier failure case, not a selected audit.
 
 ## Join evaluation
 
-The [Week 5 join evaluation](join_evaluation.md) compares the clean MRVL run's separate `verified_report.md` and worksheet with its joined `desk_report.md` from one saved filing packet. The full table checks filing inventory, operating claims, annual SEC facts, worksheet arithmetic, price, and the final action.
+The [Week 5 join evaluation](join_evaluation.md) compares the qualifying MRVL run's separate `verified_report.md` and worksheet with its joined `desk_report.md` from one saved filing packet. The full table checks filing inventory, operating claims, annual SEC facts, worksheet arithmetic, price, and the final action.
 
 | Claim group | Parts alone | Joined desk and change |
 |---|---|---|
 | Earnings-release operating claims | Saved team report. | Same amounts and periods; no change. |
 | Annual SEC facts and ratios | Saved team report and worksheet. | Same values and calculations; no change. |
-| Price, value, and final action | Saved LSEG market data and worksheet. | Same LSEG price, low value, and Sell action; no change. |
+| Price, value, and final action | Saved LSEG market data and worksheet. | Same LSEG price, low value, and Sell action; no join change. The depreciation input and resulting low value were later found to be wrong. |
 | Data Center 75% source pointer | Team report points to the wrong line. | Same pointer appears in joined report; missing source pointer, not a join change. |
 
-The pipeline join made the run reproducible and combined the verified report, worksheet action, hooks, and later context modules. It did not change an audited core value. A changed value would be retained only if the saved filing supported it.
+The pipeline join made the run reproducible and combined the verified report, worksheet action, hooks, and later context modules. It did not change an audited core value. That does not prove the original value was correct: the later audit found the depreciation and low-value errors.
 
 ## Decision log
 
@@ -300,11 +316,13 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
-| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet treats a one-period cash-conversion gap as a caution. The current forecast cannot issue Buy or Sell because its valuation assumptions and bridge are not validated. Earlier saved runs remain historical records under their saved settings. |
+| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet treats a one-period cash-conversion gap as a caution. A checked owner-earnings estimate can support Buy or Sell under the stated thresholds; Sell also requires demand and earnings deterioration. An unresolved component bridge remains a limit-based Hold. Earlier runs retain their historical settings. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
-| Human audits of live reports | The CRM and MRVL source checks found two evidence-quality problems that the automatic marks did not fully expose: CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. | The project preserves the original reports, marks both items Missing in `audits.md`, and will fix their mappings for future runs. A human team member signs each audit row after reopening the saved evidence. |
+| Live-report audit | CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. A later AI-assisted recheck also found MRVL's depreciation was $348.6 million, not $348.0 million. | The original reports and human audit history are preserved. The audit records CRM as 0 errors / 1 missing and MRVL as 2 errors / 1 missing. The two MRVL errors share the depreciation input and affect owner cash flow and low value. |
+| Generalisation and semantic review | A fresh PG worksheet was rejected because the hook did not recognize its annual statement labels; its semantic review also incorrectly said fiscal 2026 data was missing. | The hook now checks the equivalent labels against the same saved values and periods. The saved PG replay passed both hooks. A detected period contradiction marks the semantic review unavailable and preserves its raw response; the guard cannot catch every semantic error. |
+| Peer and guidance interpretation | Fresh ADBE and SNOW peer packets used generic overlap, and KO's lower tax-rate assumption appeared as a general guidance cut. | The peer screen now requires specific shared business and revenue evidence; old screen results are withheld until revalidated. Guidance displays the affected metric and distinguishes tax assumptions. Comparability and future outcomes still require judgment. |
 
-The team would not delegate the final audit marks or the accounting meaning of a cited number to an agent without a human checking the saved source and period. The CRM and MRVL Missing items show why the automatic marks alone are not enough.
+The team would not delegate the accounting meaning of a cited number or final audit judgment to an agent without a human checking the saved source and period. The CRM and MRVL findings show why the automatic marks alone are not enough.
 
 ## Later diagnostic run: Snowflake
 
@@ -373,6 +391,6 @@ repository README. Credentials are never committed. The ready checks in `audits.
 
 This is a learning exercise, not financial advice.
 
-AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. I verified the sources myself; the judgments are mine.
+AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.
 
 Any remaining errors are my own.

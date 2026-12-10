@@ -117,6 +117,9 @@ review request. If the provider cannot return a complete usable review, the
 report and client brief state that the review is unavailable. Numeric marks
 and the worksheet hook remain separate from semantic review. A completed
 model review may identify unresolved issues and does not replace human review.
+If its period claim contradicts saved annual facts, the desk marks the review
+unavailable and retains the raw response for audit. This check does not catch
+every semantic error.
 
 Confirm that Git ignores the file. The first command must print a `.gitignore`
 rule. The second command must print nothing.
@@ -211,27 +214,20 @@ stated metric, period, units, and range can be matched to a later reported SEC
 result without estimation. A failed historical fetch writes the monitor's
 limitation and does not stop the desk.
 
-The peer, guidance, relative-value, and Bull / Base / Bear modules run only
-after the agent team has saved its normal report. They add sections to the
-final desk report and do not change the agent-team model prompts, output
-limits, worksheet judgment, verification, or final recommendation.
+The guidance monitor runs during the agent-team workflow. Peer, relative-value
+and Bull / Base / Bear modules add context after the worksheet. These features
+do not change the worksheet calculation or its final recommendation.
 
-The production worksheet uses an assumption-driven operating cash-flow
-forecast. It starts with annual GAAP operating income, applies the configured
-tax assumption to positive operating income, adds depreciation and deducts
-capital spending. It treats that spending as maintenance; an explicit
-incremental-reinvestment assumption represents growth spending and working
-capital. Revenue growth starts from the reported annual change and fades to
-the configured terminal rate. Cash and the separately identified short-term investment line, less current,
-short-term and long-term debt, are added once. Long-term investments are
-excluded, and required operating cash is not established. The model retains the operating
-expense for future stock compensation and does not also apply perpetual
-future-grant dilution. It does not separately value outstanding equity awards
-or options; those claims may reduce value per share. Cash and investment
-balances must be reviewed for overlap. These are estimates, not management
-guidance or a validated intrinsic value. Low, base and high scenarios vary
-growth and discount rate. Assumptions and annual cash flows are saved in
-`forecast_valuation.json` and configured in `worksheet_settings.json`.
+The production worksheet selects a filing-supported forecast method. When the
+operating-cash-flow component forecast has a supported equity bridge, it
+calculates component scenarios. When that bridge is incomplete and annual
+profits and cash flows qualify, it can use an owner-earnings approximation:
+operating cash flow less capital spending and stock compensation. This is not
+conventional FCFE. It assumes no net new borrowing and does not separately
+add cash or deduct debt. The low, base and high estimates use declared growth
+and discount-rate assumptions; a sensitivity changes the discount rate.
+These estimates are not validated price targets. The saved worksheet and
+`forecast_valuation.json` state the method, source facts and limitations.
 
 Valuation facts and the filing-sourced share count must come from a filing
 accepted no later than the selected earnings release. The desk selects the
@@ -253,16 +249,15 @@ independently recomputes scenario values from saved facts and assumptions.
 It does not establish whether accounting classifications or assumptions are
 appropriate. Human review is required.
 
-Until the forecast assumptions and equity bridge are financially validated,
-forecast scenarios are illustrative and the forecast method issues Hold as a
-valuation-method limit. It does not issue Buy or Sell from those scenarios.
-This is not an affirmative view of the issuer.
-
-The forecast also refuses to compute if it detects a nonzero equity-method
-investment: operating income excludes equity-method earnings, and the model
-does not yet value those investments separately. A missing SEC tag does not
-prove that the issuer has no such investments. The filing-based Coca-Cola
-diagnosis and remaining limitations are in `analysis/coca_cola_valuation_review.md`.
+The owner-earnings approximation can support Buy, Hold or Sell under the
+worksheet policy when the hook checks the evidence and calculations. Buy
+requires the specified margin of safety, financial strength and no demonstrated
+revenue contraction. Sell requires the price to exceed the high estimate by
+the policy margin, plus revenue or guidance contraction and materially lower
+annual earnings. An unresolved component bridge or insufficient evidence
+produces a limit-based Hold. Convertible debt, loss-making cash flow and
+equity-method investments can require separate treatment. The hook checks the
+inputs and arithmetic; it does not validate future assumptions.
 
 The external analyst-consensus module saves a clearly labeled Yahoo Finance
 provider snapshot when available. It is a reader-facing reasonableness check,
@@ -274,9 +269,9 @@ supportive, cautionary, mixed, or neutral context from the add-ons, but it
 cannot turn a peer multiple, consensus snapshot, or guidance sentence into a
 missing valuation input or a second client action.
 
-Debt-based financial-strength checks remain unknown when either the current or
-long-term debt component is missing; the desk does not treat a missing component
-as zero. The evidence hook also checks that arithmetic inputs are in its
+Debt-based financial-strength checks remain unknown when neither the required
+components nor a supported aggregate establish debt; the desk does not treat a
+missing component as zero. The evidence hook also checks that arithmetic inputs are in its
 supported-number set before it checks the arithmetic. This is a number check,
 not a substitute for a human review of the source and accounting meaning.
 
@@ -302,11 +297,12 @@ Buy, Hold, or Sell action. The verified report keeps the full numerical
 verification table; the client-facing desk report shows its verification
 summary and preserves the source-gated team report.
 
-The peer module compares a filing-time trailing P/E, revenue growth, and
-operating margin against a documented peer set. It never treats a lower P/E by
-itself as proof of undervaluation. The earnings-versus-filed-projection module
-reports a beat or miss only where the issuer explicitly compares a result with
-its own previous guidance midpoint. It does not use analyst-consensus data.
+The peer module requires specific business and revenue evidence, then compares
+filing-time P/E and operating measures. SIC is context, not sufficient proof of
+comparability. A relative price requires at least two eligible SEC/LSEG peers.
+The guidance monitor compares saved targets and actuals only when their metric,
+period, units and accounting basis match; it also records explicit issuer
+comparisons. Analyst consensus does not determine either calculation.
 
 If a core part fails, the command stops and keeps the run folder for replay.
 If a post-report feature fails, it writes a limitation and the checked core
@@ -423,20 +419,12 @@ python3 scripts/factor_check.py \
 The desk command stops at the first failed part and keeps the saved run folder
 for replay. It prints the elapsed seconds for each pipeline part.
 
-The required `Relative Value Test/` feature appears at the end of every new
-final report, after the worksheet decision. It first uses filing-named and
-catalog peers from `peer_relative_valuation.json`. When fewer than two
-SEC/LSEG-validated peers remain, it uses Yahoo Finance to identify
-same-industry candidate tickers and attempts SEC EDGAR and LSEG validation for
-each one. It shows Yahoo fallback candidates when validation is unavailable so
-the report normally retains at least two peer comparisons. Those rows are
-explicitly labeled `Yahoo Finance fallback; SEC/LSEG validation unavailable`.
-They are provider context only: they cannot enter the SEC/LSEG relative-P/E
-calculation or change the worksheet decision. The calculated sensitivity uses
-only SEC annual diluted EPS and LSEG filing-time regular-way closes. If fewer
-than two peers validate, that calculation states `not computed`, while the
-clearly labeled Yahoo candidate comparison remains visible. The filing-backed
-peer section supplies the growth-and-margin quality context.
+The `Relative Value Test/` feature uses filing-named or catalog candidates;
+Yahoo Finance can suggest additional candidates. The desk requires specific
+business and revenue evidence and SEC/LSEG validation before a peer enters a
+median. It withholds a relative price if fewer than two eligible peers remain.
+Rejected candidates and limitations are retained in the peer audit. A peer
+price is not an intrinsic value or validated target.
 
 The `Thesis Matrix/` feature appears in every new final report. It creates a
 filing-bounded Bull / Base / Bear matrix from saved SEC annual facts, the
@@ -524,10 +512,8 @@ date, runner, and whether help was needed at the top of `audits.md`.
 
 ## Project-delivery status
 
-| Project part | Current repository location | Current status | Remaining final-project work |
-|---|---|---|---|
-| Desk | Root source files, `roles/`, `skills/`, and `app.py` | One command and browser UI run the fixed pipeline. | A teammate must complete the fresh-clone ready check. |
-| Live record | `runs/live/` | NVDA, DELL, and MRVL were committed within their documented windows; CRWV is retained as a late practice record. | Keep the record and update its index after each required live run. |
-| Audits | `checkpoint_4/audits.md` | Detailed claim-and-source checklists are prepared. | Two team members must complete the human checks, record error and missing totals, and sign the ready check. |
-| Product manual | `checkpoint_4/product_manual.md` | First draft includes the design, evidence controls, live record, current client action, decision log, and team contributions. | Replace draft-status rows with final audit, reaction, base-rate, and same-packet join evidence. |
-| Project ledger | Final Brightspace Markdown upload | Not due for Checkpoint 4. | Create permanent GitHub links to desk, live record, audits, and final manual before project submission. |
+The desk, live record, audits and product manual are linked from
+`submission/Project_Ledger.md`. The ledger is the single Markdown file for the
+Brightspace Project upload. It uses permanent links; refresh them only after
+the final desk and supporting documents are committed. The live record and
+audits preserve their original reports and identify later corrections.

@@ -2,7 +2,7 @@
 
 ## Method
 
-This table compares the saved parts alone in the clean MRVL live run
+This table compares the saved parts alone in the qualifying MRVL live run
 (`verified_report.md` plus `worksheet_2026-12-01_17-37-55.md`) with the joined
 `desk_report.md` from the same saved filing packet. The pipeline join should
 preserve the parts' values and add one guarded final report.
@@ -22,16 +22,18 @@ peer/guidance context, and pipeline timing.
 | Annual capital spending | 354,100,000. | 354,100,000. | SEC fact, FY ended 2026-01-31. | Same |
 | Revenue growth | 42.09%. | 42.09%. | `(8,194,600,000 − 5,767,300,000) / 5,767,300,000`. | Same |
 | Operating margin | 16.14%. | 16.14%. | `1,322,900,000 / 8,194,600,000`. | Same |
-| Owner cash flow | 2,664,000,000. | 2,664,000,000. | `2,670,100,000 + 348,000,000 − 354,100,000`. | Same |
+| Owner cash flow | 2,664,000,000. | 2,664,000,000. | The printed arithmetic uses $348.0 million depreciation; 10-K:L4028–L4029 reports $348.6 million. | Same joined value; original input and result wrong. |
 | Share count | 878,200,000. | 878,200,000. | 10-Q:L1481–L1483. | Same |
 | Filing-time price | 153.67 on 2026-12-01. | 153.67 on 2026-12-01. | Saved LSEG `market_data.json`, MRVL.O. | Same |
-| Low value per share | 12.1339. | 12.1339. | Owner cash flow × 4 ÷ 878,200,000. | Same |
+| Low value per share | 12.1339. | 12.1339. | The same formula with the filing's depreciation gives 12.1366. | Same joined value; original value wrong. |
 | Final client action | Sell: 12.1339 is below 153.67. | Reproduced unchanged in final client decision. | Saved worksheet and LSEG close. | Same |
 | Data Center 75% statement | Present in team report. | Present in desk report. | Support is Exhibit 99.1:L25–L27; original source pointer L15 is wrong. | Same claim; source pointer missing |
 
 ## What the join changed
 
-The join did not change an audited numerical value or recommendation. It made
+The join did not change an audited numerical value or recommendation. The
+2026-12-09 recheck found two errors in the original worksheet, described in
+the audit; the join preserved those errors rather than correcting them. It made
 the sequence reproducible: the agent team writes saved evidence, the worksheet
 reads that evidence, the hooks guard outputs, and the final report combines the
 verified team report with the worksheet action and later context modules.
