@@ -578,6 +578,9 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
         return f"## {heading}\n\n- not computed: this saved run did not finish this add-on. The checked core report and worksheet remain available.\n"
 
     peer_relative=saved_section("peer_relative_valuation.md", "Peer-relative valuation")
+    peer_audit = ''
+    if '\n## Peer suitability audit\n' in peer_relative:
+        peer_relative, peer_audit = peer_relative.split('\n## Peer suitability audit\n', 1)
     guidance=saved_section("guidance_credibility.md", "Guidance credibility monitor")
     guidance_data = read_packet(run_dir / 'guidance_monitor.json')
     if guidance_data.get('guidance_revisions'):
@@ -639,7 +642,9 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
           "## Client decision", decision, monitor, "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
-          "", "## Appendix — verification and methodology", "", "## Verification record", evidence or "- No verifier evidence was saved for this run.", "", "## Pipeline timing"]
+          "", "## Appendix — verification and methodology", "",
+          *( ["## Peer suitability audit", peer_audit.strip(), ""] if peer_audit else [] ),
+          "## Verification record", evidence or "- No verifier evidence was saved for this run.", "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]
     text += ["", "## Worksheet — sole authoritative client view", checked_saved_judgment(body, run_dir).rstrip()]
     text += [""] + PUBLIC_DISCLOSURE

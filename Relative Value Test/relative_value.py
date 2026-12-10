@@ -119,7 +119,7 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, targe
         packet, failure = collect_peer(client, selection)
         if packet is None:
             return None, (failure or {}).get("reason", "SEC facts were unavailable")
-        from scripts.peer_suitability import compare, sec_profile, financial_accession
+        from scripts.peer_suitability import compare, comparable_evidence, sec_profile, financial_accession
         if not target_profile:
             return None, 'target principal-business evidence is unavailable'
         accession = financial_accession(packet.get('facts', []))
@@ -127,6 +127,7 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, targe
         comparable, reason = compare(target_profile, profile)
         if not comparable:
             return None, reason
+        product, _, revenue = comparable_evidence(target_profile, profile)
         price_data = reader_output(run_dir, selection["ticker"], accepted)
         price, price_date = selected_price(price_data)
         item = {
@@ -135,6 +136,7 @@ def sec_lseg_peer(run_dir: Path, selection: dict[str, str], accepted: str, targe
             "price_date": price_date,
             "selection": selection["basis"],
             "business_suitability": "supported", "business_suitability_reason": reason,
+            "business_suitability_rank": len(product) * 2 + len(revenue),
             'business_evidence': {**{k:v for k,v in profile.items() if k not in ('business', 'revenue_evidence')},
                                   'business_excerpt':' '.join(profile.get('business','').split())[:450],
                                   'revenue_excerpt':' '.join(profile.get('revenue_evidence','').split())[:700]},
@@ -235,7 +237,7 @@ def render(packet: dict[str, Any], result: dict[str, Any], discovery: dict[str, 
         lines.extend('- ' + item for item in recent_context(run_dir))
     if any('parent includes other businesses' in str(p.get('selection', '')) for p in peers):
         lines.append('- Named competitors include business units of diversified public parents; consolidated margins and growth do not isolate the competing business.')
-    lines.append('- Peer selection, source labels, exclusions, fiscal periods, and operating data are in Peer-relative valuation. The worksheet recommendation remains authoritative.')
+    lines.append('- Peer figures and sources are in Peer-relative valuation; exclusions are in the peer suitability audit. The worksheet recommendation remains authoritative.')
     return "\n".join(lines) + "\n"
 
 
@@ -249,19 +251,22 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     peers = list(packet.get("peers", []))
     discovery: dict[str, Any] = {"source": "saved filing-named or catalog peer selection", "excluded": []}
     if len(eligible_peers(peers)) < 2:
-        from scripts.peer_suitability import principal_business, revenue_evidence
+        from scripts.peer_suitability import principal_business, revenue_evidence, announced_exits
         profile = dict(target.get('business_profile') or {})
         try:
             filing_text=(run_dir / '10-K.txt').read_text(encoding='utf-8', errors='replace')
             profile['business'] = principal_business(filing_text)
             profile['revenue_evidence'] = revenue_evidence(filing_text)
+            release = run_dir / '8-K_exhibit_99_1.txt'
+            if release.exists():
+                profile['exited_activities'] = announced_exits(release.read_text(encoding='utf-8', errors='replace'))
             filing_selection=json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))
             accepted = filing_selection["8-K"]["accepted"]
             if profile.get('accession') != filing_selection['10-K']['accession']:
                 profile = {}
         except (OSError, KeyError, ValueError, TypeError):
             profile, accepted = {}, None
-        if not profile.get('sic') or not profile.get('business') or not profile.get('revenue_evidence') or not accepted:
+        if not profile.get('business') or not profile.get('revenue_evidence') or not accepted:
             candidates, limit = [], 'target business profile or release cutoff is unavailable; peer suitability cannot be established'
         else:
             candidates, limit = yahoo_candidate_peers(str(target.get("ticker", "")))
@@ -277,6 +282,8 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
             lambda selection: sec_lseg_peer(run_dir, selection, accepted, profile),
         )
         discovery["excluded"] = excluded
+    peers.sort(key=lambda item: (item.get('business_suitability') != 'supported',
+                                 -item.get('business_suitability_rank', 0), str(item.get('ticker', ''))))
     packet = {**packet, "peers": peers}
     result = calculate(target, peers)
     from scripts.relative_valuation import classify_relative_value, render as render_peer

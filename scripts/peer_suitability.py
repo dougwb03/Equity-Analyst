@@ -12,6 +12,10 @@ COMMON = set('about after also among and are as at based been being business bus
 COMMON |= set('across acrosses acces acros allow analytic application around build capabilities capabilitie cloud consumer content create data deliver digital drive enable enterprise experience feature first focus growing growth help insight intelligence integrated innovation layer management model native offer opportunity organization partner people platform power scale solution such support table technology that this three time tools users value well will within work'.split())
 COMMON |= set('agent artificial believe bring continue empower enabling every evolving financial industry innovative meet mission powerful realize secure ways world'.split())
 COMMON |= set('accounting acquisition additional agreement amount associated attributable basis benefit billion certain change compared compensation consolidated consist contract cost costs decrease decreased demand driven during earnings estimate expense expenses fees fiscal foreign generally grew increase increased income judgment mainly million obligation operating part party performance period primarily recognized related result revenue revenues term when'.split())
+# Business-model and filing boilerplate cannot establish a shared product on
+# their own. These exclusions apply across industries, including software.
+NONPRODUCT = set('accessorie activitie agentic america annual apparelbrand arrangement assortment assistant awarenes brand branded category channel collaborate commerce core design designed distinctive distribution distributor expand feel fitnes general higher industrie line lifestyle location lower marketing mobile needs offer online operate order percentage point professional program range rate refer report represented retail retailer segment sourcing store strateg strategic strategy style subsidiary subsidiarie third total website while women'.split())
+NONPRODUCT |= set('activation categorie center expanded expect fabric generate generated improving increasing inventory massive material number partie plan quality selling serve training usage wholesale'.split())
 
 
 def principal_business(text: str) -> str:
@@ -45,7 +49,15 @@ def revenue_evidence(text: str) -> str:
     lines=[line.strip() for line in source.splitlines()
            if 40 < len(line) < 1200 and re.search(r'\brevenues?\b',line,re.I)
            and re.search(r'\b(?:subscription|consumption|sales?|licenses?|fees?|generat\w*|sources?|derive\w*|consist\w*|products?|services?)\b',line,re.I)]
-    return '\n'.join(lines[:25])
+    # Some SEC exhibits wrap every few words across physical lines. Recover
+    # complete sentences that explicitly describe sales channels as evidence.
+    normalized = ' '.join(source.split())
+    sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', normalized)
+    channels = [s for s in sentences if 40 < len(s) < 1200
+                and re.search(r'\b(?:sell|sells|selling|sales?|generate\w*)\b', s, re.I)
+                and re.search(r'\b(?:products?|services?|subscriptions?)\b', s, re.I)
+                and re.search(r'\b(?:channels?|retail\w*|wholesale|customers?|distributors?|commerce|stores?)\b', s, re.I)]
+    return '\n'.join((lines + channels)[:40])
 
 
 def financial_accession(facts: list[dict]) -> str:
@@ -62,31 +74,43 @@ def financial_accession(facts: list[dict]) -> str:
     return accession
 
 
-def compare(target: dict, peer: dict) -> tuple[bool, str]:
-    """Require a matching SEC primary-business classification and activity evidence.
+def comparable_evidence(target: dict, peer: dict) -> tuple[set[str], set[str], set[str]]:
+    """Find non-generic product evidence and independent sales-channel evidence."""
+    business = terms(target.get('business', '')[:8000]) & terms(peer.get('business', '')[:8000])
+    revenue = terms(target.get('revenue_evidence', '')) & terms(peer.get('revenue_evidence', ''))
+    exited = set(target.get('exited_activities') or ())
+    return business - NONPRODUCT - exited, revenue, revenue - NONPRODUCT - exited
 
-    The classification is a screen, not proof of an identical revenue mix.
-    An absent SIC, an unavailable business description or weak overlap fails
-    closed. No company names or industry-specific rules are used.
-    """
+
+def announced_exits(text: str) -> list[str]:
+    """Identify explicitly announced product or business exits, not speculation."""
+    found = set()
+    for match in re.finditer(r'\b(?:the company|our company|we)\s+plans? to exit (?:the )?([a-z][a-z-]{2,30}) (?:category|business|segment|market|product line)\b', text, re.I):
+        found.update(terms(match.group(1)))
+    return sorted(found)
+
+
+def compare(target: dict, peer: dict) -> tuple[bool, str]:
+    """Require shared economic activity and sales evidence; SIC is context."""
     target_sic, peer_sic=str(target.get('sic') or ''),str(peer.get('sic') or '')
-    if not re.fullmatch(r'\d{4}',target_sic) or not re.fullmatch(r'\d{4}',peer_sic):
-        return False, 'SEC primary-business classification is unavailable'
-    if target_sic != peer_sic:
-        return False, 'SEC primary-business classifications differ'
     a,b=target.get('business',''),peer.get('business','')
     if len(a)<150 or len(b)<150:
         return False, 'principal business description is unavailable'
-    common=terms(a[:8000])&terms(b[:8000])
-    if len(common)<2:
-        return False, 'principal business descriptions lack sufficient shared activity evidence'
     target_revenue, peer_revenue = target.get('revenue_evidence',''), peer.get('revenue_evidence','')
-    revenue_common=terms(target_revenue)&terms(peer_revenue)
+    common,revenue_common,revenue_specific=comparable_evidence(target,peer)
     if not target_revenue or not peer_revenue or len(revenue_common)<2:
         return False, 'comparable revenue sources are not established from the annual filings'
-    return True, ('same SEC primary-business classification; saved annual business descriptions share '
-                  + ', '.join(sorted(common)[:5]) + '; revenue-source evidence shares '
-                  + ', '.join(sorted(revenue_common)[:5]) + '; consolidated business mix can still differ')
+    if len(common)<2 and not (len(common)>=1 and len(revenue_specific)>=2):
+        reason = 'principal products and revenue activities lack sufficient specific overlap'
+        return False, reason + (' after excluding announced target exits in the saved release' if target.get('exited_activities') else '')
+    sic = ('same SEC classification' if re.fullmatch(r'\d{4}',target_sic) and target_sic==peer_sic
+           else 'different SEC classifications' if re.fullmatch(r'\d{4}',target_sic) and re.fullmatch(r'\d{4}',peer_sic)
+           else 'SEC classification unavailable')
+    exit_note = '; announced target exits are excluded from activity matching' if target.get('exited_activities') else ''
+    revenue_labels = revenue_specific | (revenue_common & {'retail', 'retailer', 'store', 'commerce', 'channel', 'wholesale', 'subscription', 'license'})
+    return True, (sic + exit_note + '; saved business evidence shares '
+                  + ', '.join(sorted(common)[:5]) + '; revenue evidence shares '
+                  + ', '.join(sorted(revenue_labels or revenue_common)[:5]) + '; consolidated business mix can still differ')
 
 
 def sec_profile(client, sec, cik: str, accession: str, accepted: str, target_text: str | None = None) -> dict:

@@ -10,6 +10,18 @@ SPEC.loader.exec_module(relative)
 
 
 class RelativeValuationTests(unittest.TestCase):
+    def test_rejected_candidates_and_reasons_move_to_audit(self):
+        target={'ticker':'TARGET','price':10,'p_e':10,'eps':1,'revenue_growth':.1,'operating_margin':.2}
+        peer={**target,'ticker':'GOOD','business_suitability':'supported'}
+        rejected={**target,'ticker':'REJECTED','business_suitability':'not established',
+                  'business_suitability_reason':'principal products differ'}
+        text=relative.render({'target':target,'peers':[rejected,peer],
+                              'classification':'not established','reason':'fewer than two'})
+        main,audit=text.split('## Peer suitability audit',1)
+        self.assertIn('| GOOD |',main)
+        self.assertNotIn('| REJECTED |',main)
+        self.assertIn('REJECTED: principal products differ',audit)
+
     def test_quality_comparison_does_not_borrow_metrics_from_unpriced_peer(self):
         result = relative.classify_relative_value(target_pe=10, peer_pes=[15, 20, None],
                      target_growth=.2, peer_growth=[.1, None, .1],

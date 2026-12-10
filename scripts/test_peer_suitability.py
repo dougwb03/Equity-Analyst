@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from scripts.peer_suitability import compare, principal_business, revenue_evidence, financial_accession, sec_profile
+from scripts.peer_suitability import compare, principal_business, revenue_evidence, announced_exits, financial_accession, sec_profile
 from scripts.relative_valuation import catalog_peer_selection
 
 
@@ -14,6 +14,43 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class PeerSuitabilityTests(unittest.TestCase):
+    def test_saved_lulu_business_comparison_uses_activities_not_sic(self):
+        run=ROOT/'runs/LULU_2026-12-09_17-46-00_EST'
+        if not run.exists():
+            self.skipTest('Saved LULU evidence is unavailable')
+        filing=(run/'10-K.txt').read_text()
+        target={'sic':'2300','business':principal_business(filing),'revenue_evidence':revenue_evidence(filing)}
+        peers=json.loads((run/'peer_relative_valuation.json').read_text())['peers']
+        def saved_profile(symbol):
+            row=next(x for x in peers if x['ticker']==symbol)['business_evidence']
+            return {'sic':row.get('sic'),'business':row.get('business_excerpt',''),
+                    'revenue_evidence':row.get('revenue_excerpt','')}
+        self.assertTrue(compare(target,saved_profile('NKE'))[0])
+        self.assertFalse(compare(target,saved_profile('CRI'))[0])
+        self.assertTrue(compare(target,{**saved_profile('NKE'),'sic':''})[0])
+        deck=saved_profile('DECK')
+        # The saved packet has no revenue excerpt. A wrapped filing sentence
+        # must supply the sales evidence before the peer can pass.
+        self.assertFalse(compare(target,deck)[0])
+        wrapped=('Our brands\nsell\nour\nproducts through\nquality domestic and international retailers and international distributors in\nour\nwholesale channel, and directly to\nglobal consumers through\nour\nDirect-to-Consumer channel, which is comprised of an e-commerce and retail\nstore presence.')
+        deck['revenue_evidence']=revenue_evidence('Item 1. Business\n'+wrapped+'\nItem 1A. Risk Factors')
+        self.assertTrue(compare(target,deck)[0])
+        target['exited_activities']=announced_exits((run/'8-K_exhibit_99_1.txt').read_text())
+        self.assertIn('footwear', target['exited_activities'])
+        self.assertFalse(compare(target,deck)[0])
+        nike=saved_profile('NKE')
+        # The stored excerpt ends mid-word; the annual filing continues with
+        # this product description, which the production screen reads in full.
+        nike['business'] += 'rel, equipment, accessories and services. NIKE is the largest seller of athletic footwear and apparel in the world.'
+        self.assertTrue(compare(target,nike)[0])
+
+    def test_shared_generic_classification_and_channels_do_not_establish_products(self):
+        target={'sic':'1234','business':('We design and sell industrial precision optical instruments for laboratory analysis. ' * 4),
+                'revenue_evidence':'We generate revenue through our retail stores and online distribution channels.'}
+        other={'sic':'1234','business':('We design and sell handcrafted kitchen furniture for household consumers. ' * 4),
+               'revenue_evidence':'We generate revenue through our retail stores and online distribution channels.'}
+        self.assertFalse(compare(target,other)[0])
+
     def test_legacy_report_hides_unsupported_peer_estimate_without_changing_source(self):
         from dashboard_view import withhold_legacy_peer_conclusions
         text='## Overview\n\nKeep.\n\n## Relative value analysis\n\nImplied relative price: $100.\n\n## Next\n\nKeep too.\n'

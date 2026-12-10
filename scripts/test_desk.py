@@ -11,6 +11,16 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_peer_exclusion_details_follow_the_appendix_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp)
+            (run/'verified_report.md').write_text('Team context\n')
+            (run/'worksheet_2026-01-01.md').write_text('- **Recommendation: Hold.** Missing evidence.\n')
+            (run/'peer_relative_valuation.md').write_text('## Peer-relative valuation\n\nPeer discussion.\n\n## Peer suitability audit\n\n- Candidate excluded.\n')
+            report=desk.final_report(run,'TEST',{}).read_text()
+            self.assertLess(report.index('Peer discussion.'),report.index('## Appendix — verification and methodology'))
+            self.assertGreater(report.index('Candidate excluded.'),report.index('## Appendix — verification and methodology'))
+
     def test_saved_lulu_replay_displays_checked_valuation_and_corrected_judgment(self):
         import shutil
         source = Path(__file__).parents[1] / 'runs/LULU_2026-12-09_17-46-00_EST'

@@ -192,19 +192,21 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 
 
 def render(result: dict[str, Any]) -> str:
+    relevant = [item for item in result['peers'] if item.get('business_suitability') == 'supported']
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
-             "- Peer selection: candidates must pass a primary-business comparison using SEC classification and annual business descriptions, as well as SEC/LSEG financial checks. A matching classification is a screen, not proof of identical revenue mix. Yahoo fallback rows are excluded from all medians."]
+             "- Peer selection: annual filing evidence must support comparable principal products and revenue activities. SEC classification provides context, and financial inputs require SEC/LSEG validation. Yahoo fallback rows are excluded from medians."]
     if not result["peers"]:
         excluded = result.get("excluded_peers", [])
         exclusion_line = ("- Excluded peers: " + "; ".join(f"{item['ticker']} — {item['reason']}" for item in excluded) + ".") if excluded else "- Excluded peers: none."
         limit_line = ["- Feature limitation: " + result["feature_limit"] + "."] if result.get("feature_limit") else []
-        return "\n".join(lines + ["- not computed: no selected peer has a safely mapped SEC fact set.", exclusion_line, *limit_line,
+        return "\n".join(lines + ["- not computed: no selected peer has a safely mapped SEC fact set.",
                                     "- Relative valuation conclusion: not established.",
-                                    "- Limitation: the absence of selected peers is not evidence that the target has no competitors.", ""])
+                                    "- Limitation: the absence of selected peers is not evidence that the target has no competitors.",
+                                    "", "## Peer suitability audit", "", exclusion_line, *limit_line, ""])
     lines += ["", "| Issuer | Price / date | Fiscal-year end | Trailing P/E | Revenue growth | Operating margin | Source / status |",
               "|---|---:|---|---:|---:|---:|---|"]
-    for item in [result["target"], *result["peers"]]:
+    for item in [result["target"], *relevant]:
         value = lambda key, percent=False: ("not computed" if item.get(key) is None else f"{item[key]:.2%}" if percent else f"{item[key]:.2f}")
         price = "not available" if item.get("price") is None else f"{item['price']:.2f} / {item.get('price_date', 'not known')}"
         status = item.get('validation_status', 'SEC/LSEG sources')
@@ -227,9 +229,10 @@ def render(result: dict[str, Any]) -> str:
     )
     lines += ["", f"- **Relative valuation conclusion: {verdict}.** {result['reason']}",
               f"- **Investor interpretation: {interpretation}.**",
-              "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *result['peers']]) + ".",
+              "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *relevant]) + ".",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
               "- Limits: fiscal-year end dates can differ. This module compares reported trailing figures and does not estimate forward earnings, enterprise value, or a price target.", ""]
+    lines += ['', '## Peer suitability audit', '']
     for item in result['peers']:
         evidence=item.get('business_evidence') or {}
         source=evidence.get('filing_url') or 'peer business filing unavailable'
@@ -250,7 +253,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     selected = json.loads((run_dir / "market_data.json").read_text(encoding="utf-8"))
     accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
-    from scripts.peer_suitability import compare, sec_profile, financial_accession
+    from scripts.peer_suitability import compare, comparable_evidence, announced_exits, sec_profile, financial_accession
     target_profile = {}
     client = None
     try:
@@ -265,6 +268,9 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         target_filing = selected_filings['10-K']['accession']
         target_profile = sec_profile(client, sec, str(manifest['cik']).zfill(10), target_filing, accepted,
                                      (run_dir / '10-K.txt').read_text(encoding='utf-8', errors='replace'))
+        release = run_dir / '8-K_exhibit_99_1.txt'
+        if release.exists():
+            target_profile['exited_activities'] = announced_exits(release.read_text(encoding='utf-8', errors='replace'))
     except Exception:
         target_profile = {}
     target_price, target_price_date = selected_price(selected)
@@ -285,6 +291,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
         except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
             peer_price, peer_date = None, None
         suitability, suitability_reason = 'not established', 'business comparability evidence is unavailable'
+        suitability_rank = 0
         peer_evidence = {}
         try:
             if client is not None and target_profile:
@@ -295,14 +302,19 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
                 peer_evidence['business_excerpt'] = ' '.join(peer_profile.get('business','').split())[:450]
                 peer_evidence['revenue_excerpt'] = ' '.join(peer_profile.get('revenue_evidence','').split())[:700]
                 comparable, suitability_reason = compare(target_profile, peer_profile)
-                if comparable: suitability='supported'
+                if comparable:
+                    suitability='supported'
+                    product, _, revenue = comparable_evidence(target_profile, peer_profile)
+                    suitability_rank = len(product) * 2 + len(revenue)
         except Exception as exc:
             suitability_reason = 'business comparability could not be checked: ' + type(exc).__name__
         peers.append({"ticker": ticker, "price": peer_price, "price_date": peer_date,
                       "selection": entry.get("selection", {}).get("basis", "selection basis not saved"),
                       'business_suitability': suitability, 'business_suitability_reason': suitability_reason,
+                      'business_suitability_rank': suitability_rank,
                       'business_evidence': peer_evidence,
                       **measures(entry.get("facts", []), peer_price)})
+    peers.sort(key=lambda item: (item.get('business_suitability') != 'supported', -item.get('business_suitability_rank', 0), item['ticker']))
     comparable = [item for item in peers if item.get('business_suitability') == 'supported']
     classification = classify_relative_value(target["p_e"], [item["p_e"] for item in comparable],
                                              target["revenue_growth"], [item["revenue_growth"] for item in comparable],
