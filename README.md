@@ -511,6 +511,33 @@ clone the repository on their own machine, follow this README without help,
 run `python3 desk.py TICKER` on a company they select, and record the command,
 date, runner, and whether help was needed at the top of `audits.md`.
 
+## Checkpoint limitations and review
+
+The Dashboard has six tabs and conditional Bull, Base and Bear cards. The
+client brief is a presentation of the saved evidence and worksheet decision;
+it does not create a second recommendation. Company overview and sales-channel
+statements use saved filing text when a suitable passage is available. A missing
+passage is a limitation, not evidence that the business has no such activity.
+
+Numeric verification and the single model semantic review are separate. An
+unavailable semantic review is disclosed; completion of a model review does
+not establish that every interpretation is correct. The worksheet and final
+report hooks independently check the evidence and calculations within their
+scope. Human review remains necessary. Owner-earnings values are conditional
+approximations, not validated price targets; a data-limit Hold is not an
+affirmative investment judgment.
+
+The latest local regression run passed 278 script, 43 worksheet, 37 hook and
+26 spinoff tests. A saved LULU replay generated a report and brief and passed
+both hooks with semantic review explicitly unavailable. This was not a new
+live-provider run, browser check, human audit or fresh-clone ready check of the
+latest snapshot. The earlier team ready checks remain in the audit record.
+
+AI assistance: The team used model-provider tools and Codex for drafting,
+analysis and development. SEC EDGAR and LSEG supplied data. Automated checks
+and the documented human audits cover defined samples; they do not establish
+that every claim has been checked by a person. The team owns its judgments.
+
 ## Project-delivery status
 
 The desk, live record, audits and product manual are linked from

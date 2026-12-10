@@ -49,6 +49,6 @@ It must contain permanent GitHub links to the frozen project snapshot.
 
 This is a learning exercise, not financial advice.
 
-AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.
+AI assistance: The team used model-provider tools and Codex for drafting, analysis and development. SEC EDGAR and LSEG supplied data. Automated checks and documented human audits cover defined samples; they do not establish that every claim has been checked by a person. The judgments are ours.
 
 Any remaining errors are our own.

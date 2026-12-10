@@ -346,6 +346,24 @@ Amazon, Microsoft, and Alphabet are diversified parents; their consolidated
 results are not direct product-level comparisons. These features provide
 context and do not change the worksheet action.
 
+### Current checkpoint review
+
+The latest local suites passed 278 script, 43 worksheet, 37 hook and 26
+spinoff tests. A temporary replay of saved LULU evidence produced a report and
+client brief and passed the worksheet and final-report hooks. Semantic review
+was deliberately marked unavailable in that replay; it was not a new model
+review. Streamlit AppTest covered the six tabs and saved-run interactions. It
+was not a browser check, new live run, human audit or fresh-clone ready check.
+Earlier ready checks and audits retain their original dates and scope.
+
+The overview selects suitable business and sales-channel statements from saved
+filing lines and distinguishes comparable sales from total revenue. The
+selection can be incomplete for unfamiliar filing layouts. Numeric checks and
+the single semantic model review are separate. A completed semantic review is
+not proof that all claims are supported, and unavailable reviews are disclosed.
+The owner-earnings scenarios remain conditional approximations, not validated
+price targets. The hooks do not validate the economic assumptions.
+
 ## What the desk cannot show
 
 - A filing-backed screen does not prove a spinoff is undervalued.
@@ -392,6 +410,6 @@ repository README. Credentials are never committed. The ready checks in `audits.
 
 This is a learning exercise, not financial advice.
 
-AI assistance: OpenAI Agents SDK, SEC EDGAR, LSEG Data Library, and Codex. We verified the sources ourselves; the judgments are ours.
+AI assistance: The team used model-provider tools and Codex for drafting, analysis and development. SEC EDGAR and LSEG supplied data. Automated checks and documented human audits cover defined samples; they do not establish that every claim has been checked by a person. The judgments are ours.
 
 Any remaining errors are my own.
