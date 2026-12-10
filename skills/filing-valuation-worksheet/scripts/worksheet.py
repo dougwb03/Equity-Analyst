@@ -449,6 +449,63 @@ def release_standard_cashflows(text: str, facts: dict, accepted: str) -> dict | 
         return None
 
 
+def release_five_column_annual_cashflows(text: str, facts: dict, accepted: str) -> dict | None:
+    """Read annual columns of matched quarter/year statements and reconcile the prior year."""
+    try:
+        sections = []
+        for name in ('OPERATIONS', 'CASH FLOWS'):
+            pattern = r'(?im)^CONDENSED CONSOLIDATED STATEMENTS OF ' + name + r'\s*[—–-]\s*UNAUDITED\s*\n\s*\(IN MILLIONS[^\n]*\)\s*\n\s*Fiscal Quarter Ended\s*\n\s*Fiscal Year Ended\s*\n'
+            hits = list(re.finditer(pattern, text))
+            if len(hits) != 1:
+                return None
+            part = text[hits[0].end():]
+            header = re.match(r'\s*((?:[A-Za-z]+\s+\d{1,2},\s*\n\s*\d{4}\s*\n\s*){5})', part)
+            if not header:
+                return None
+            dates = [dt.datetime.strptime(m + ' ' + d + ' ' + y, '%B %d %Y').date()
+                     for m, d, y in re.findall(r'([A-Za-z]+)\s+(\d{1,2}),\s*\n\s*(\d{4})', header[1])]
+            current, prior = dates[-2:]
+            if (dates[0] != current or dates[2] != prior or prior.isoformat() != facts['fiscal_year_end']
+                    or not 350 <= (current-prior).days <= 380
+                    or current > dt.datetime.fromisoformat(accepted.replace('Z', '+00:00')).date()):
+                return None
+            body = part[header.end():]
+            stop = re.search(r'(?im)^CONDENSED CONSOLIDATED STATEMENTS OF ', body)
+            sections.append((current, prior, body[:stop.start()] if stop else body))
+        if sections[0][:2] != sections[1][:2]:
+            return None
+        def row(section, label):
+            matches = list(re.finditer(r'(?im)^' + label + r'\s*$', section[2]))
+            if len(matches) != 1:
+                raise ValueError('ambiguous row')
+            values = []
+            for line in section[2][matches[0].end():].splitlines():
+                token = line.strip().lstrip('$').strip()
+                if not token:
+                    continue
+                if not re.fullmatch(r'\(?[\d,]+\)?', token):
+                    break
+                values.append(int(token.strip('()').replace(',', '')) * (-1 if token.startswith('(') else 1) * 1_000_000)
+                if len(values) == 5:
+                    return values[-2:]
+            raise ValueError('incomplete row')
+        result = {'period_end': sections[0][0].isoformat(), 'prior_period_end': sections[0][1].isoformat(),
+                  'total_revenue': row(sections[0], r'Revenue'),
+                  'cash_from_operations': row(sections[1], r'Net cash provided by operating activities'),
+                  'capex': [-x for x in row(sections[1], r'Purchases of property, plant and equipment')],
+                  'stock_compensation': row(sections[1], r'Stock.based compensation'),
+                  'net_income': row(sections[1], r'Net income'),
+                  'source': '8-K_exhibit_99_1.txt', 'period_kind': 'annual'}
+        for key in ('total_revenue', 'cash_from_operations', 'capex', 'stock_compensation', 'net_income'):
+            if result[key][1] != facts['concepts'][key]['current']['val']:
+                return None
+        if any(min(result[key]) <= 0 for key in ('total_revenue', 'capex', 'stock_compensation')):
+            return None
+        return result
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
 def release_annual_cashflows(text: str, facts: dict, accepted: str) -> dict | None:
     """Use a complete, comparable annual release only when its prior year matches the 10-K."""
     try:
@@ -1517,6 +1574,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
             release_text = valuation_texts.get('8-K_exhibit_99_1.txt', '')
             release_accepted = (selection.get('8-K') or {}).get('accepted', '')
             interim_cash = (release_annual_cashflows(release_text, facts, release_accepted)
+                            or release_five_column_annual_cashflows(release_text, facts, release_accepted)
                             or release_standard_cashflows(release_text, facts, release_accepted)
                             or release_ascending_trailing_cashflows(release_text, facts, release_accepted)
                             or release_trailing_cashflows(release_text, facts.get('fiscal_year_end', ''), release_accepted))

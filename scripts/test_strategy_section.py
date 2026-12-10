@@ -14,6 +14,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class StrategySectionTests(unittest.TestCase):
+    def test_compile_preserves_cited_specialist_research_for_source_gates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = ('## Future Developments and Strategic Recommendations\n\n'
+                      'A cited specialist assessment. <!-- [source: line|file=10-K.txt|line=1] -->\n\n'
+                      '## Valuation Insights\n\nExisting valuation.\n')
+            result = replace_sections(report, Path(folder), preserve_research=True)
+            self.assertIn('A cited specialist assessment.', result)
+            self.assertIn('Existing valuation.', result)
+
     def test_saved_reports_have_distinct_cited_actions_and_checked_numbers(self):
         cases = {
             'KO_2026-12-09_13-31-49_EST': ('refranchise', 'marketing investments'),

@@ -35,7 +35,7 @@ VERSUS_GUIDANCE_PATTERN = re.compile(r"\b(?:above|below)\s+the\s+(?:mid-?point|m
 METRIC = re.compile(r'\b(?:non-GAAP\s+)?(?:adjusted\s+)?(?:product\s+gross\s+margin|(?:adjusted\s+)?free.cash.flow\s+margin|operating\s+margin|operating\s+income|gross\s+margin|weighted.average\s+shares[^\n•]*?diluted|diluted\s+earnings\s+per\s+share|earnings\s+per\s+share|(?:underlying\s+)?(?:effective\s+)?(?:income\s+)?tax\s+rate|organic\s+revenues?|(?:advertising|product|net)\s+revenue|net\s+sales|free.cash.flow|cash\s+(?:flow\s+)?from\s+operations|capital\s+expenditures|comparable\s+currency\s+neutral\s+EPS(?:\s+excluding\s+acquisitions\s+and\s+divestitures)?|comparable\s+EPS|revenue)\b', re.I)
 TARGET = re.compile(r'(?:(?:at least|at most|up to|approximately|approx\.?|about|between)\s+)?\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?(?:\s+(?:to|and|–|—|-)\s+\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?)?(?:\s+(?:year.over.year\s+)?growth)?', re.I)
 PERIOD_LINE = re.compile(r'^For\s+(?:the\s+)?(?P<period>(?:(?:first|second|third|fourth)\s+quarter|full.year)(?:\s+of)?\s+(?:fiscal\s+)?(?:year\s+)?20\d{2}|(?:fiscal\s+)?(?:year\s+)?20\d{2})\s*,?\s*(?:the\s+company\s+)?(?:now\s+)?expects\b', re.I)
-OUTLOOK_HEADING = re.compile(r'^\s*(?:(?:(?:fiscal\s+)?20\d{2}\s+)?(?:financial\s+)?(?:outlook|guidance)|(?:full.year|(?:first|second|third|fourth)\s+quarter)\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?20\d{2}\s+(?:financial\s+)?(?:outlook|guidance))\s*:?\s*$', re.I)
+OUTLOOK_HEADING = re.compile(r'^\s*(?:(?:(?:fiscal\s+)?20\d{2}\s+)?(?:financial\s+)?(?:outlook|guidance)|(?:full.year|(?:first|second|third|fourth)\s+quarter)\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?20\d{2}\s+(?:(?:financial|business)\s+)?(?:outlook|guidance))\s*:?\s*$', re.I)
 SUBPERIOD_HEADING = re.compile(r'^(?:full.year|(?:first|second|third|fourth)\s+quarter)\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?20\d{2}$', re.I)
 
 
@@ -124,7 +124,7 @@ def structured_guidance(text: str, accession: str, source: str = '8-K_exhibit_99
         if re.search(r'the following table summarizes our guidance', ' '.join(lines[start + 1:start + 8]), re.I):
             continue  # Plain-text extraction loses the table's column alignment.
         heading = lines[start].strip().rstrip(':')
-        heading_period = re.sub(r'\s+(?:financial\s+)?(?:outlook|guidance)\s*$', '', heading, flags=re.I)
+        heading_period = re.sub(r'\s+(?:(?:financial|business)\s+)?(?:outlook|guidance)\s*$', '', heading, flags=re.I)
         period = heading_period if re.search(r'20\d{2}', heading_period) else ''
         buffer: list[str] = []
         buffer_line = start + 1
@@ -136,7 +136,7 @@ def structured_guidance(text: str, accession: str, source: str = '8-K_exhibit_99
             buffer.clear()
         for index in range(start + 1, min(len(lines), start + 140)):
             line = lines[index].strip()
-            if (OUTLOOK_HEADING.fullmatch(line) or re.match(r'^(?:Conference Call|Forward.Looking Statements|A reconciliation of GAAP|Notes$|(?:first|second|third|fourth) quarter.*(?:results|considerations)|full year.*considerations)', line, re.I)):
+            if (OUTLOOK_HEADING.fullmatch(line) or re.match(r'^(?:Conference Call|Quarterly Dividends|Share Repurchases|Forward.Looking Statements|A reconciliation of GAAP|Notes$|(?:first|second|third|fourth) quarter.*(?:results|considerations)|full year.*considerations)', line, re.I)):
                 break
             if SUBPERIOD_HEADING.fullmatch(line):
                 flush(); period = line; buffer_line = index + 2

@@ -216,16 +216,21 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
         stress_cash = current_cfo - stress_capex - current_stock
         stress_growth = max(.10, min(.25, historical_growth + .05))
         stress_years, stress_rate = max(10, years), rate - spread
-        if stress_cash > 0:
+        if stress_cash > 0 and stress_growth > initial:
             flow, pv = stress_cash, 0.
             for i in range(stress_years):
                 g = stress_growth + (terminal - stress_growth) * i / (stress_years - 1)
                 flow *= 1 + g
                 pv += flow / (1 + stress_rate) ** (i + 1)
             tv = flow * (1 + terminal) / (stress_rate - terminal) / (1 + stress_rate) ** stress_years
-            output['reinvestment_stress'] = {'cash_anchor': stress_cash, 'capex_anchor': stress_capex,
-                'growth': stress_growth, 'years': stress_years, 'discount_rate': stress_rate,
-                'per_share': (pv + tv) / shares}
+            stress_value = (pv + tv) / shares
+            # Different cash-flow equations can make this separate sensitivity
+            # less favorable despite its input labels. Never use it as an
+            # upside stress, or in a Sell rule, unless it exceeds the bull.
+            if stress_value > result[2]:
+                output['reinvestment_stress'] = {'cash_anchor': stress_cash, 'capex_anchor': stress_capex,
+                    'growth': stress_growth, 'years': stress_years, 'discount_rate': stress_rate,
+                    'per_share': stress_value}
         # This reverses the same cash-flow model; it is not a market forecast.
         if isinstance(reference_price, (int, float)) and not isinstance(reference_price, bool) and math.isfinite(reference_price) and reference_price > 0:
             upper = 2.0

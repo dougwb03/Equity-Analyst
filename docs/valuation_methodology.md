@@ -45,7 +45,10 @@ otherwise it uses the configured 10% equity discount rate. The estimate uses
 unadjusted prices and an assumed 5% equity risk premium. Beta, the fallback
 rate, terminal growth, investment needs, and future conversion are uncertain.
 Small changes can materially change a value, particularly when continuing
-value is a large share of the estimate. Scenario values are not guaranteed
+value is a large share of the estimate. The separate favorable reinvestment
+sensitivity is reported and used in the decision rule only when its initial
+growth exceeds the base assumption and its value exceeds the bull scenario.
+Its absence does not establish an upside limit. Scenario values are not guaranteed
 price targets or limits on possible losses.
 
 ## Verification and decision limits
@@ -66,6 +69,24 @@ neutral thesis. The external analyst snapshot and market multiples are
 context checks; they do not set the valuation or override the worksheet.
 
 ## Saved validation examples
+
+For the saved AVGO December 10 run, the release includes a complete fiscal
+2026 statement in five quarter-and-year columns. The release parser now
+accepts that layout only when all five prior-year inputs reconcile to the
+selected annual filing and the independent worksheet hook confirms them. On a
+temporary copy of the saved run, the base estimate changed from $61.10 to
+$297.24 and the action changed from Sell to Hold, against the same $316.37
+filing-time price. The revised bear and bull estimates were $212.60 and
+$422.62. The forecast still uses a 15.57% historical CAPM cost of equity and
+66.75% initial growth, and does not incorporate the next-quarter guidance.
+These are model sensitivities, not evidence that either estimate is correct.
+The original run and its audit records were not changed.
+
+The existing automatic component forecast can still take precedence over a
+newer release, and the owner forecast does not yet use first-quarter guidance
+after an annual release. Segment-specific economics, growth duration, beta
+noise, and the fixed base cash component require further review. Do not treat
+the AVGO result as a completed cross-company validation.
 
 The final development comparison used the saved filing-time evidence and
 prices for COST, NVDA, MSFT, AAPL, and AMZN. The deterministic worksheet and

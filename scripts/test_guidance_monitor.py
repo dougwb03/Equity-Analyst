@@ -14,6 +14,17 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_business_outlook_preserves_quarter_and_accounting_basis(self):
+        text = ('First Quarter Fiscal Year 2027 Business Outlook\n'
+                '•\nFirst quarter revenue guidance of approximately $38.7 billion;\n'
+                '•\nFirst quarter non-GAAP operating income guidance of approximately 66 percent of projected revenue.\n'
+                'Quarterly Dividends\nDividend of $1 per share.\n')
+        rows = guidance.structured_guidance(text, 'saved')
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]['period'], 'First Quarter Fiscal Year 2027')
+        self.assertEqual(rows[0]['target'], 'approximately $38.7 billion')
+        self.assertEqual(rows[1]['basis'], 'non-GAAP')
+
     def test_quarter_outlook_retains_percentage_tolerance_and_period(self):
         text = ("Outlook\nThe company's outlook for the fourth quarter of fiscal 2027, which includes an additional week, is as follows:\n"
                 "Revenue is expected to be $130.0 billion, plus or minus 3%.\n")

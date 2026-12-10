@@ -35,6 +35,17 @@ class ForecastValuationTests(unittest.TestCase):
             forecast_value(**args)
 
 class OwnerEarningsTests(unittest.TestCase):
+    def test_favorable_stress_is_not_reported_when_less_than_bull(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end':'2025-12-31','prior_fiscal_year_end':'2024-12-31','concepts':{}}
+        for key,current,prior in [('total_revenue',170,100),('cash_from_operations',70,40),('capex',5,4),('stock_compensation',5,4),('net_income',40,20)]:
+            facts['concepts'][key] = {'current':{'val':current,'start':'2025-01-01','end':'2025-12-31'},
+                                      'prior':{'val':prior,'start':'2024-01-01','end':'2024-12-31'}}
+        config = {'terminal_growth':.025,'discount_rate':.1,'discount_spread':.02,'forecast_years':10,'normalize_capex':True}
+        result = owner_earnings_forecast(facts,10,config)
+        self.assertEqual(result['status'], 'computed')
+        self.assertNotIn('reinvestment_stress', result)
+
     def test_quarterly_guidance_is_converted_to_annual_dollar_run_rate(self):
         from scripts.forecast_valuation import owner_earnings_forecast
         facts={'fiscal_year_end':'2025-12-31','prior_fiscal_year_end':'2024-12-31','concepts':{}}

@@ -91,7 +91,7 @@ class WorksheetHookTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 checker.checked_cost_of_equity(run, market, .05)
 
-    def test_valuation_only_sell_is_checked_without_operating_decline(self):
+    def test_invalid_favorable_stress_cannot_support_valuation_only_sell(self):
         repo = Path(__file__).resolve().parents[2]
         source = repo / 'runs/AAPL_2026-12-09_20-57-38_EST'
         if not source.exists(): self.skipTest('Saved filing evidence unavailable')
@@ -109,9 +109,10 @@ class WorksheetHookTests(unittest.TestCase):
             packet = json.loads((run / 'forecast_valuation.json').read_text())
             self.assertGreater(packet['historical_growth'], 0)
             self.assertGreater(packet['interim_evidence']['net_income'][0], packet['interim_evidence']['net_income'][1])
-            self.assertIn('Recommendation: Sell', sheet.read_text())
+            self.assertNotIn('reinvestment_stress', packet)
+            self.assertIn('Recommendation: Hold', sheet.read_text())
             self.assertEqual(checker.verify(sheet, settings, market), [])
-            sheet.write_text(sheet.read_text().replace('Recommendation: Sell', 'Recommendation: Hold'))
+            sheet.write_text(sheet.read_text().replace('Recommendation: Hold', 'Recommendation: Sell'))
             self.assertTrue(any('recommendation' in failure for failure in checker.verify(sheet, settings, market)))
 
     def test_trailing_cash_flow_evidence_and_arithmetic_are_checked(self):
@@ -188,9 +189,10 @@ class WorksheetHookTests(unittest.TestCase):
             packet = json.loads((run / 'forecast_valuation.json').read_text())
             self.assertEqual(packet['interim_evidence']['period_kind'], 'annual')
             self.assertIn('implied_initial_cash_growth', packet)
-            modified = dict(packet); modified['reinvestment_stress'] = dict(packet['reinvestment_stress']); modified['reinvestment_stress']['per_share'] += 1
-            (run / 'forecast_valuation.json').write_text(json.dumps(modified))
-            self.assertTrue(checker.verify(sheet, settings, market))
+            if 'reinvestment_stress' in packet:
+                modified = dict(packet); modified['reinvestment_stress'] = dict(packet['reinvestment_stress']); modified['reinvestment_stress']['per_share'] += 1
+                (run / 'forecast_valuation.json').write_text(json.dumps(modified))
+                self.assertTrue(checker.verify(sheet, settings, market))
             modified = json.loads(json.dumps(packet))
             modified['cash_conversion']['targets']['base'] += .01
             (run / 'forecast_valuation.json').write_text(json.dumps(modified))

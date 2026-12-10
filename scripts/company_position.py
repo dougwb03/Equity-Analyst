@@ -485,7 +485,19 @@ def strategy_section(run_dir: Path) -> str:
             + '\n\n'.join(selected))
 
 def replace_sections(report: str, run_dir: Path, *, preserve_research: bool = False) -> str:
-    sections = [('Future Developments and Strategic Recommendations', strategy_section(run_dir))]
+    strategy = strategy_section(run_dir)
+    if preserve_research:
+        match = re.search(r'(?ms)^## Future Developments and Strategic Recommendations\s*\n(.*?)(?=^## |\Z)', report)
+        existing = match.group(1).strip() if match else ''
+        # Keep the specialist's cited analysis for the normal source and
+        # semantic gates. Deterministic excerpts remain supplemental evidence;
+        # a citation here is not itself a verification of any claim.
+        if existing and re.search(r'\[source:\s*[^\]]+\]', existing, re.I):
+            if 'do not contain a safely identified' in strategy:
+                strategy = existing
+            else:
+                strategy = existing + '\n\n' + strategy
+    sections = [('Future Developments and Strategic Recommendations', strategy)]
     if not preserve_research:
         overview, market = build(run_dir)
         sections = [('Overview', overview), ('Market Positioning and Growth Outlook', market)] + sections

@@ -30,6 +30,21 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_five_column_annual_release_reconciles_and_rejects_changes(self):
+        root = Path(__file__).resolve().parents[3]
+        run = root / 'runs/AVGO_2026-12-10_14-43-19_EST'
+        if not run.exists():
+            self.skipTest('Saved release evidence unavailable')
+        facts = json.loads((run / 'facts.json').read_text())
+        selected = json.loads((run / '02_step_2_output.json').read_text())
+        text = (run / '8-K_exhibit_99_1.txt').read_text()
+        parse = worksheet.release_five_column_annual_cashflows
+        result = parse(text, facts, selected['8-K']['accepted'])
+        self.assertEqual(result['total_revenue'], [106531000000, 63887000000])
+        self.assertEqual(result['cash_from_operations'], [47239000000, 27537000000])
+        self.assertIsNone(parse(text.replace('63,887', '63,886'), facts, selected['8-K']['accepted']))
+        self.assertIsNone(parse(text, facts, '2026-09-01T00:00:00'))
+
     def test_quarter_guidance_requires_matching_fiscal_year_and_saved_release(self):
         import shutil
         root = Path(__file__).resolve().parents[3]
