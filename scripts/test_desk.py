@@ -2,6 +2,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -11,6 +12,44 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_unavailable_discount_inputs_do_not_stop_the_desk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / 'market_data.json').write_text(json.dumps({'valuation_price': {'date': '2026-10-28'}}))
+            with patch('subprocess.run', side_effect=TimeoutError('internal provider text')):
+                desk.save_discount_inputs(run, '2026-10-28 16:04:44')
+            evidence = json.loads((run / 'discount_inputs.json').read_text())
+            self.assertEqual(evidence['status'], 'unavailable')
+            self.assertNotIn('internal provider text', json.dumps(evidence))
+
+    def test_discount_inputs_reject_wrong_archived_vintage(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / 'market_data.json').write_text(json.dumps({'valuation_price': {'date': '2026-10-28'}}))
+            (run / 'discount_benchmark.json').write_text(json.dumps({'source': 'LSEG Data Library', 'rows': [{'date': '2026-10-28', 'close': 100}]}))
+            response = SimpleNamespace(text='observation_date,DGS10_20261210\n2026-10-26,5.0\n', raise_for_status=lambda: None)
+            with patch('subprocess.run', return_value=SimpleNamespace(returncode=0)), patch('requests.get', return_value=response):
+                desk.save_discount_inputs(run, '2026-10-28 16:04:44')
+            self.assertEqual(json.loads((run / 'discount_inputs.json').read_text())['status'], 'unavailable')
+    def test_unavailable_valuation_does_not_leave_price_pending_after_price_is_saved(self):
+        report = ('## Valuation Insights\nValuation assessment: not assessed pending the worksheet price.\n'
+                  '## Investment Recommendation\n**Valuation limit:** The valuation assessment is pending the worksheet\'s filing-time price.\n')
+        worksheet = ('## Price, value, and liquidity\n- not computed: insufficient valuation evidence.\n'
+                     '- Price: 100.00 on 2026-01-01; source: saved market data.\n')
+        result = desk.add_worksheet_valuation(report, worksheet)
+        self.assertNotIn('pending', result)
+        self.assertIn('limits on the value estimate', result)
+        self.assertIn('not computed: insufficient valuation evidence', result)
+    def test_client_brief_keeps_recent_cash_flow_with_the_valuation_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            worksheet = ('## Price, value, and liquidity\n- not computed: valuation evidence is incomplete.\n'
+                         '- Latest trailing cash flow, year ended 2026-09-30: operating cash flow $10.00 billion; purchases of property and equipment $12.00 billion.\n'
+                         '## Recommendation\n- **Recommendation: Hold.** Valuation evidence is incomplete.\n')
+            brief = desk.write_client_brief(run, 'TEST', worksheet, '').read_text()
+            self.assertIn('Latest trailing cash flow', brief)
+            self.assertIn('valuation evidence is incomplete', brief)
     def test_peer_exclusion_details_follow_the_appendix_heading(self):
         with tempfile.TemporaryDirectory() as tmp:
             run=Path(tmp)

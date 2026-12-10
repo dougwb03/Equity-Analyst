@@ -191,6 +191,9 @@ def supplement_with_candidates(
 
 def calculate(target: dict[str, Any], peers: list[dict[str, Any]]) -> dict[str, Any]:
     """Compute a median-peer-P/E implied price without estimating an input."""
+    from scripts.peer_suitability import saved_mix_mismatch
+    if saved_mix_mismatch(target, peers):
+        return {'status': 'not computed', 'reason': 'consolidated retail and technology-infrastructure comparability is not established', 'eligible_peer_count': 0}
     price = finite_positive(target.get("price"))
     eps = finite_positive(target.get("eps"))
     usable = eligible_peers(peers)

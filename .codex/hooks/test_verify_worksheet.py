@@ -3,6 +3,7 @@ import json
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -13,6 +14,159 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_owner_forecast_rejects_changed_discount_input(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/MSFT_2026-12-09_20-50-20_EST'
+        if not source.exists(): self.skipTest('Saved filing evidence unavailable')
+        spec = importlib.util.spec_from_file_location('discount_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            market = run / 'market_data.json'; data = json.loads(market.read_text())
+            evidence = {'status': 'available', 'benchmark': {'symbol': 'SPY', 'source': 'LSEG Data Library', 'rows': data['rows']},
+                        'treasury': {'series': 'DGS10', 'source': 'Federal Reserve via ALFRED', 'vintage_date': '2026-10-27',
+                                     'observations': [{'date': '2026-10-26', 'yield_percent': 5.0}]}}
+            (run / 'discount_inputs.json').write_text(json.dumps(evidence))
+            settings = repo / 'worksheet_settings.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'roles/investment_advisor.md', 'test', 'The saved evidence supports the worksheet decision.')
+            packet = json.loads((run / 'forecast_valuation.json').read_text())
+            self.assertIn('discount_evidence', packet)
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            evidence['treasury']['observations'][0]['yield_percent'] = 6.0
+            (run / 'discount_inputs.json').write_text(json.dumps(evidence))
+            self.assertTrue(checker.verify(sheet, settings, market))
+
+    def test_discount_rate_is_independently_recomputed_from_dated_sources(self):
+        from scripts.test_cost_of_equity import CostOfEquityTests
+        from scripts.cost_of_equity import estimate
+        market, evidence, day = CostOfEquityTests().fixture()
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '02_step_2_output.json').write_text(json.dumps({'8-K': {'accepted': day + ' 16:30:00'}}))
+            (run / 'discount_inputs.json').write_text(json.dumps(evidence))
+            self.assertAlmostEqual(checker.checked_cost_of_equity(run, market, .05)['cost_of_equity'], estimate(market, evidence, .05, day, day + ' 16:30:00')['cost_of_equity'])
+            evidence['treasury']['observations'][0]['date'] = '2027-01-01'
+            (run / 'discount_inputs.json').write_text(json.dumps(evidence))
+            with self.assertRaises(ValueError):
+                checker.checked_cost_of_equity(run, market, .05)
+
+    def test_valuation_only_sell_is_checked_without_operating_decline(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AAPL_2026-12-09_20-57-38_EST'
+        if not source.exists(): self.skipTest('Saved filing evidence unavailable')
+        spec = importlib.util.spec_from_file_location('stress_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            market = run / 'market_data.json'; data = json.loads(market.read_text())
+            day = data['valuation_price']['date']; data['valuation_price']['close'] = 1000.0
+            for row in data['rows']:
+                if row['date'] == day: row['close'] = 1000.0
+            market.write_text(json.dumps(data))
+            settings = repo / 'worksheet_settings.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'roles/investment_advisor.md', 'test', 'The saved evidence supports the worksheet decision.')
+            packet = json.loads((run / 'forecast_valuation.json').read_text())
+            self.assertGreater(packet['historical_growth'], 0)
+            self.assertGreater(packet['interim_evidence']['net_income'][0], packet['interim_evidence']['net_income'][1])
+            self.assertIn('Recommendation: Sell', sheet.read_text())
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            sheet.write_text(sheet.read_text().replace('Recommendation: Sell', 'Recommendation: Hold'))
+            self.assertTrue(any('recommendation' in failure for failure in checker.verify(sheet, settings, market)))
+
+    def test_trailing_cash_flow_evidence_and_arithmetic_are_checked(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not source.exists():
+            self.skipTest('Saved release evidence unavailable')
+        spec = importlib.util.spec_from_file_location('trailing_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            settings = repo / 'worksheet_settings.json'; market = run / 'market_data.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'roles/investment_advisor.md', 'test', 'The saved evidence supports the worksheet decision.')
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            self.assertIn('after both deductions -$66.77 billion', sheet.read_text())
+            original = sheet.read_text()
+            sheet.write_text(original.replace('-$66.77 billion', '-$65.77 billion'))
+            self.assertTrue(checker.verify(sheet, settings, market))
+            sheet.write_text(original.replace('operating cash flow $168.30 billion; purchases of property and equipment $215.19 billion', 'operating cash flow $215.19 billion; purchases of property and equipment $168.30 billion'))
+            self.assertTrue(checker.verify(sheet, settings, market))
+            sheet.write_text(original)
+            release = run / '8-K_exhibit_99_1.txt'
+            release.write_text(release.read_text().replace('215,192', '215,191'))
+            self.assertTrue(checker.verify(sheet, settings, market))
+
+    def test_annual_balance_checks_latest_of_ascending_columns(self):
+        from scripts.release_balance_sheet import extract_annual_balance
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            text = ('CONSOLIDATED BALANCE SHEETS\n(in millions, except per share data)\nDecember 31,\n2024\n2025\n'
+                    'Cash and cash equivalents\n1\n2\nMarketable securities\n3\n4\nCommitments and contingencies (Note 7)\n')
+            (run / '10-K.txt').write_text(text)
+            (run / 'facts.json').write_text(json.dumps({'fiscal_year_end': '2025-12-31'}))
+            packet = {'annual_balance_evidence': extract_annual_balance(text, '2025-12-31')}
+            with patch.object(checker, 'as_of_filing_forms', return_value={'10-K'}):
+                self.assertIn(4_000_000, checker.checked_annual_balance(run, packet))
+                packet['annual_balance_evidence']['marketable_securities']['value'] = 3_000_000
+                with self.assertRaises(ValueError):
+                    checker.checked_annual_balance(run, packet)
+
+    def test_annual_release_reconciliation_and_tampering_are_checked(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AAPL_2026-12-09_20-57-38_EST'
+        if not source.exists():
+            self.skipTest('Saved release evidence unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            facts = json.loads((run / 'facts.json').read_text())
+            selection = json.loads((run / '02_step_2_output.json').read_text())
+            evidence = checker.checked_release_annual_cashflows(run, facts, selection)
+            self.assertEqual(evidence['total_revenue'], [478834000000, 416161000000])
+            release = run / '8-K_exhibit_99_1.txt'
+            release.write_text(release.read_text().replace('111,482', '111,481'))
+            with self.assertRaises(ValueError):
+                checker.checked_release_annual_cashflows(run, facts, selection)
+
+    def test_annual_release_forecast_is_recomputed_and_tampering_is_rejected(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AAPL_2026-12-09_20-57-38_EST'
+        if not source.exists():
+            self.skipTest('Saved release evidence unavailable')
+        spec = importlib.util.spec_from_file_location('annual_release_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            settings = repo / 'worksheet_settings.json'; market = run / 'market_data.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'roles/investment_advisor.md', 'test', 'The saved evidence supports the worksheet decision.')
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            content = sheet.read_text()
+            self.assertIn('price to earnings 37.36x, using earnings release results', content)
+            sheet.write_text(content.replace('price to earnings 37.36x', 'price to earnings 37.35x'))
+            self.assertTrue(any('market multiple' in failure for failure in checker.verify(sheet, settings, market)))
+            sheet.write_text(content)
+            packet = json.loads((run / 'forecast_valuation.json').read_text())
+            self.assertEqual(packet['interim_evidence']['period_kind'], 'annual')
+            self.assertIn('implied_initial_cash_growth', packet)
+            modified = dict(packet); modified['reinvestment_stress'] = dict(packet['reinvestment_stress']); modified['reinvestment_stress']['per_share'] += 1
+            (run / 'forecast_valuation.json').write_text(json.dumps(modified))
+            self.assertTrue(checker.verify(sheet, settings, market))
+            modified = dict(packet); modified['implied_initial_cash_growth'] += .01
+            (run / 'forecast_valuation.json').write_text(json.dumps(modified))
+            self.assertTrue(checker.verify(sheet, settings, market))
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            release = run / '8-K_exhibit_99_1.txt'
+            release.write_text(release.read_text().replace('145,097', '145,096'))
+            self.assertTrue(checker.verify(sheet, settings, market))
+
+    def test_count_first_cover_shares_require_valid_pre_filing_date(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / '10-Q.txt').write_text('123,456,789\nshares of common stock, par value $0.01 per share, outstanding as of July 22, 2026\n')
+            (run / '02_step_2_output.json').write_text(json.dumps({'10-Q': {'accepted': '2026-08-05 08:00:00'}, '8-K': {'accepted': '2026-10-29 08:00:00'}}))
+            self.assertIn(123456789, checker.filing_share_values(run, {'10-Q'}))
+            (run / '10-Q.txt').write_text((run / '10-Q.txt').read_text().replace('July 22', 'October 30'))
+            self.assertNotIn(123456789, checker.filing_share_values(run, {'10-Q'}))
+
     def test_dated_multiline_registrant_share_count_is_checked_from_filing(self):
         repo = Path(__file__).resolve().parents[2]
         source = repo / 'runs/CAT_2026-12-09_19-45-15_EST'
@@ -364,6 +518,10 @@ class WorksheetHookTests(unittest.TestCase):
             allowed, errors = checker.independently_checked_forecast(run,settings)
             self.assertEqual(errors, [])
             self.assertTrue(allowed)
+            packet['residual_net_capex'] += 1
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.independently_checked_forecast(run,settings)[1])
+            packet['residual_net_capex'] -= 1
             packet['scenarios']['base']['rows'][0]['revenue'] += 1
             (run / 'forecast_valuation.json').write_text(json.dumps(packet))
             self.assertTrue(checker.independently_checked_forecast(run,settings)[1])

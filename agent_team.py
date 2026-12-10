@@ -895,6 +895,7 @@ def compile_node(state: DeskState) -> dict[str, Any]:
     report = source_gate(report, Path(state["run_dir"]), state["facts"])
     report = repair_investment_context(report, state["facts"])
     report = guard_report_semantics(report, Path(state["run_dir"]), state["facts"])
+    report = repair_advisor_evidence(report, Path(state["run_dir"]), state["facts"])
     report = validate_insight_sources(report, Path(state["run_dir"]), state["facts"])
     report_path = Path(state["run_dir"]) / "investment_report.md"
     report_path.write_text(report, encoding="utf-8")
@@ -1568,6 +1569,69 @@ def ensure_advisor_limits(report: str, facts: dict[str, Any]) -> str:
     if additions:
         report = report[:end].rstrip() + '\n\n' + '\n\n'.join(additions) + '\n' + report[end:]
     return report
+
+
+def repair_advisor_evidence(report: str, run_dir: Path, facts: dict[str, Any]) -> str:
+    """Ground unsourced Advisor support and risk in exact saved filing text."""
+    heading = re.search(r'(?m)^## Investment Recommendation\s*$', report)
+    if not heading:
+        return report
+    next_heading = re.search(r'(?m)^##\s+', report[heading.end():])
+    end = heading.end() + next_heading.start() if next_heading else len(report)
+    section = report[heading.end():end]
+    try:
+        release = (run_dir / '8-K_exhibit_99_1.txt').read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        release = []
+    segment = []
+    for index, raw in enumerate(release, 1):
+        text = ' '.join(raw.split())
+        match = re.match(r'^([A-Za-z][\w .&-]{1,60} segment) (?:net )?sales (?:increased|decreased) (\d+(?:\.\d+)?)% year.over.year to \$[\d,.]+ (?:million|billion)', text, re.I)
+        if match and 'decreased' not in text[:match.end()].lower():
+            first = re.split(r'\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
+            segment.append((float(match[2]), index, match[1], first))
+    best = max(segment, default=None)
+    op = (facts.get('concepts') or {}).get('operating_income') or {}
+    op_item = op.get('current') or {}
+    op_source = xbrl_record(op, op_item)
+    if best:
+        support = (f'**Main support:** One recent segment signal: {best[3]} This reports past demand, not a forecast. '
+                   f'<!-- [source: line|file=8-K_exhibit_99_1.txt|line={best[1]}] -->')
+    elif isinstance(op_item.get('val'), (int, float)) and not isinstance(op_item['val'], bool) and op_item['val'] > 0 and op_source:
+        support = f"**Main support:** The annual filing reports operating income of {op_item['val']:,}. This is a historical profit measure, not a forecast. <!-- {op_source} -->"
+    else:
+        support = ''
+    if support:
+        section = re.sub(r'(?m)^\*\*Main support:\*\*[^\n]*$',
+                         lambda m: m.group(0) if SOURCE.search(m.group(0)) else support, section)
+    try:
+        annual = (run_dir / '10-K.txt').read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        annual = []
+    risks = []
+    prior_risk = re.search(r'(?m)^\*\*Main risk:\*\*([^\n]*)$', section)
+    common = {'company', 'business', 'companies', 'financial', 'results', 'operations', 'saved', 'evidence', 'risk', 'could', 'would', 'may', 'which', 'their', 'these', 'from', 'with', 'that', 'this', 'have', 'does', 'detail', 'draft'}
+    prior_terms = {word for word in re.findall(r'[a-z]{4,}', prior_risk.group(1).lower()) if word not in common} if prior_risk else set()
+    for index, raw in enumerate(annual, 1):
+        for sentence in re.split(r'(?<=[.!?])\s+(?=[A-Z])', ' '.join(raw.split())):
+            if not 45 <= len(sentence) <= 350 or re.match(r'^(?:this|these|those|it)\b', sentence, re.I):
+                continue
+            risk = re.search(r'\b(?:could|may|might)\b.{0,130}\b(?:adversely affect|harm|reduce|decrease)\b.{0,90}\b(?:revenue|operating|cash flows|profitability|business|results)\b|\b(?:may|might|could) not\b.{0,100}\b(?:realize|recover)\b.{0,120}\b(?:returns|costs|investments)\b|\b(?:faces?|face)\s+(?:substantial|significant|intense)\s+competition\b', sentence, re.I)
+            if risk:
+                terms = {word for word in re.findall(r'[a-z]{4,}', sentence.lower()) if word not in common}
+                score = 5 * len(prior_terms & terms) + 3 * bool(re.search(r'\b(?:capital|investment|infrastructure|spending)\b', sentence, re.I)) + bool(re.search(r'\b(?:demand|competition|customers|margins)\b', sentence, re.I))
+                risks.append((score, -index, sentence))
+    if risks:
+        _, neg_index, sentence = max(risks)
+        risk_text = f'**Main risk:** One risk disclosed in the annual filing: {sentence} <!-- [source: line|file=10-K.txt|line={-neg_index}] -->'
+        section = re.sub(r'(?m)^\*\*Main risk:\*\*[^\n]*$',
+                         lambda m: m.group(0) if SOURCE.search(m.group(0)) else risk_text, section)
+    if best:
+        monitor = (f'**Monitor:** Compare the next reported {best[2]} sales and operating income with the recent release; '
+                   f'also monitor investment spending and cash generation. <!-- [source: line|file=8-K_exhibit_99_1.txt|line={best[1]}] -->')
+        section = re.sub(r'(?m)^\*\*Monitor:\*\*[^\n]*$',
+                         lambda m: m.group(0) if SOURCE.search(m.group(0)) else monitor, section)
+    return report[:heading.end()] + section + report[end:]
 
 
 def guard_report_semantics(report: str, run_dir: Path, facts: dict[str, Any]) -> str:

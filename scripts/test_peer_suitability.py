@@ -14,6 +14,30 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class PeerSuitabilityTests(unittest.TestCase):
+    def test_diversified_retail_and_infrastructure_need_both_revenue_activities(self):
+        retail = 'We generate revenue from third-party sellers and consumer merchandise in online stores.'
+        cloud = 'We offer compute, storage, and database services to enterprise customers.'
+        target = {'sic': '1234', 'business': ('Our stores sell merchandise to consumers and our infrastructure services deliver compute and database capacity. ' * 3), 'revenue_evidence': retail + ' ' + cloud}
+        peer = {'sic': '1234', 'business': ('Our stores sell merchandise to consumers and support third-party sellers. ' * 3), 'revenue_evidence': retail}
+        self.assertFalse(compare(target, peer)[0])
+
+    def test_saved_diversified_peer_conclusion_is_withheld_without_rewriting_record(self):
+        from dashboard_view import withhold_legacy_peer_conclusions
+        from scripts.peer_interpretation import interpretation
+        run = ROOT / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not run.exists(): self.skipTest('Saved peer evidence unavailable')
+        packet = json.loads((run / 'relative_value.json').read_text())
+        original = (run / 'peer_relative_valuation.md').read_text()
+        shown = withhold_legacy_peer_conclusions(original, packet['peers'], packet['target'])
+        self.assertIn('do not establish comparable retail and technology-infrastructure', shown)
+        self.assertNotIn('trades at a peer P/E discount', shown)
+        self.assertIn('trades at a peer P/E discount', original)
+        self.assertIn('not established', interpretation(packet['target'], packet['peers'], packet['result']))
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('mixed_relative_value', ROOT / 'Relative Value Test/relative_value.py')
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        self.assertEqual(module.calculate(packet['target'], packet['peers'])['status'], 'not computed')
+
     def test_generic_words_and_diversified_parent_do_not_qualify(self):
         generic=('Our comprehensive foundation and infrastructure overview is powered by innovation and solutions. ' * 4)
         sales=('Our revenue is generated through subscriptions and software licenses, with revenue from those sources.' * 3)

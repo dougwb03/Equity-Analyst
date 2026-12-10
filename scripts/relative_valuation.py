@@ -192,8 +192,11 @@ def selected_price(data: dict[str, Any]) -> tuple[float | None, str | None]:
 
 
 def render(result: dict[str, Any]) -> str:
-    from scripts.peer_suitability import SCREEN_VERSION
+    from scripts.peer_suitability import SCREEN_VERSION, saved_mix_mismatch
     relevant = [item for item in result['peers'] if item.get('business_suitability') == 'supported' and item.get('business_screen_version') == SCREEN_VERSION]
+    mixed_business_limit = saved_mix_mismatch(result['target'], result['peers'])
+    if mixed_business_limit:
+        relevant = []
     lines = ["## Peer-relative valuation", "",
              "- Method: trailing P/E is filing-time regular-way close divided by filing-sourced annual diluted EPS. Revenue growth and operating margin are quality checks, not price targets.",
              "- Peer selection: annual filing evidence must support comparable principal products and revenue activities. SEC classification provides context, and financial inputs require SEC/LSEG validation. Yahoo fallback rows are excluded from medians."]
@@ -217,8 +220,8 @@ def render(result: dict[str, Any]) -> str:
             status += '; P/E unavailable'
         lines.append(f"| {item['ticker']} | {price} | {item.get('fiscal_year_end') or 'not known'} | {value('p_e')} | {value('revenue_growth', True)} | {value('operating_margin', True)} | {status} |")
     from scripts.peer_interpretation import analysis
-    lines += ["", *["- " + line for line in analysis(result["target"], result["peers"])]]
-    verdict = result["classification"]
+    lines += ["", *["- " + line for line in analysis(result["target"], [] if mixed_business_limit else result["peers"])]]
+    verdict = 'not established' if mixed_business_limit else result["classification"]
     interpretation = (
         "supportive valuation context only; the worksheet decision remains unchanged"
         if verdict == "potentially undervalued versus the selected peer set" else
@@ -228,7 +231,8 @@ def render(result: dict[str, Any]) -> str:
         if verdict != "not established" else
         "a comparable P/E conclusion is not established; the worksheet decision remains unchanged"
     )
-    lines += ["", f"- **Relative valuation conclusion: {verdict}.** {result['reason']}",
+    reason = 'The saved peers do not establish comparable retail and technology-infrastructure activities.' if mixed_business_limit else result['reason']
+    lines += ["", f"- **Relative valuation conclusion: {verdict}.** {reason}",
               f"- **Investor interpretation: {interpretation}.**",
               "- **Sources and selection:** " + "; ".join(f"{item['ticker']}: {item.get('filing') or 'filing not established'} ({item.get('selection', 'target issuer')})" for item in [result['target'], *relevant]) + ".",
               "- Interpretation rule: a lower P/E alone is a discount, not proof of undervaluation; a higher P/E alone is a premium, not proof of overvaluation.",
@@ -255,7 +259,7 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
     selected = json.loads((run_dir / "market_data.json").read_text(encoding="utf-8"))
     accepted = json.loads((run_dir / "02_step_2_output.json").read_text(encoding="utf-8"))["8-K"]["accepted"]
     manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
-    from scripts.peer_suitability import SCREEN_VERSION, compare, comparable_evidence, announced_exits, sec_profile, financial_accession
+    from scripts.peer_suitability import SCREEN_VERSION, compare, comparable_evidence, announced_exits, sec_profile, financial_accession, mixed_retail_and_infrastructure
     target_profile = {}
     client = None
     try:
@@ -304,6 +308,8 @@ def build(run_dir: Path) -> tuple[dict[str, Any], Path]:
                 peer_evidence = {k:v for k,v in peer_profile.items() if k not in ('business', 'revenue_evidence')}
                 peer_evidence['business_excerpt'] = ' '.join(peer_profile.get('business','').split())[:450]
                 peer_evidence['revenue_excerpt'] = ' '.join(peer_profile.get('revenue_evidence','').split())[:700]
+                if mixed_retail_and_infrastructure(peer_profile):
+                    peer_evidence['mix_revenue_evidence'] = ' '.join(peer_profile.get('revenue_evidence','').split())[:6000]
                 comparable, suitability_reason = compare(target_profile, peer_profile)
                 if comparable:
                     suitability='supported'

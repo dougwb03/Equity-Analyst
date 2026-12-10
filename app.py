@@ -541,8 +541,9 @@ with summary_tab:
 with report_tab:
     st.subheader('Final Desk Report')
     if report:
-        historical_peers = packet(report.parent / 'relative_value.json').get('peers', [])
-        report_text = withhold_legacy_peer_conclusions(sanitize_client_text(report.read_text(encoding='utf-8')), historical_peers)
+        historical_relative = packet(report.parent / 'relative_value.json')
+        historical_peers = historical_relative.get('peers', [])
+        report_text = withhold_legacy_peer_conclusions(sanitize_client_text(report.read_text(encoding='utf-8')), historical_peers, historical_relative.get('target', {}))
         st.download_button('Download Markdown report', data=financial_markdown(report_text).encode('utf-8'), file_name=f'{report.parent.name}_final_desk_report.md', mime='text/markdown')
         if not re.search(r'(?m)^## Client decision\s*$', report_text):
             saved_decision = dashboard_data(report.parent, report)
@@ -647,7 +648,8 @@ with features_tab:
         relative_packet = packet(report.parent / 'relative_value.json')
         peer = relative_packet or data['peer']
         st.write(interpretation(peer.get('target', {}), peer.get('peers', []), relative_packet.get('result', {})))
-        peer_rows = [peer.get('target', {}), *eligible(peer.get('peers', []))]
+        from scripts.peer_suitability import saved_mix_mismatch
+        peer_rows = [] if saved_mix_mismatch(peer.get('target', {}), peer.get('peers', [])) else [peer.get('target', {}), *eligible(peer.get('peers', []))]
         peer_rows = [r for r in peer_rows if r.get('ticker') and (isinstance(r.get('p_e'), (int, float)) or isinstance(r.get('operating_margin'), (int, float)))]
         if peer_rows:
             st.dataframe(pd.DataFrame([{'Ticker': r.get('ticker'), 'P/E': r.get('p_e'), 'Operating margin (%)': r['operating_margin'] * 100 if isinstance(r.get('operating_margin'), (int, float)) else None, 'Fiscal year end': r.get('fiscal_year_end')} for r in peer_rows]), hide_index=True, use_container_width=True)
@@ -663,7 +665,7 @@ with features_tab:
                 with st.expander(title):
                     text = sanitize_client_text(path.read_text(encoding='utf-8'))
                     if filename == 'investment_synthesis.md':
-                        text = withhold_legacy_peer_conclusions(text, relative_packet.get('peers', []))
+                        text = withhold_legacy_peer_conclusions(text, relative_packet.get('peers', []), relative_packet.get('target', {}))
                     st.markdown(report_for_page(text))
         with st.expander('Numeric and semantic verification'):
             st.write('The saved verification record contains the numeric marks and semantic review. The worksheet supplies the final recommendation.')

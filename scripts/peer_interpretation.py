@@ -23,6 +23,9 @@ def eligible(peers):
 
 
 def result_supported(peers, result, target=None):
+    from scripts.peer_suitability import saved_mix_mismatch
+    if target is not None and saved_mix_mismatch(target, peers):
+        return False
     rows=eligible(peers)
     if len(rows)<2 or result.get('status')!='computed' or not number(result.get('peer_median_p_e')):
         return False
@@ -57,6 +60,9 @@ def analysis(target, peers):
 
 
 def interpretation(target, peers, result):
+    from scripts.peer_suitability import saved_mix_mismatch
+    if saved_mix_mismatch(target, peers):
+        return ('A consolidated peer valuation is not established: the saved peer evidence does not establish comparable retail and technology-infrastructure activities. Segment-level comparisons would need separate evidence.')
     rows = analysis(target, peers)
     if len(eligible(peers)) < 2:
         return ('A relative P/E price is not established: fewer than two peers have supported business comparability and eligible financial data. '

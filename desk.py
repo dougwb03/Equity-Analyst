@@ -308,9 +308,12 @@ def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
         return team_report
     price_value = re.search(r'(?m)^- Price:\s*([\d,.]+) on (\d{4}-\d{2}-\d{2})', match.group(1))
     values = re.search(r'Low value per share:\s*([\d,]+(?:\.\d+)?); mid value per share:\s*([\d,]+(?:\.\d+)?); high value per share:\s*([\d,]+(?:\.\d+)?)', match.group(1))
-    if values and price_value:
+    if price_value:
         team_report = re.sub(r'(?m)^Valuation assessment: not assessed pending the worksheet[^\n]*\n?', '', team_report)
-        team_report = re.sub(r'(?m)^\*\*Valuation limit:\*\* Operating evidence can explain the business case, but it cannot establish whether the shares are cheap or expensive without the worksheet[^\n]*\n?', '', team_report)
+        team_report = re.sub(r'(?m)^\*\*Valuation limit:\*\*[^\n]*(?:\bpending\b[^\n]*worksheet|worksheet[^\n]*\bwill provide\b)[^\n]*$',
+                             '**Valuation limit:** The worksheet reports the filing-time price and any limits on the value estimate.', team_report, flags=re.I)
+        if values:
+            team_report = re.sub(r'(?m)^\*\*Valuation limit:\*\* Operating evidence can explain the business case, but it cannot establish whether the shares are cheap or expensive without the worksheet[^\n]*\n?', '', team_report)
         # Recompute section boundaries after removing the pre-worksheet warnings.
         heading = re.search(r'(?m)^## Valuation Insights\s*$', team_report)
         following = re.search(r'(?m)^## (?!Valuation Insights\s*$)', team_report[heading.end():])
@@ -328,6 +331,10 @@ def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
         if sensitivity:
             a, b, c, d = sensitivity.groups()
             explanation += f'With other base assumptions unchanged, {float(a):g}% and {float(c):g}% discount rates give ${float(b.replace(",", "")):,.2f} and ${float(d.replace(",", "")):,.2f} per share. '
+        stress = re.search(r'(?m)^- Favorable reinvestment stress: ([\d,.]+) per share\.', match.group(1))
+        if stress:
+            explanation += (f"A favorable stress using lower investment intensity and stronger growth gives ${float(stress.group(1).replace(',', '')):,.2f} per share. "
+                            'This is an assumption, not a value ceiling. ')
         explanation += 'These estimates depend on future cash generation and assumptions; they are not validated price targets. The full calculations and limitations appear in the worksheet appendix.'
         return team_report[:end].rstrip() + '\n\n**Checked worksheet valuation**\n\n' + explanation + '\n\n' + team_report[end:].lstrip('\n')
     insertion = ('\n\n**Checked worksheet valuation**\n\n'
@@ -458,7 +465,7 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     rationale = decision_match.group(2) if decision_match else "See the saved worksheet for the supported decision."
     value_section = re.search(r'(?ms)^## Price, value, and liquidity\s*\n(.*?)(?=^## |\Z)', worksheet_text)
     value_lines = value_section.group(1).splitlines() if value_section else []
-    valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- not computed:', '- Discount-rate sensitivity,'))]
+    valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- not computed:', '- Discount-rate sensitivity,', '- Favorable reinvestment stress:', '- Latest trailing cash flow,'))]
     valuation_summary = ' '.join(valuation_summary) if valuation_summary else 'The worksheet does not provide a valuation range.'
     decision_class = {"Buy": "buy", "Hold": "hold", "Sell": "sell"}.get(action, "hold")
     thesis = read_packet(run_dir / "bull_bear_thesis.json")
@@ -609,10 +616,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     synthesis_path = run_dir / "investment_synthesis.md"
     synthesis = synthesis_path.read_text(encoding="utf-8") if synthesis_path.exists() else "## Cross-feature investment synthesis\n\n- not computed: this saved run predates the synthesis feature.\n"
     from dashboard_view import withhold_legacy_peer_conclusions
-    saved_peers = read_packet(run_dir / 'relative_value.json').get('peers', [])
-    peer_relative = withhold_legacy_peer_conclusions(peer_relative, saved_peers)
-    relative_text = withhold_legacy_peer_conclusions(relative_text, saved_peers)
-    synthesis = withhold_legacy_peer_conclusions(synthesis, saved_peers)
+    saved_relative = read_packet(run_dir / 'relative_value.json')
+    saved_peers, saved_target = saved_relative.get('peers', []), saved_relative.get('target', {})
+    peer_relative = withhold_legacy_peer_conclusions(peer_relative, saved_peers, saved_target)
+    relative_text = withhold_legacy_peer_conclusions(relative_text, saved_peers, saved_target)
+    synthesis = withhold_legacy_peer_conclusions(synthesis, saved_peers, saved_target)
     analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
     monitor = ''
     thesis_packet = read_packet(run_dir / 'bull_bear_thesis.json')
@@ -660,6 +668,51 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     path=run_dir/"final_desk_report.md"; path.write_text(financial_markdown("\n".join(text)+"\n"),encoding="utf-8")
     write_client_brief(run_dir, ticker, body, verified.read_text(encoding="utf-8"))
     return path
+def save_discount_inputs(run_dir: Path, accepted: str) -> None:
+    """Save optional dated benchmark and Treasury inputs; absence is not fatal."""
+    import csv
+    import io
+    import requests
+    output = run_dir / 'discount_inputs.json'
+    benchmark_path = run_dir / 'discount_benchmark.json'
+    try:
+        market = read_packet(run_dir / 'market_data.json')
+        as_of = dt.date.fromisoformat(str(market['valuation_price']['date']))
+        moment = dt.datetime.fromisoformat(accepted.replace('Z', '+00:00'))
+        if moment.tzinfo is not None:
+            from zoneinfo import ZoneInfo
+            moment = moment.astimezone(ZoneInfo('America/New_York')).replace(tzinfo=None)
+        vintage = (moment.date() - dt.timedelta(days=1)).isoformat()
+        process = subprocess.run([sys.executable, str(MARKET), '--symbol', 'SPY', '--output', str(benchmark_path), '--period', '1y', '--accepted', accepted],
+                                 cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+        benchmark = read_packet(benchmark_path)
+        if process.returncode or not benchmark.get('rows'):
+            raise ValueError('benchmark unavailable')
+        response = requests.get('https://alfred.stlouisfed.org/graph/alfredgraph.csv',
+                                params={'id': 'DGS10', 'vintage_date': vintage, 'cosd': (as_of-dt.timedelta(days=14)).isoformat(), 'coed': as_of.isoformat()}, timeout=10)
+        response.raise_for_status()
+        observations = []
+        reader = csv.DictReader(io.StringIO(response.text))
+        column = 'DGS10_' + vintage.replace('-', '')
+        if reader.fieldnames != ['observation_date', column]:
+            raise ValueError('Treasury vintage does not match')
+        for row in reader:
+            try:
+                day = dt.date.fromisoformat(row['observation_date'])
+                value = float(row[column])
+                if as_of-dt.timedelta(days=7) <= day <= as_of and 0 < value < 20:
+                    observations.append({'date': day.isoformat(), 'yield_percent': value})
+            except (KeyError, TypeError, ValueError):
+                continue
+        if not observations:
+            raise ValueError('Treasury rate unavailable')
+        data = {'status': 'available', 'benchmark': {'symbol': 'SPY', 'source': benchmark.get('source', ''), 'rows': benchmark['rows']},
+                'treasury': {'series': 'DGS10', 'source': 'Federal Reserve via ALFRED', 'vintage_date': vintage, 'observations': observations}}
+        output.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, requests.RequestException):
+        output.write_text(json.dumps({'status': 'unavailable', 'reason': 'dated benchmark or Treasury evidence is unavailable'}) + '\n', encoding='utf-8')
+
+
 def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) -> Path:
     agent_command=[sys.executable,str(ROOT/"agent_team.py"),ticker,"--run-dir",str(run_dir)]
     if peers: agent_command += ["--peers", *peers]
@@ -669,6 +722,9 @@ def pipeline(ticker:str,run_dir:Path,timings:dict[str,float],peers:list[str]) ->
     market=run_dir/"market_data.json"
     accepted = earnings_accepted_time(run_dir)
     _,timings["market data"]=execute([sys.executable,str(MARKET),"--symbol",ticker,"--output",str(market),"--period","1y","--accepted",accepted],"market data")
+    started = time.monotonic()
+    save_discount_inputs(run_dir, accepted)
+    timings['discount inputs'] = time.monotonic() - started
     command=[sys.executable,str(WORKSHEET),"--run-dir",str(run_dir),"--settings",str(ROOT/"worksheet_settings.json"),"--persona",str(ROOT/"worksheet_persona.md"),"--market-data",str(market),"--env-file",str(ROOT/".env")]
     if (run_dir/"registry.json").exists(): command += ["--registry",str(run_dir/"registry.json")]
     _,timings["worksheet"]=execute(command,"worksheet")

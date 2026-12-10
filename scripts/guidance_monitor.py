@@ -32,8 +32,8 @@ VERSUS_GUIDANCE_PATTERN = re.compile(r"\b(?:above|below)\s+the\s+(?:mid-?point|m
 
 # The grammar is deliberately narrow: a value is only emitted inside an
 # identified management-outlook section with an explicit reporting period.
-METRIC = re.compile(r'\b(?:non-GAAP\s+)?(?:adjusted\s+)?(?:product\s+gross\s+margin|(?:adjusted\s+)?free.cash.flow\s+margin|operating\s+margin|gross\s+margin|weighted.average\s+shares[^\n•]*?diluted|diluted\s+earnings\s+per\s+share|earnings\s+per\s+share|(?:underlying\s+)?(?:effective\s+)?(?:income\s+)?tax\s+rate|organic\s+revenues?|product\s+revenue|net\s+revenue|free.cash.flow|cash\s+(?:flow\s+)?from\s+operations|capital\s+expenditures|comparable\s+currency\s+neutral\s+EPS(?:\s+excluding\s+acquisitions\s+and\s+divestitures)?|comparable\s+EPS|revenue)\b', re.I)
-TARGET = re.compile(r'(?:(?:at least|at most|up to|approximately|approx\.?|about|between)\s+)?\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?(?:\s+(?:to|–|—|-)\s+\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?)?(?:\s+(?:year.over.year\s+)?growth)?', re.I)
+METRIC = re.compile(r'\b(?:non-GAAP\s+)?(?:adjusted\s+)?(?:product\s+gross\s+margin|(?:adjusted\s+)?free.cash.flow\s+margin|operating\s+margin|operating\s+income|gross\s+margin|weighted.average\s+shares[^\n•]*?diluted|diluted\s+earnings\s+per\s+share|earnings\s+per\s+share|(?:underlying\s+)?(?:effective\s+)?(?:income\s+)?tax\s+rate|organic\s+revenues?|(?:advertising|product|net)\s+revenue|net\s+sales|free.cash.flow|cash\s+(?:flow\s+)?from\s+operations|capital\s+expenditures|comparable\s+currency\s+neutral\s+EPS(?:\s+excluding\s+acquisitions\s+and\s+divestitures)?|comparable\s+EPS|revenue)\b', re.I)
+TARGET = re.compile(r'(?:(?:at least|at most|up to|approximately|approx\.?|about|between)\s+)?\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?(?:\s+(?:to|and|–|—|-)\s+\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:billion|million|%|percent))?)?(?:\s+(?:year.over.year\s+)?growth)?', re.I)
 PERIOD_LINE = re.compile(r'^For\s+(?:the\s+)?(?P<period>(?:(?:first|second|third|fourth)\s+quarter|full.year)(?:\s+of)?\s+(?:fiscal\s+)?(?:year\s+)?20\d{2}|(?:fiscal\s+)?(?:year\s+)?20\d{2})\s*,?\s*(?:the\s+company\s+)?(?:now\s+)?expects\b', re.I)
 OUTLOOK_HEADING = re.compile(r'^\s*(?:(?:(?:fiscal\s+)?20\d{2}\s+)?(?:financial\s+)?(?:outlook|guidance)|(?:full.year|(?:first|second|third|fourth)\s+quarter)\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?20\d{2}\s+(?:financial\s+)?(?:outlook|guidance))\s*:?\s*$', re.I)
 SUBPERIOD_HEADING = re.compile(r'^(?:full.year|(?:first|second|third|fourth)\s+quarter)\s+(?:of\s+)?(?:fiscal\s+)?(?:year\s+)?20\d{2}$', re.I)
@@ -76,6 +76,8 @@ def _target_rows(disclosure: str, period: str, source: str, accession: str, line
             continue
         value = target.group().strip()
         qualifier = tail[:target.start()]
+        if re.search(r'\b(?:grew|increased|decreased|declined|was|were)\b', qualifier, re.I) and not re.search(r'\b(?:expect|expects|expected|forecast|guidance)\b', qualifier, re.I):
+            continue
         excluded = re.search(r'\bexcluding\s+(.+?)(?=\s*\(non.GAAP\)|\s+of\b|$)', qualifier, re.I)
         if excluded:
             metric += ' excluding ' + excluded.group(1).strip()
@@ -86,7 +88,9 @@ def _target_rows(disclosure: str, period: str, source: str, accession: str, line
             continue
         if re.search(r'\b(?:currency|acquisitions?|divestitures?)\s+(?:tailwind|headwind)\b', tail[target.end():target.end()+80], re.I):
             continue  # A component effect is not the metric's total target.
-        rows.append({'period': period, 'metric': metric, 'target': value, 'units': _unit(metric, value),
+        explicit_annual = re.search(r'\b(20\d{2})\s+(?:cash\s+)?capital\s+expenditures\b', clean, re.I) if re.fullmatch(r'capital\s+expenditures', metric, re.I) else None
+        row_period = 'Full year ' + explicit_annual.group(1) if explicit_annual else period
+        rows.append({'period': row_period, 'metric': metric, 'target': value, 'units': _unit(metric, value),
                      'basis': _basis(metric, qualifier), 'disclosure': clean,
                      'line': str(line), 'line_end': str(line_end or line), 'source_file': source, 'accession': accession})
         # A second EPS range explicitly introduced by "or" and qualified by

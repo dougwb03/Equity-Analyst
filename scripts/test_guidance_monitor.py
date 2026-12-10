@@ -14,6 +14,19 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_saved_guidance_distinguishes_sales_range_and_annual_capex(self):
+        run = Path(__file__).parents[1] / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not run.exists():
+            self.skipTest('Saved release evidence unavailable')
+        rows = guidance.structured_guidance((run / '8-K_exhibit_99_1.txt').read_text(), 'saved')
+        sales = next(row for row in rows if row['metric'].lower() == 'net sales')
+        self.assertEqual(sales['target'], 'between $240.0 billion and $247.0 billion')
+        self.assertEqual(sales['period'], 'Fourth Quarter 2026')
+        capex = next(row for row in rows if row['metric'].lower() == 'capital expenditures')
+        self.assertEqual(capex['period'], 'Full year 2026')
+        self.assertEqual(capex['target'], 'approximately $220 billion')
+        self.assertFalse(any(row['target'] == '12%' for row in rows))
+
     def test_saved_tax_revision_is_not_a_negative_operating_signal(self):
         run=Path(__file__).parents[1]/'runs/KO_2026-12-09_19-15-34_EST'
         if not run.exists(): self.skipTest('Saved KO evidence unavailable')

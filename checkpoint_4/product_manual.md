@@ -67,7 +67,7 @@ checks do not remove the need for human review of interpretation.
 | Deterministic facts | Selects SEC facts and executes stated arithmetic. | `facts.json`; calculation records. |
 | LSEG reader | Saves daily close and volume; selects the close before EDGAR Accepted time. | `market_data.json`. |
 | Worksheet | Forecasts operating cash flow under declared assumptions and compares scenario values with the price when required inputs are available. | Dated `worksheet_*.md` and `forecast_valuation.json`. |
-| Recommendation policy | The owner-earnings estimate can support Buy, Hold, or Sell under the worksheet rules. Sell requires the high estimate to be below the filing-time price by the policy margin, plus demand and earnings deterioration. An incomplete estimate or unresolved component bridge produces a limit-based Hold. | `worksheet_settings.json`; dated `worksheet_*.md`. |
+| Recommendation policy | The owner-earnings estimate can support Buy, Hold, or Sell under the worksheet rules. Sell requires the policy margin above the high scenario and either demand and earnings deterioration or a larger gap to the favorable reinvestment stress. An incomplete estimate or unresolved component bridge produces a limit-based Hold. | `worksheet_settings.json`; dated `worksheet_*.md`. |
 | Verifier | Marks sourced numerical claims correct, wrong, or unsupported. | `verified_report.md`. |
 | Evidence hook | Checks worksheet and final-report numbers. | Hook result and saved report. |
 | Peer comparison | Checks specific business and revenue evidence before comparing filing-time measures. SIC is context; diversified parents and old screening results can be withheld. | `peer_relative_valuation.md` and JSON. |
@@ -131,11 +131,18 @@ an owner-earnings approximation for a company with positive annual
 earnings and cash flows. The approximation deducts capital spending and stock
 compensation from operating cash flow. It assumes no net new borrowing and
 does not separately add cash or deduct debt. It is **not conventional free
-cash flow to equity**. It uses the lower of the latest annual or supported
-trailing cash flow and its average with the preceding annual cash flow.
+cash flow to equity**. New forecasts use the latest supported annual or
+trailing cash flow as the anchor. Earlier saved reports retain their original
+lower-of-current-or-average calculation.
 
-The default base case uses a 10% equity discount rate and 2.5% terminal
-growth. Initial revenue growth is bounded and fades toward the terminal rate;
+The owner-earnings base case uses a dated historical CAPM sensitivity when
+aligned LSEG stock and SPY closes and an eligible Federal Reserve Treasury
+yield are available. It uses a 5% assumed equity risk premium and the prior-day
+ALFRED vintage; the historical beta uses unadjusted prices and is not a
+validated future cost of equity. When those inputs are unavailable or unsuitable,
+it uses the configured 10% rate and states that limitation. The component
+model retains its configured rate. Terminal growth is 2.5%. Initial revenue
+growth is bounded and fades toward the terminal rate;
 source-matched full-year revenue guidance is used where available. The low and
 high cases vary growth and discount rates. The worksheet also shows a
 one-percentage-point discount-rate sensitivity. These are assumptions, not
@@ -149,7 +156,8 @@ annual and quarterly filings and matches annual facts to the selected accession.
 It excludes later events and undated calls from the release-time research packet.
 The component forecast uses annual balance-sheet amounts. The owner-earnings
 method can use a trailing period when the saved release contains a uniquely
-matched nine-month comparison. Peer and add-on timing still needs a full audit.
+matched nine-month comparison, or a complete newer annual release when its
+prior-year amounts reconcile to the 10-K. Peer and add-on timing still needs a full audit.
 
 The desk leaves value not computed when it cannot establish every required
 input, and refuses a forecast when convertible debt requires a separate
@@ -165,8 +173,12 @@ The owner-earnings model can support a directional decision when the hook
 independently checks its sources, calculations and policy. Buy requires the
 policy margin above the filing-time price, sufficient annual financial
 strength, and no demonstrated revenue contraction. Sell requires the price to
-exceed the high scenario by the policy margin, as well as declining demand and
-materially lower annual earnings. Component scenarios remain illustrative when
+exceed the high scenario by the policy margin and either declining demand and
+materially lower annual earnings or the larger policy gap to a favorable
+reinvestment stress. The stress assumes prior investment intensity can return,
+stronger initial growth and a lower discount rate over a longer horizon. It is
+not a value ceiling and does not independently value excess cash or debt.
+Component scenarios remain illustrative when
 the equity bridge is unresolved; convertible debt requires further settlement
 analysis. The external analyst-consensus snapshot is a labeled reader check,
 not a decision input. The cross-feature synthesis can describe supportive,
@@ -317,7 +329,7 @@ The pipeline join made the run reproducible and combined the verified report, wo
 | Guidance and peer additions | MRVL test run exposed broad peer-keyword matches and a curly-apostrophe guidance pattern. | The peer catalog now favors a supported industry group, and the projection monitor accepts explicit issuer wording without changing the core view. |
 | Provider consistency in relative value | The initial relative-value test used a Yahoo Finance snapshot. | Yahoo Finance now supplies candidate tickers when filing/catalog selection is insufficient. SEC facts and LSEG prices validate candidates for calculation; an unvalidated Yahoo fallback row is explicit provider context and cannot change the client decision. |
 | Investor-facing scenario analysis | The desk had valuation and guidance evidence, but no transparent way to organize the next filing's upside, base, and downside conditions. | The deterministic Bull / Base / Bear matrix reads only saved facts and the worksheet action. Its thresholds are declared monitor rules; it does not forecast, calculate a price target, or change the recommendation. |
-| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet treats a one-period cash-conversion gap as a caution. A checked owner-earnings estimate can support Buy or Sell under the stated thresholds; Sell also requires demand and earnings deterioration. An unresolved component bridge remains a limit-based Hold. Earlier runs retain their historical settings. |
+| Sell calibration and financial strength | A single annual cash-conversion gap can reflect timing or non-cash earnings, and could label a financially strong issuer Sell when price exceeded the low value. | The worksheet treats a one-period cash-conversion gap as a caution. A checked owner-earnings estimate can support Buy or Sell under the stated thresholds. Sell requires either demand and earnings deterioration or a larger gap to the favorable reinvestment stress. An unresolved component bridge remains a limit-based Hold. Earlier runs retain their historical settings. |
 | Insight verification | Earlier verifier feedback identified incorrect or unsupported Insight numbers. | The desk now refuses client output when its deterministic check finds a wrong or unsupported number inside a bold Insight; regression tests include a seeded four-percentage-point growth error. |
 | Live-report audit | CRM's depreciation source was not mapped, and MRVL's 75% Data Center claim pointed to the wrong line. A later AI-assisted recheck also found MRVL's depreciation was $348.6 million, not $348.0 million. | The original reports and human audit history are preserved. The audit records CRM as 0 errors / 1 missing and MRVL as 2 errors / 1 missing. The two MRVL errors share the depreciation input and affect owner cash flow and low value. |
 | Generalisation and semantic review | A fresh PG worksheet was rejected because the hook did not recognize its annual statement labels; its semantic review also incorrectly said fiscal 2026 data was missing. | The hook now checks the equivalent labels against the same saved values and periods. The saved PG replay passed both hooks. A detected period contradiction marks the semantic review unavailable and preserves its raw response; the guard cannot catch every semantic error. |
@@ -348,7 +360,7 @@ context and do not change the worksheet action.
 
 ### Current checkpoint review
 
-The latest local suites passed 278 script, 43 worksheet, 37 hook and 26
+The latest local suites passed 295 script, 47 worksheet, 45 hook and 26
 spinoff tests. A temporary replay of saved LULU evidence produced a report and
 client brief and passed the worksheet and final-report hooks. Semantic review
 was deliberately marked unavailable in that replay; it was not a new model
@@ -410,6 +422,6 @@ repository README. Credentials are never committed. The ready checks in `audits.
 
 This is a learning exercise, not financial advice.
 
-AI assistance: The team used model-provider tools and Codex for drafting, analysis and development. SEC EDGAR and LSEG supplied data. Automated checks and documented human audits cover defined samples; they do not establish that every claim has been checked by a person. The judgments are ours.
+AI assistance: The team used model-provider tools and Codex for drafting, analysis and development. SEC EDGAR, LSEG and Federal Reserve data via ALFRED supplied evidence. Automated checks and documented human audits cover defined samples; they do not establish that every claim has been checked by a person. The judgments are ours.
 
 Any remaining errors are my own.

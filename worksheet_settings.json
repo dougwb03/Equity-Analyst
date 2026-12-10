@@ -3,6 +3,7 @@
   "valuation": {
     "method": "forecast_dcf",
     "automatic_component_scenarios": true,
+    "equity_risk_premium": 0.05,
     "forecast": {
       "discount_rate": 0.1,
       "terminal_growth": 0.025,
@@ -18,6 +19,7 @@
     "sell_min_overvaluation": 0.2,
     "buy_min_financial_strength_signals": 3,
     "sell_requires_financial_weakness": true,
+    "sell_stress_min_overvaluation": 0.5,
     "cash_conversion_floor": 0.9,
     "debt_to_free_cash_flow_warning": 4.0
   },

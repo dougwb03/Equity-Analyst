@@ -227,6 +227,16 @@ operating cash flow less capital spending and stock compensation. This is not
 conventional FCFE. It assumes no net new borrowing and does not separately
 add cash or deduct debt. The low, base and high estimates use declared growth
 and discount-rate assumptions; a sensitivity changes the discount rate.
+For owner-earnings scenarios, the desk can estimate a company-specific equity
+discount rate from one year of aligned LSEG daily closes against SPY, a dated
+Federal Reserve ten-year Treasury yield, and a **5% assumed equity risk
+premium**. It uses the prior-day ALFRED vintage and only a Treasury observation
+published before the filing time. The prices are unadjusted and the beta can be
+unstable; the rate is a sensitivity, not a validated cost of equity. If the
+inputs are unavailable or unsuitable, the desk discloses and uses the configured
+10% rate. The component model retains its configured assumptions. Sources:
+[Federal Reserve H.15](https://www.federalreserve.gov/releases/h15/) and
+[ALFRED](https://alfred.stlouisfed.org/series?seid=DGS10).
 These estimates are not validated price targets. The saved worksheet and
 `forecast_valuation.json` state the method, source facts and limitations.
 
@@ -254,8 +264,11 @@ The owner-earnings approximation can support Buy, Hold or Sell under the
 worksheet policy when the hook checks the evidence and calculations. Buy
 requires the specified margin of safety, financial strength and no demonstrated
 revenue contraction. Sell requires the price to exceed the high estimate by
-the policy margin, plus revenue or guidance contraction and materially lower
-annual earnings. An unresolved component bridge or insufficient evidence
+the policy margin and either demand and earnings deterioration or a much
+larger gap to a favorable reinvestment stress. That stress assumes spending
+can return to an earlier share of revenue, stronger initial growth and a lower
+discount rate over a longer horizon. It is not a value ceiling, and may still
+miss required spending or excess cash. An unresolved component bridge or insufficient evidence
 produces a limit-based Hold. Convertible debt, loss-making cash flow and
 equity-method investments can require separate treatment. The hook checks the
 inputs and arithmetic; it does not validate future assumptions.
@@ -527,15 +540,15 @@ scope. Human review remains necessary. Owner-earnings values are conditional
 approximations, not validated price targets; a data-limit Hold is not an
 affirmative investment judgment.
 
-The latest local regression run passed 278 script, 43 worksheet, 37 hook and
+The latest local regression run passed 295 script, 47 worksheet, 45 hook and
 26 spinoff tests. A saved LULU replay generated a report and brief and passed
 both hooks with semantic review explicitly unavailable. This was not a new
 live-provider run, browser check, human audit or fresh-clone ready check of the
 latest snapshot. The earlier team ready checks remain in the audit record.
 
 AI assistance: The team used model-provider tools and Codex for drafting,
-analysis and development. SEC EDGAR and LSEG supplied data. Automated checks
-and the documented human audits cover defined samples; they do not establish
+analysis and development. SEC EDGAR, LSEG and Federal Reserve data via ALFRED
+supplied evidence. Automated checks and the documented human audits cover defined samples; they do not establish
 that every claim has been checked by a person. The team owns its judgments.
 
 ## Project-delivery status

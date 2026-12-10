@@ -22,14 +22,17 @@ def section(text: str, heading: str) -> str:
     return match.group(1).strip() if match else ''
 
 
-def withhold_legacy_peer_conclusions(report: str, peers: list[dict]) -> str:
+def withhold_legacy_peer_conclusions(report: str, peers: list[dict], target: dict | None = None) -> str:
     """Keep saved reports intact while withholding unvalidated historical peers."""
-    from scripts.peer_suitability import SCREEN_VERSION
+    from scripts.peer_suitability import SCREEN_VERSION, saved_mix_mismatch
     supported = [peer for peer in peers if peer.get('business_suitability') == 'supported']
-    if not peers or (supported and all(peer.get('business_screen_version') == SCREEN_VERSION for peer in supported)) or (not supported and any(peer.get('business_screen_version') == SCREEN_VERSION for peer in peers)):
+    mix_mismatch = bool(target and saved_mix_mismatch(target, peers))
+    if not mix_mismatch and (not peers or (supported and all(peer.get('business_screen_version') == SCREEN_VERSION for peer in supported)) or (not supported and any(peer.get('business_screen_version') == SCREEN_VERSION for peer in peers))):
         return report
-    explanation = ('Business comparability was not established under the current peer screen. '
-                   'The historical relative price and peer conclusion are withheld.')
+    explanation = (('The saved peers do not establish comparable retail and technology-infrastructure activities. '
+                    'The consolidated relative price and peer conclusion are withheld.') if mix_mismatch else
+                   ('Business comparability was not established under the current peer screen. '
+                    'The historical relative price and peer conclusion are withheld.'))
     for heading in ('Peer-relative valuation', 'Relative value analysis'):
         report = re.sub(r'(?ms)^## ' + re.escape(heading) + r'\s*\n.*?(?=^## |\Z)',
                         lambda _: f'## {heading}\n\n{explanation}\n\n', report, count=1)
@@ -246,6 +249,11 @@ def valuation_description(data: dict) -> str:
                 f"{higher['discount_rate']*100:.2f}% gives {higher['per_share']:.4f} per share.") in worksheet:
             text += (f" Holding other base assumptions fixed, {percent(lower['discount_rate'])} and {percent(higher['discount_rate'])} "
                      f"discount rates give {money(lower['per_share'])} and {money(higher['per_share'])} per share.")
+        stress = forecast.get('reinvestment_stress') or {}
+        amount = stress.get('per_share')
+        if (not isinstance(amount, bool) and isinstance(amount, (int, float)) and math.isfinite(amount)
+                and f"Favorable reinvestment stress: {amount:.4f} per share." in worksheet):
+            text += f" A favorable stress using earlier investment intensity and stronger growth gives {money(amount)} per share; it is not a value ceiling."
         return text
     return ('Illustrative valuation, low / base / high: ' + values +
             ' per share. The component model has unresolved equity-bridge limits; this is not a validated price target.')

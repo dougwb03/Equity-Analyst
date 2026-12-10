@@ -35,22 +35,32 @@ def extract_annual_balance(text: str, fiscal_end: str) -> dict:
     for h in headings:
         tail = text[h.end():h.end()+16000]
         date_match = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})', tail[:500], re.I)
-        if not date_match: continue
+        split_years = re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n', tail[:500], re.I)
+        if not date_match and not split_years: continue
         try:
-            if dt.datetime.strptime(' '.join(date_match.groups()), '%B %d %Y').date().isoformat() != fiscal_end: continue
+            if split_years:
+                first, second = int(split_years[3]), int(split_years[4])
+                if second != first + 1: continue
+                current = dt.datetime.strptime(f'{split_years[1]} {split_years[2]} {second}', '%B %d %Y').date().isoformat()
+                column = 2
+            else:
+                current = dt.datetime.strptime(' '.join(date_match.groups()), '%B %d %Y').date().isoformat()
+                column = 1
+            if current != fiscal_end: continue
         except ValueError: continue
-        end = re.search(r'(?im)^Commitments and contingencies\s*$', tail)
+        end = re.search(r'(?im)^Commitments and contingencies(?:\s*\(Note\s+\d+\))?\s*$', tail)
         if not end: continue
         body = tail[:end.start()]; scale = 1000 if h.group(1).lower() == 'thousands' else 1_000_000
         def row(label, section=body):
             pattern = r'(?im)^'+label+r'\s*\n\s*(?:\$\s*\n\s*)?([\d,]+|[—–-])\s*\n\s*(?:\$\s*\n\s*)?([\d,]+|[—–-])\s*(?:\n|$)'
             matches=list(re.finditer(pattern,section))
             if len(matches)!=1:return None
-            m=matches[0]; value=0 if m[1] in ('—','–','-') else int(m[1].replace(',',''))*scale
+            m=matches[0]; value=0 if m[column] in ('—','–','-') else int(m[column].replace(',',''))*scale
             pos=h.end()+tail.find(section)+m.start()
             return {'value':value,'line':text.count('\n',0,pos)+1,'label':m[0].splitlines()[0]}
         cash=row(r'Cash and cash equivalents')
         investments=row(r'Short.term investments')
+        marketable=row(r'Marketable securities')
         current=re.search(r'(?ims)^Current liabilities:?\s*\n(.*?)(?=^Long.term liabilities:?\s*$)',body)
         noncurrent=re.search(r'(?ims)^Long.term liabilities:?\s*\n(.*?)(?=^Total liabilities\s*$)',body)
         debt=None
@@ -58,7 +68,9 @@ def extract_annual_balance(text: str, fiscal_end: str) -> dict:
             c,n=row(r'Debt',current[1]),row(r'Debt',noncurrent[1])
             if c and n and not re.search(r'(?im)^.*(?:borrowings|notes payable|convertible|finance lease).*(?:debt|borrow|payable|convertible|lease)',current[1]+'\n'+noncurrent[1]):
                 debt={'value':c['value']+n['value'],'current':c,'noncurrent':n}
-        results.append({'cash':cash,'short_term_investments':investments,'aggregate_debt':debt,'period_end':fiscal_end})
+        result={'cash':cash,'short_term_investments':investments,'aggregate_debt':debt,'period_end':fiscal_end}
+        if marketable: result['marketable_securities'] = marketable
+        results.append(result)
     return results[0] if len(results)==1 else {}
 
 

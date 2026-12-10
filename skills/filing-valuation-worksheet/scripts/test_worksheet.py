@@ -30,6 +30,48 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_ascending_release_cash_flows_reconcile_to_annual_filing(self):
+        root = Path(__file__).resolve().parents[3]
+        run = root / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not run.exists():
+            self.skipTest('Saved release evidence unavailable')
+        facts = json.loads((run / 'facts.json').read_text())
+        selected = json.loads((run / '02_step_2_output.json').read_text())
+        text = (run / '8-K_exhibit_99_1.txt').read_text()
+        evidence = worksheet.release_ascending_trailing_cashflows(text, facts, selected['8-K']['accepted'])
+        self.assertEqual(evidence['period_end'], '2026-09-30')
+        self.assertEqual(evidence['capex'], [175670000000, 92297000000])
+        self.assertIsNone(worksheet.release_ascending_trailing_cashflows(text.replace('215,192', '215,191'), facts, selected['8-K']['accepted']))
+        self.assertIsNone(worksheet.release_ascending_trailing_cashflows(text, facts, '2026-09-01T00:00:00'))
+
+    def test_annual_release_requires_full_statement_and_reconciled_prior_year(self):
+        root = Path(__file__).resolve().parents[3]
+        run = root / 'runs/AAPL_2026-12-09_20-57-38_EST'
+        if not run.exists():
+            self.skipTest('Saved release evidence unavailable')
+        facts = json.loads((run / 'facts.json').read_text())
+        selection = json.loads((run / '02_step_2_output.json').read_text())
+        text = (run / '8-K_exhibit_99_1.txt').read_text()
+        result = worksheet.release_annual_cashflows(text, facts, selection['8-K']['accepted'])
+        self.assertEqual(result['period_end'], '2026-09-26')
+        self.assertEqual(result['cash_from_operations'], [145097000000, 111482000000])
+        self.assertIsNone(worksheet.release_annual_cashflows(text.replace('111,482', '111,481'), facts, selection['8-K']['accepted']))
+        self.assertIsNone(worksheet.release_annual_cashflows(text, facts, '2026-09-01T00:00:00'))
+        loss = worksheet.release_annual_cashflows(text.replace('132,175', '(132,175)'), facts, selection['8-K']['accepted'])
+        self.assertLess(loss['net_income'][0], 0)
+        from scripts.forecast_valuation import owner_earnings_forecast
+        result = owner_earnings_forecast(facts, 100, {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5}, interim=loss)
+        self.assertEqual(result['status'], 'not computed')
+        self.assertIn('latest annual losses', result['reason'])
+
+    def test_count_first_dated_cover_uses_common_outstanding_shares(self):
+        text = '123,456,789\nshares of common stock, par value $0.01 per share, outstanding as of July 22, 2026\n'
+        self.assertEqual(worksheet.extract_shares({'10-Q.txt': text})[0], 123456789)
+        self.assertIsNone(worksheet.extract_shares({'10-Q.txt': text.replace('July 22', 'February 30')})[0])
+        self.assertIsNone(worksheet.extract_shares({'10-Q.txt': text.replace('common stock', 'preferred stock')})[0])
+        selection = {'10-Q': {'accepted': '2026-08-05 08:00:00'}, '8-K': {'accepted': '2026-10-29 08:00:00'}}
+        self.assertIsNone(worksheet.extract_shares({'10-Q.txt': text.replace('July 22', 'October 30')}, selection)[0])
+
     def test_judgment_rejects_cash_spending_claim_that_conflicts_with_facts(self):
         strength = {'confirmed': ['positive operating income', 'positive cash-flow proxy'], 'weaknesses': []}
         result = worksheet.checked_judgment("The company's capital spending exceeds its cash generation.", strength, '')
@@ -70,6 +112,16 @@ class WorksheetTests(unittest.TestCase):
         self.assertEqual(worksheet.recommendation(150,60,strength,config,90,case)[0],'Hold')
         case['inputs']['net_income_current']=70
         self.assertEqual(worksheet.recommendation(100,60,strength,config,90,case)[0],'Hold')
+
+    def test_extreme_gap_to_reinvestment_stress_can_support_sell_without_decline(self):
+        config = {'valuation': {'method': 'forecast_dcf'}, 'decision_policy': {**SETTINGS['decision_policy'], 'sell_stress_min_overvaluation': .5}}
+        case = {'status': 'computed', 'model': 'owner_earnings_scenarios', 'historical_growth': .10,
+                'guidance_growth': None, 'inputs': {'net_income_current': 110, 'net_income_prior': 100},
+                'reinvestment_stress': {'per_share': 100}}
+        self.assertEqual(worksheet.recommendation(250, 60, {}, config, 90, case)[0], 'Sell')
+        self.assertEqual(worksheet.recommendation(150, 60, {}, config, 90, case)[0], 'Hold')
+        del case['reinvestment_stress']
+        self.assertEqual(worksheet.recommendation(250, 60, {}, config, 90, case)[0], 'Hold')
     def make_run(self, root: Path, close_available=True):
         run = root / "saved_run"
         run.mkdir()

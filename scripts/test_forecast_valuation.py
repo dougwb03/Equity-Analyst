@@ -35,6 +35,38 @@ class ForecastValuationTests(unittest.TestCase):
             forecast_value(**args)
 
 class OwnerEarningsTests(unittest.TestCase):
+    def test_latest_cash_flow_anchor_does_not_average_away_growth(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {}}
+        for key, current, prior in [('total_revenue', 120, 100), ('cash_from_operations', 50, 30), ('capex', 10, 10), ('stock_compensation', 5, 5), ('net_income', 25, 20)]:
+            facts['concepts'][key] = {'current': {'val': current, 'start': '2025-01-01', 'end': '2025-12-31'},
+                                      'prior': {'val': prior, 'start': '2024-01-01', 'end': '2024-12-31'}}
+        result = owner_earnings_forecast(facts, 10, {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5})
+        self.assertEqual(result['status'], 'computed')
+        self.assertEqual(result['anchor_method'], 'latest')
+        self.assertEqual(result['base_cash'], 35)
+        facts['concepts']['cash_from_operations']['prior']['val'] = 10
+        recovered = owner_earnings_forecast(facts, 10, {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5})
+        self.assertEqual(recovered['status'], 'computed')
+        self.assertEqual(recovered['base_cash'], 35)
+        config = {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5}
+        reversed_case = owner_earnings_forecast(facts, 10, config, reference_price=result['mid'])
+        self.assertAlmostEqual(reversed_case['implied_initial_cash_growth'], result['initial_growth'])
+        self.assertNotIn('implied_initial_cash_growth', owner_earnings_forecast(facts, 10, config, reference_price=None))
+
+    def test_reinvestment_stress_keeps_spending_and_stock_compensation(self):
+        from scripts.forecast_valuation import owner_earnings_forecast
+        facts = {'fiscal_year_end': '2025-12-31', 'prior_fiscal_year_end': '2024-12-31', 'concepts': {}}
+        for key, current, prior in [('total_revenue', 120, 100), ('cash_from_operations', 50, 40), ('capex', 30, 10), ('stock_compensation', 5, 4), ('net_income', 25, 20)]:
+            facts['concepts'][key] = {'current': {'val': current, 'start': '2025-01-01', 'end': '2025-12-31'}, 'prior': {'val': prior, 'start': '2024-01-01', 'end': '2024-12-31'}}
+        config = {'terminal_growth': .025, 'discount_rate': .1, 'discount_spread': .02, 'forecast_years': 5}
+        result = owner_earnings_forecast(facts, 10, config)
+        self.assertEqual(result['base_cash'], 15)
+        self.assertEqual(result['reinvestment_stress']['capex_anchor'], 12)
+        self.assertEqual(result['reinvestment_stress']['cash_anchor'], 33)
+        self.assertEqual(result['reinvestment_stress']['years'], 10)
+        self.assertGreater(result['reinvestment_stress']['per_share'], result['high'])
+
     def test_missing_prior_or_current_fact_is_not_treated_as_zero_or_python_error(self):
         from scripts.forecast_valuation import owner_earnings_forecast
         for period in ('current', 'prior'):
@@ -122,7 +154,28 @@ class FilingForecastTests(unittest.TestCase):
         cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'dilution_rate': .02, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
         result = filing_forecast(facts,100,cfg)
         self.assertEqual(result['dilution_rate'], 0)
-        self.assertAlmostEqual(result['cash_margin'], (200 * .79 + 30 - 40) / 1000)
+        self.assertEqual(result['cash_margin_basis'], 'net_capex_allocation_v1')
+        self.assertAlmostEqual(result['cash_margin'], 200 * .79 / 1000)
+
+    def test_growth_reinvestment_is_not_added_again_to_all_historical_net_capex(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1100, 1000), 'operating_income': (200, None), 'depreciation': (20, None), 'capex': (100, None), 'cash_and_equivalents': (100, None), 'marketable_securities': (50, None), 'long_term_debt': (30, None), 'current_debt': (10, None), 'short_term_debt': (0, None)}
+        facts = {'concepts': {k: {'current': {'val': v}, 'prior': {'val': p} if p is not None else None} for k, (v, p) in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts, 100, cfg)
+        self.assertEqual(result['status'], 'computed')
+        self.assertEqual(result['residual_net_capex'], 30)
+        self.assertAlmostEqual(result['cash_margin'], (200 * .79 - 30) / 1100)
+
+    def test_positive_profit_with_high_growth_spending_can_use_explicit_reinvestment_scenario(self):
+        from scripts.forecast_valuation import filing_forecast
+        vals = {'total_revenue': (1000, 500), 'operating_income': (100, None), 'depreciation': (10, None), 'capex': (150, None), 'cash_and_equivalents': (100, None), 'marketable_securities': (50, None), 'long_term_debt': (30, None), 'current_debt': (10, None), 'short_term_debt': (0, None)}
+        facts = {'concepts': {k: {'current': {'val': v}, 'prior': {'val': p} if p is not None else None} for k, (v, p) in vals.items()}}
+        cfg = {'discount_rate': .1, 'terminal_growth': .02, 'tax_rate': .21, 'reinvestment_rate': .5, 'growth_cap': .4, 'forecast_years': 5}
+        result = filing_forecast(facts, 100, cfg)
+        self.assertEqual(result['status'], 'computed')
+        self.assertEqual(result['residual_net_capex'], 0)
+        self.assertGreater(result['scenarios']['base']['rows'][0]['reinvestment'], 0)
 
     def test_misaligned_balance_sheet_dates_are_not_combined(self):
         from scripts.forecast_valuation import filing_forecast

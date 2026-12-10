@@ -14,6 +14,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CompanyPositionTests(unittest.TestCase):
+    def test_diversified_saved_business_and_split_sales_are_supported(self):
+        from scripts.company_position import build
+        run = ROOT / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not run.exists():
+            self.skipTest('Saved filing evidence unavailable')
+        overview, market = build(run)
+        for phrase in ('seller programs', 'online and physical stores', 'developers and enterprises', 'advertising services'):
+            self.assertIn(phrase, overview.lower())
+        self.assertIn('It increased 12% to $201.9 billion', overview)
+        self.assertIn('AWS segment sales increased 39%', overview)
+        self.assertIn('compare segment operating income and investment needs', overview)
+        self.assertIn('Demand momentum: 4/5', market)
+        facts = json.loads((run / 'facts.json').read_text())
+        report = agent_team.source_gate('## Overview\n' + overview + '\n## Market Positioning and Growth Outlook\n' + market, run, facts)
+        self.assertFalse([row for row in agent_team.verification_rows(report, run, facts) if row['mark'] != 'correct'])
+
     def test_business_and_sales_channel_are_selected_from_cited_filing_lines(self):
         from scripts.company_position import build
         with tempfile.TemporaryDirectory() as tmp:

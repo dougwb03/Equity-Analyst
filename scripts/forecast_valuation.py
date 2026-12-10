@@ -10,7 +10,7 @@ import math
 from datetime import date
 
 
-def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, guidance_growth: float | None = None, interim: dict | None = None) -> dict:
+def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, guidance_growth: float | None = None, interim: dict | None = None, reference_price: float | None = None, discount_rate_override: float | None = None) -> dict:
     """Value equity cash flows when an enterprise-value bridge is incomplete.
 
     CFO is after interest. Subtract capex and share compensation, assume debt
@@ -57,6 +57,8 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
         prior = values['cash_from_operations_prior'] - values['capex_prior'] - values['stock_compensation_prior']
         historical_growth = values['total_revenue_current']/values['total_revenue_prior']-1
         if interim:
+            if interim.get('period_kind') == 'annual' and min(interim['net_income']) <= 0:
+                raise ValueError('latest annual losses require a separately supported recovery forecast')
             # Latest annual + current nine months - comparable prior nine months.
             ttm = {k:values[k+'_current']+interim[k][0]-interim[k][1]
                    for k in ('total_revenue','cash_from_operations','capex','stock_compensation')}
@@ -64,14 +66,18 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
             prior=current
             current=ttm['cash_from_operations']-ttm['capex']-ttm['stock_compensation']
             historical_growth=ttm['total_revenue']/values['total_revenue_current']-1
-        if min(current, prior) <= 0:
-            raise ValueError('nonpositive owner cash flow requires a separately supported recovery forecast')
-        base_cash = min(current, (current+prior)/2)
+        if current <= 0:
+            raise ValueError('cash from operations less capital spending and stock compensation is nonpositive; a supported recovery forecast is needed')
+        # Start with the latest complete period. Averaging only when cash flow
+        # rises creates a persistent downward bias; scenarios show uncertainty.
+        base_cash = current
         if guidance_growth is not None and (not math.isfinite(guidance_growth) or not -.5 <= guidance_growth <= .5):
             raise ValueError('guidance growth is invalid')
         initial = max(-.10, min(.25, guidance_growth if guidance_growth is not None else historical_growth))
         try:
             terminal, rate, spread, years = float(config['terminal_growth']), float(config['discount_rate']), float(config['discount_spread']), int(config['forecast_years'])
+            if discount_rate_override is not None:
+                rate = float(discount_rate_override)
         except (KeyError, TypeError, ValueError, OverflowError):
             raise ValueError('forecast assumptions are missing or invalid') from None
         if not 2 <= years <= 20 or not 0 <= terminal < min(rate-spread, rate-.01) or spread < 0:
@@ -90,10 +96,45 @@ def owner_earnings_forecast(facts: dict, shares: float | None, config: dict, gui
         sensitivity = {name: calculate(initial, rate+offset) for name,offset in (('lower_rate',-.01),('higher_rate',.01))}
         result = [cases[x]['per_share'] for x in ('low','base','high')]
         if not result[0] <= result[1] <= result[2]: raise ValueError('scenario values are not ordered')
-        return {'status':'computed','model':'owner_earnings_scenarios','inputs':values,'shares':shares,
-                'base_cash':base_cash,'historical_growth':historical_growth,'guidance_growth':guidance_growth,
+        output = {'status':'computed','model':'owner_earnings_scenarios','inputs':values,'shares':shares,
+                'base_cash':base_cash,'anchor_method':'latest','historical_growth':historical_growth,'guidance_growth':guidance_growth,
                 'initial_growth':initial,'interim_evidence':interim,'low':result[0],'mid':result[1],'high':result[2],
                 'scenarios':cases,'discount_sensitivity':sensitivity}
+        # Favorable reinvestment stress, not a target: retain capital spending
+        # at the lower of the latest or preceding annual share of revenue,
+        # use stronger growth and a lower discount rate over a longer horizon.
+        current_revenue = ttm['total_revenue'] if interim else values['total_revenue_current']
+        current_cfo = ttm['cash_from_operations'] if interim else values['cash_from_operations_current']
+        current_capex = ttm['capex'] if interim else values['capex_current']
+        current_stock = ttm['stock_compensation'] if interim else values['stock_compensation_current']
+        prior_revenue = values['total_revenue_current'] if interim else values['total_revenue_prior']
+        prior_capex = values['capex_current'] if interim else values['capex_prior']
+        stress_capex = min(current_capex, current_revenue * prior_capex / prior_revenue)
+        stress_cash = current_cfo - stress_capex - current_stock
+        stress_growth = max(.10, min(.25, historical_growth + .05))
+        stress_years, stress_rate = max(10, years), rate - spread
+        if stress_cash > 0:
+            flow, pv = stress_cash, 0.
+            for i in range(stress_years):
+                g = stress_growth + (terminal - stress_growth) * i / (stress_years - 1)
+                flow *= 1 + g
+                pv += flow / (1 + stress_rate) ** (i + 1)
+            tv = flow * (1 + terminal) / (stress_rate - terminal) / (1 + stress_rate) ** stress_years
+            output['reinvestment_stress'] = {'cash_anchor': stress_cash, 'capex_anchor': stress_capex,
+                'growth': stress_growth, 'years': stress_years, 'discount_rate': stress_rate,
+                'per_share': (pv + tv) / shares}
+        # This reverses the same cash-flow model; it is not a market forecast.
+        if isinstance(reference_price, (int, float)) and not isinstance(reference_price, bool) and math.isfinite(reference_price) and reference_price > 0:
+            lower, upper = -.9, 2.0
+            if calculate(lower, rate)['per_share'] <= reference_price <= calculate(upper, rate)['per_share']:
+                for _ in range(80):
+                    mid = (lower + upper) / 2
+                    if calculate(mid, rate)['per_share'] < reference_price:
+                        lower = mid
+                    else:
+                        upper = mid
+                output['implied_initial_cash_growth'] = (lower + upper) / 2
+        return output
     except KeyError as exc:
         return {'status':'not computed','reason':'missing or incomplete annual ' + str(exc.args[0]).replace('_', ' '),'inputs':values}
     except ValueError as exc:
@@ -142,8 +183,10 @@ def forecast_value(*, revenue: float, cash_margin: float, growth_rates: list[flo
 def filing_forecast(facts: dict, shares: float | None, config: dict, reference_price: float | None = None) -> dict:
     """Build an explicit, assumption-driven operating forecast from annual facts.
 
-    Treat reported capital expenditure as maintenance spending; incremental
-    reinvestment is an explicit fraction of additional revenue. GAAP operating
+    Allocate reported net capital spending between an assumed growth component
+    and a residual. Incremental reinvestment is an explicit fraction of
+    additional revenue. This allocation is a scenario, not an issuer-reported
+    maintenance/growth split. GAAP operating
     income retains employee equity compensation as an ongoing economic cost;
     future grants are not also modeled as perpetual share dilution. Outstanding
     awards and option proceeds require a separate equity-claims adjustment.
@@ -168,9 +211,8 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         limits.append('convertible debt requires a settlement and dilution model')
     if all(inputs[k] is not None for k in ('operating_income', 'depreciation', 'capex')):
         operating = inputs['operating_income']
-        proxy = operating - max(0.0, operating) * float(config['tax_rate']) + inputs['depreciation'] - inputs['capex']
-        if proxy <= 0:
-            limits.append('nonpositive operating cash-flow proxy requires an explicit recovery model')
+        if operating <= 0:
+            limits.append('operating income is nonpositive; a supported recovery model is needed')
     equity_method = get('equity_method_investments')
     if equity_method is not None and equity_method != 0:
         inputs['equity_method_investments'] = equity_method
@@ -210,9 +252,15 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         return {'status': 'not computed', 'reason': 'negative asset, debt, or expense input requires manual review', 'inputs': inputs}
     tax_rate = float(config['tax_rate'])
     tax = max(0.0, inputs['operating_income']) * tax_rate
-    pre_reinvestment = inputs['operating_income'] - tax + inputs['depreciation'] - inputs['capex']
+    # Last year's total capex can already include growth investment. Do not
+    # treat all of it as maintenance and then charge the same growth again.
+    # The assumed growth allocation is capped at reported net capex; it is
+    # not a claim that the company disclosed a maintenance/growth split.
+    historical_growth_investment = max(0., revenue - prior) * float(config['reinvestment_rate'])
+    residual_net_capex = max(0., inputs['capex'] - inputs['depreciation'] - historical_growth_investment)
+    pre_reinvestment = inputs['operating_income'] - tax - residual_net_capex
     if pre_reinvestment <= 0:
-        return {'status': 'not computed', 'reason': 'nonpositive operating cash-flow proxy requires an explicit recovery model', 'inputs': inputs}
+        return {'status': 'not computed', 'reason': 'operating income after assumed tax plus depreciation less capital spending is nonpositive; a supported recovery model is needed', 'inputs': inputs}
     margin = pre_reinvestment / revenue
     net_cash = inputs['cash_and_equivalents'] + inputs['marketable_securities'] - inputs['long_term_debt'] - inputs['current_debt'] - inputs['short_term_debt']
     growth = min(float(config['growth_cap']), max(-0.2, revenue / prior - 1))
@@ -240,6 +288,7 @@ def filing_forecast(facts: dict, shares: float | None, config: dict, reference_p
         return {'status': 'not computed', 'reason': 'terminal operating cash flow is not positive under the assumptions', 'inputs': inputs}
     values = {k: v['equity_per_share'] for k,v in scenarios.items()}
     result = {'status': 'computed', 'low': min(values.values()), 'mid': values['base'], 'high': max(values.values()), 'inputs': inputs, 'net_cash': net_cash,
+              'cash_margin_basis': 'net_capex_allocation_v1', 'residual_net_capex': residual_net_capex,
               'initial_growth': growth, 'cash_margin': margin, 'tax': tax, 'dilution_rate': dilution, 'assumptions': dict(config), 'scenarios': scenarios}
     if isinstance(reference_price, (int, float)) and not isinstance(reference_price, bool) and math.isfinite(reference_price) and reference_price > 0:
         base_rates = [row['growth'] for row in scenarios['base']['rows']]

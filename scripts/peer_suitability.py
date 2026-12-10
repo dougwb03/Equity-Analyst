@@ -84,6 +84,26 @@ def comparable_evidence(target: dict, peer: dict) -> tuple[set[str], set[str], s
     return business - NONPRODUCT - exited, revenue, revenue - NONPRODUCT - exited
 
 
+def mixed_retail_and_infrastructure(profile: dict) -> bool:
+    """Identify two distinct disclosed revenue activities, not incidental cloud use."""
+    evidence = profile.get('revenue_evidence') or profile.get('mix_revenue_evidence') or profile.get('revenue_excerpt') or ''
+    text = ' '.join(str(evidence).split()).lower()
+    retail = (re.search(r'\bthird.party sellers?\b', text)
+              or (re.search(r'\b(?:retail|e.commerce|online stores?)\b', text)
+                  and re.search(r'\b(?:merchandise|fulfillment|consumer goods|grocery)\b', text)))
+    infrastructure = re.search(r'\b(?:cloud (?:computing|infrastructure|services?)|(?:compute|computing)[^.;]{0,100}\bstorage[^.;]{0,100}\bdatabase)\b', text)
+    return bool(retail and infrastructure)
+
+
+def saved_mix_mismatch(target: dict, peers: list[dict]) -> bool:
+    """Refuse a saved consolidated comparison when a second business is unchecked."""
+    profile = target.get('business_profile') or {}
+    if not mixed_retail_and_infrastructure(profile):
+        return False
+    supported = [p for p in peers if p.get('business_suitability') == 'supported']
+    return bool(supported and any(not mixed_retail_and_infrastructure(p.get('business_evidence') or {}) for p in supported))
+
+
 def announced_exits(text: str) -> list[str]:
     """Identify explicitly announced product or business exits, not speculation."""
     found = set()
@@ -101,6 +121,8 @@ def compare(target: dict, peer: dict) -> tuple[bool, str]:
     if len(a)<150 or len(b)<150:
         return False, 'principal business description is unavailable'
     target_revenue, peer_revenue = target.get('revenue_evidence',''), peer.get('revenue_evidence','')
+    if mixed_retail_and_infrastructure(target) != mixed_retail_and_infrastructure(peer):
+        return False, 'the filings do not establish comparable consolidated retail and technology-infrastructure revenue activities'
     common,revenue_common,revenue_specific=comparable_evidence(target,peer)
     if not target_revenue or not peer_revenue or len(revenue_common)<2:
         return False, 'comparable revenue sources are not established from the annual filings'

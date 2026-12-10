@@ -140,13 +140,26 @@ def build(run_dir: Path):
             and not re.search(r'year.over.year|year over year', result[1], re.I)
             and not (period and re.search(r'compar(?:ed|ison).*corresponding period', period[1], re.I))):
         result = None
+    split_measure = None
+    if not result:
+        for index, raw in enumerate(release[:-1]):
+            label = ' '.join(raw.split())
+            following = ' '.join(release[index + 1].split())
+            if (re.fullmatch(r'(?:net|total) sales', label, re.I)
+                    and re.match(r'^(?:increased|decreased) \d+(?:\.\d+)?% to \$[\d,.]+ (?:million|billion) in the (?:first|second|third|fourth) quarter, compared with \$[\d,.]+ (?:million|billion) in (?:first|second|third|fourth) quarter 20\d{2}', following, re.I)):
+                sentence = re.split(r'\.\s+(?=[A-Z])', following, maxsplit=1)[0].rstrip('.') + '.'
+                split_measure = (index + 1, label)
+                result = (index + 2, 'It ' + sentence)
+                break
+        if split_measure and not period:
+            period = pick(release, [r'^.{0,120}today announced financial results for its .*quarter ended'], max_len=400)
     channels = pick(annual, [r'^we generate net revenue .*through', r'^we sell our platform primarily through', r'^we sell (?:our |finished )?products? primarily through', r'^the company.s customers .*the company sells.*through', r'^our concentrate operations .*generate net operating revenues'], max_len=2000)
     revenue_model = pick(annual, [r'^subscription revenue (?:is|consists|primarily|includes|represented)', r'^.*(?:software.based subscription revenue|revenue associated with .* consists of)'], max_len=700)
     products = pick(annual, [r'^our (?:digital media )?products.*\b(?:include|help|consist)', r'^our products include'], max_len=2500)
     geographic = pick(release, [r'^(?:americas|international|north america|europe|asia) (?:net )?revenues? (?:increased|decreased|grew|declined)'])
     guidance = pick(release, [r'^(?:for .*?,?\s*)?(?:the )?company (?:now )?expects (?:net |total |product )?revenue'], max_len=550)
     activity = pick(release, [r'^comparable sales (?:increased|decreased|grew|declined)', r'^(?:net|total) revenues?\s+(?:increased|decreased|grew|declined)\s+\d', r'^product revenue of .*year.over.year.*growth', r'^\w+ achieved (?:record )?revenue of .*year.over.year growth'], min_len=25, max_len=450)
-    if not activity and result and re.search(r'\b(?:quarterly revenue of|revenue was)\b', result[1], re.I):
+    if not activity and result and (split_measure or re.search(r'\b(?:quarterly revenue of|revenue was)\b', result[1], re.I)):
         activity = result
     action = pick(release, [r'^the company plans to (?:exit|open|expand|invest|launch)', r'^grew total customers .*year.over.year'], max_len=1000)
     strength = pick(release, [r'^income from operations (?:increased|decreased|grew|declined)', r'^operating margin was', r'^net revenue retention rate'], max_len=450)
@@ -156,6 +169,20 @@ def build(run_dir: Path):
         if re.match(r'^(?:the company designs?|with .{0,200}\bmanufacturer of\b)', text, re.I):
             text = re.split(r'(?<!\d)\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
         overview.append('Annual filing, business model: ' + cite((business[0], text), '10-K.txt'))
+    activities = [pick(annual, [pattern], max_len=1200) for pattern in (
+        r'^we serve consumers through (?:our )?(?:online and physical )?stores',
+        r'^we serve developers and enterprises .* through ',
+        r'^we provide advertising services to ')]
+    activities = [item for item in activities if item and (not business or item[0] != business[0])]
+    if len(activities) >= 2:
+        segments = pick(annual, [r'^we have organized our operations into .*segments'], max_len=700)
+        if segments:
+            first = re.split(r'(?<!\d)\.\s+(?=[A-Z])', segments[1], maxsplit=1)[0].rstrip('.') + '.'
+            overview.append('Annual filing, operating segments: ' + cite((segments[0], first), '10-K.txt'))
+        for item in activities:
+            first = re.split(r'(?<!\d)\.\s+(?=[A-Z])', item[1], maxsplit=1)[0].rstrip('.') + '.'
+            if len(first) <= 350:
+                overview.append('Annual filing, business activity: ' + cite((item[0], first), '10-K.txt'))
     if channels:
         sentences = re.split(r'(?<!\d)\.\s+(?=[A-Z])', channels[1])
         first = next((part for part in sentences if re.search(r'\b(?:sell|sells|generate|generates)\b.*\bthrough\b', part, re.I)), sentences[0]).rstrip('.') + '.'
@@ -175,8 +202,21 @@ def build(run_dir: Path):
             overview.append('Annual filing, revenue source: ' + cite((revenue_model[0], sentence), '10-K.txt'))
     if period:
         overview.append('Latest release, period: ' + cite(period, '8-K_exhibit_99_1.txt'))
+    if split_measure:
+        overview.append('Latest release, reported measure: ' + cite(split_measure, '8-K_exhibit_99_1.txt'))
     if result:
         overview.append('Latest release, reported result: ' + cite(result, '8-K_exhibit_99_1.txt'))
+    segment_results = []
+    for index, raw in enumerate(release, 1):
+        text = ' '.join(raw.split())
+        if re.match(r'^[A-Za-z][\w .&-]{1,60} segment (?:net )?sales (?:increased|decreased) \d+(?:\.\d+)?% year.over.year to \$[\d,.]+ (?:million|billion)', text, re.I):
+            first = re.split(r'\.\s+(?=[A-Z])', text, maxsplit=1)[0].rstrip('.') + '.'
+            segment_results.append((index, first))
+        if len(segment_results) == 3:
+            break
+    if len(segment_results) >= 2:
+        overview.extend('Latest release, segment sales: ' + cite(item, '8-K_exhibit_99_1.txt') for item in segment_results)
+        overview.append('Investor interpretation: Different segment growth rates can change the business mix; compare segment operating income and investment needs as well as sales.')
     if geographic:
         overview.append('Geographic result: ' + cite(geographic, '8-K_exhibit_99_1.txt'))
     if action and re.search(r'plans to exit', action[1], re.I):
@@ -209,6 +249,10 @@ def build(run_dir: Path):
             score = 2 if change < 0 else 4 if change >= 10 else 3
             if guidance and re.search(r'\brepresenting a decline of \d+(?:\.\d+)?%', guidance[1], re.I):
                 score = min(score, 2)
+            if split_measure:
+                if period:
+                    market.append('Recent comparison period: ' + cite(period, '8-K_exhibit_99_1.txt'))
+                market.append('Recent reported measure: ' + cite(split_measure, '8-K_exhibit_99_1.txt'))
             if period and period[0] != activity[0] and re.match(r'^revenue was ', activity[1], re.I):
                 market.append('Recent comparison period: ' + cite(period, '8-K_exhibit_99_1.txt'))
             market.append(f'**Demand momentum: {score}/5** — Recent comparable demand: ' + cite(activity, '8-K_exhibit_99_1.txt'))

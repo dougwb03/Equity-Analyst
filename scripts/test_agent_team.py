@@ -11,6 +11,19 @@ SPEC.loader.exec_module(agent_team)
 
 
 class AgentTeamTests(unittest.TestCase):
+    def test_unsourced_advisor_claims_use_disclosed_segment_and_risk_evidence(self):
+        root = Path(__file__).parents[1]
+        run = root / 'runs/AMZN_2026-12-09_21-17-27_EST'
+        if not run.exists(): self.skipTest('Saved filing evidence unavailable')
+        facts = agent_team.json.loads((run / 'facts.json').read_text())
+        report = ('## Investment Recommendation\n\n**Main support:** Uncited claim.\n\n'
+                  '**Main risk:** Uncited claim.\n\n**Monitor:** Uncited claim.\n')
+        result = agent_team.repair_advisor_evidence(report, run, facts)
+        self.assertIn('AWS segment sales increased 39%', result)
+        self.assertIn('One risk disclosed in the annual filing', result)
+        self.assertNotIn('Uncited claim', result)
+        self.assertFalse([row for row in agent_team.verification_rows(result, run, facts) if row['mark'] != 'correct'])
+
     def test_semantic_review_conflicting_with_saved_current_year_is_disclosed_and_saved(self):
         facts={'fiscal_year_end':'2026-06-30','prior_fiscal_year_end':'2025-06-30','concepts':{'total_revenue':{'current':{'end':'2026-06-30','val':10},'prior':{'end':'2025-06-30','val':9}}}}
         raw='There are no comparable annual results provided in the filings for the current fiscal year (2026).'

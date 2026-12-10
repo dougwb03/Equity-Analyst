@@ -1,10 +1,18 @@
 import tempfile
 import unittest
 from pathlib import Path
-from scripts.release_balance_sheet import extract_release_balance
+from scripts.release_balance_sheet import extract_annual_balance, extract_release_balance
 
 
 class ReleaseBalanceTests(unittest.TestCase):
+    def test_annual_ascending_columns_select_latest_marketables(self):
+        text = ('CONSOLIDATED BALANCE SHEETS\n(in millions, except per share data)\nDecember 31,\n2024\n2025\n'
+                'Cash and cash equivalents\n1\n2\nMarketable securities\n3\n4\nCommitments and contingencies (Note 7)\n')
+        result = extract_annual_balance(text, '2025-12-31')
+        self.assertEqual(result['cash']['value'], 2_000_000)
+        self.assertEqual(result['marketable_securities']['value'], 4_000_000)
+        self.assertEqual(extract_annual_balance(text, '2024-12-31'), {})
+
     def test_explicit_debt_lines_are_separate_and_absence_is_not_zero(self):
         html = '''<p>Condensed Consolidated Balance Sheets</p><p>(in millions)</p><table>
         <tr><td>October 31, 2026</td><td>January 31, 2026</td></tr>
