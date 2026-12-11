@@ -12,7 +12,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, latest_release_profile, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, withhold_legacy_peer_conclusions, scenario_cards, investment_snapshot
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, latest_release_profile, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, withhold_legacy_peer_conclusions, scenario_cards, investment_snapshot, recommendation_reasons
 from desk import sanitize_client_text
 import os
 import shlex
@@ -371,10 +371,7 @@ with dashboard_tab:
             semantic_status = json.loads(semantic.read_text(encoding='utf-8')).get('status')
         except (OSError, ValueError, AttributeError):
             semantic_status = None
-        if report.name != 'final_desk_report.md' or not (report.parent / 'verified_report.md').exists():
-            st.warning('This saved report may be incomplete. Check the verification records before relying on it.')
-        if semantic_status != 'completed':
-            st.warning('Some research checks are incomplete. Review the Final Desk Report before relying on this result.')
+        st.subheader('Investment Recommendation')
         if not recommendation:
             st.warning("The worksheet recommendation is unavailable. Open the technical report and verify the run before using it.")
         else:
@@ -387,12 +384,17 @@ with dashboard_tab:
                 st.markdown(report_for_page(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}"))
             cols = st.columns([1, 3])
             cols[0].metric("Worksheet recommendation", recommendation.upper())
-            cols[1].markdown('<div class="decision-copy"><p><strong>Why this view:</strong> '
-                             + html.escape(data['rationale'].replace('\\$', '$')) + '</p></div>', unsafe_allow_html=True)
+            points = recommendation_reasons(data['rationale'].replace('\\$', '$'))
+            cols[1].markdown('<div class="decision-copy"><p><strong>Why this view:</strong></p><ul>'
+                             + ''.join('<li>' + html.escape(point) + '</li>' for point in points) + '</ul></div>', unsafe_allow_html=True)
             st.caption("This model-based research conclusion does not guarantee the estimated value or future return.")
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', data['rationale'], re.I):
                 st.info("This Hold reflects a valuation or evidence limitation. It is not necessarily an affirmative investment view.")
+        if report.name != 'final_desk_report.md' or not (report.parent / 'verified_report.md').exists():
+            st.warning('This saved report may be incomplete. Check the verification records before relying on it.')
+        if semantic_status != 'completed':
+            st.warning('Some research checks are incomplete. Review the Final Desk Report before relying on this result.')
         synthesis_path = report.parent / 'investment_synthesis.md'
         if synthesis_path.exists():
             synthesis_text = synthesis_path.read_text(encoding='utf-8', errors='replace')

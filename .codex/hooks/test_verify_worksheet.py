@@ -14,6 +14,23 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_final_report_rejects_tampered_opening_and_filing_inventory(self):
+        import desk
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/WMT_2026-12-10_19-00-00_EST_acceptance'
+        if not source.exists(): self.skipTest('Saved acceptance evidence unavailable')
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            sheet = sorted(run.glob('worksheet_*.md'))[-1]
+            report = desk.final_report(run, 'WMT', {})
+            settings, market = repo/'worksheet_settings.json', run/'market_data.json'
+            self.assertEqual(checker.verify_final_report(report, sheet, settings, market), [])
+            original = report.read_text()
+            report.write_text(original.replace('**Recommendation: Hold.**', '**Recommendation: Buy.**', 1))
+            self.assertIn('opening recommendation', ' '.join(checker.verify_final_report(report, sheet, settings, market)))
+            report.write_text(original.replace('Filings read: ', 'Filings removed: '))
+            self.assertIn('filing inventory', ' '.join(checker.verify_final_report(report, sheet, settings, market)))
+
     def test_adjusted_beta_is_checked_against_saved_prices_and_setting(self):
         repo = Path(__file__).resolve().parents[2]
         source = repo / 'runs/AVGO_2026-12-10_14-43-19_EST'
@@ -745,7 +762,7 @@ class WorksheetHookTests(unittest.TestCase):
             report.write_text("Revenue: 100\n")
             self.assertEqual(
                 checker.verify_final_report(report, sheet, root / "settings.json", root / "market.json"),
-                ["refused: final report has no first-line filing list"],
+                ["refused: final report opening is not recognized"],
             )
 
     def test_final_report_refuses_an_edited_team_report_amount(self):

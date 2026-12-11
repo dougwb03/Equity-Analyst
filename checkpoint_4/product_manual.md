@@ -122,6 +122,11 @@ must also contain saved filing text, `facts.json`, and
 desk reports `not known` or `not computed`; a user must not insert a replacement
 number manually.
 
+The Dashboard and final report begin with **Investment Recommendation**.
+They display the worksheet action and its own reasons; the report places the
+filing inventory and verification record after the supporting research. If
+the worksheet establishes fewer reasons, the display does not invent more.
+
 ## Client method and limits
 
 The worksheet can calculate operating-cash-flow component scenarios even when

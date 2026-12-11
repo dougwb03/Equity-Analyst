@@ -224,7 +224,9 @@ class DeskTests(unittest.TestCase):
             self.assertIn("## Peer-relative valuation", text)
             self.assertIn("## Guidance credibility monitor", text)
             self.assertIn("## Verification record", text)
-            self.assertLess(text.index("## Client decision"), text.index("## Verification record"))
+            self.assertTrue(text.startswith('# Final desk report: TEST\n\n## Investment Recommendation\n'))
+            self.assertLess(text.index("## Investment Recommendation"), text.index("Filings read:"))
+            self.assertLess(text.index("## Investment Recommendation"), text.index("## Verification record"))
             self.assertIn("### Verification Marks", text)
             self.assertIn("### Verifier Semantic Check", text)
             self.assertGreater(text.index("### Verification Marks"), text.index("## Overview"))
@@ -238,7 +240,7 @@ class DeskTests(unittest.TestCase):
             self.assertTrue(brief.exists())
             self.assertIn("TEST investment brief", brief.read_text())
             self.assertIn("Semantic review</span><strong>Not established", brief.read_text())
-            recommendation_section = text.split("## Investment Recommendation", 1)[1].split("## Peer-relative valuation", 1)[0]
+            recommendation_section = text.split("## Investment Recommendation", 2)[-1].split("## Peer-relative valuation", 1)[0]
             self.assertIn("### Current worksheet decision", recommendation_section)
             self.assertIn("**Recommendation: Sell.**", recommendation_section)
             self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
@@ -292,7 +294,7 @@ class DeskTests(unittest.TestCase):
                       'source_file':'8-K_exhibit_99_1.txt','line':'1'}
             (run/'bull_bear_thesis.json').write_text(json.dumps({'annual_guidance_scenario':scenario}))
             report=desk.final_report(run,'TEST',{}).read_text()
-            lead=report.split('## Client decision',1)[1].split('## Verification record',1)[0]
+            lead=report.split('## Investment Recommendation',1)[1].split('## Verification record',1)[0]
             self.assertIn('What could change the view',lead)
             self.assertIn(r'\$10 million to \$12 million',lead)
             scenario['target']='$90 million to $100 million'

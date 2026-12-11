@@ -266,6 +266,15 @@ def safe_error(stage: str) -> str:
     return f'The desk could not complete the {stage} stage. The run is incomplete. Check the technical log, then retry.'
 
 
+def recommendation_reasons(rationale: str) -> list[str]:
+    """Present the worksheet's own rationale in at most three points."""
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+(?=[A-Z])', rationale.strip())
+                 if s.strip() and s.strip() != 'The scenarios are estimates, not price targets.']
+    if len(sentences) > 3:
+        return sentences[:2] + [' '.join(sentences[2:])]
+    return sentences
+
+
 STATEMENTS = {
     'Income Statement': [('Revenue', 'total_revenue'), ('Operating income', 'operating_income'), ('Net income', 'net_income'), ('Diluted EPS', 'diluted_eps')],
     'Balance Sheet': [('Cash and equivalents', 'cash_and_equivalents'), ('Short-term investments', 'marketable_securities'), ('Current debt', 'current_debt'), ('Short-term debt', 'short_term_debt'), ('Long-term debt', 'long_term_debt'), ('Equity-method investments', 'equity_method_investments'), ('Stockholders’ equity', 'stockholders_equity')],

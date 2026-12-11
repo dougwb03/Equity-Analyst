@@ -249,6 +249,12 @@ that those assumptions are financially accurate. See
 [Valuation methodology and limitations](docs/valuation_methodology.md) for
 the current assumptions, evidence limits, and validation results.
 
+The final report and Dashboard lead with **Investment Recommendation** and
+the worksheet's action and stated reasons. The complete worksheet remains the
+authoritative decision; filing inventory and verification details follow in
+the report's supporting sections. The display does not create new reasons or
+change the action when evidence is missing.
+
 Valuation facts and the filing-sourced share count must come from a filing
 accepted no later than the selected earnings release. The desk selects the
 latest eligible annual and quarterly filings and matches annual facts to the

@@ -166,6 +166,16 @@ def worksheet_decision(worksheet_text: str) -> str:
         raise RuntimeError("worksheet did not produce a supported Buy, Hold, or Sell recommendation")
     return matches[-1]
 
+
+def recommendation_opening(decision: str) -> str:
+    """Format the authoritative worksheet action and its unaltered reasons."""
+    from dashboard_view import recommendation_reasons
+    match = re.fullmatch(r'- \*\*Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)', decision)
+    if not match:
+        raise ValueError('worksheet decision has an invalid format')
+    reasons = recommendation_reasons(match.group(2))
+    return '\n'.join([f"**Recommendation: {match.group(1)}.**", '', *[f'- {reason}' for reason in reasons]])
+
 def append_final_decision(report_path: Path, decision: str) -> None:
     """Make the checked worksheet decision visible at the end of the verified artifact."""
     text=report_path.read_text(encoding="utf-8").rstrip()
@@ -666,11 +676,11 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
             monitor = (f"- What could change the view: compare the next annual revenue and operating margin with "
                        f"the year ended {revenue[1]} baseline of {money(revenue[0])} and {operating[0]/revenue[0]:.1%}. "
                        f"A sustained improvement or deterioration in both could change the worksheet assessment. {revenue[2]} {operating[2]}")
-    text=[f"Filings read: {filings_read(run_dir)}","",f"# Final desk report: {ticker}","",
-          "## Client decision", decision, "This model-based research conclusion does not guarantee the estimated value or future return.", monitor, "",
+    text=[f"# Final desk report: {ticker}","", "## Investment Recommendation", recommendation_opening(decision), "",
+          "This model-based research conclusion does not guarantee the estimated value or future return.", monitor, "",
           "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
           "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
-          "", "## Appendix — verification and methodology", "",
+          "", "## Appendix — verification and methodology", "", f"Filings read: {filings_read(run_dir)}", "",
           *( ["## Peer suitability audit", peer_audit.strip(), ""] if peer_audit else [] ),
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]

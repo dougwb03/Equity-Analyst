@@ -1695,8 +1695,11 @@ def verify(worksheet: Path, settings_path: Path, market_path: Path) -> list[str]
 def verify_final_report(report: Path, worksheet: Path, settings_path: Path, market_path: Path) -> list[str]:
     """Check that the final artifact retains the checked worksheet and filing list."""
     lines = report.read_text(errors="replace").splitlines()
-    if not lines or not lines[0].startswith("Filings read:") or not lines[0].removeprefix("Filings read:").strip():
-        return ["refused: final report has no first-line filing list"]
+    if not lines:
+        return ["refused: final report is empty"]
+    legacy = lines[0].startswith('Filings read:') and bool(lines[0].removeprefix('Filings read:').strip())
+    if not legacy and not lines[0].startswith('# Final desk report: '):
+        return ['refused: final report opening is not recognized']
     worksheet_text = worksheet.read_text(errors="replace").strip()
     report_text = report.read_text(errors="replace")
     # The detailed verifier artifact is saved beside the report.  The client
@@ -1713,8 +1716,20 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
     from desk import (client_team_report, readable_overview, readable_financial_facts, add_worksheet_valuation,
-                      checked_saved_judgment, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT)
+                      checked_saved_judgment, _PROMPT_ECHO_HEADING, _PROMPT_ECHO_TEXT,
+                      filings_read, worksheet_decision, recommendation_opening)
     from dashboard_view import financial_markdown
+    if not legacy:
+        expected_inventory = 'Filings read: ' + filings_read(report.parent)
+        if expected_inventory not in lines or not expected_inventory.removeprefix('Filings read:').strip():
+            return ['refused: final report filing inventory does not match saved evidence']
+        try:
+            opening = '## Investment Recommendation\n' + recommendation_opening(worksheet_decision(worksheet_text))
+        except (ValueError, RuntimeError):
+            return ['refused: worksheet recommendation cannot be displayed']
+        lead = '\n'.join(lines[1:]).lstrip()
+        if not (lead.startswith(opening) or lead.startswith(financial_markdown(opening))):
+            return ['refused: opening recommendation differs from the worksheet']
     team_text = add_worksheet_valuation(readable_financial_facts(readable_overview(client_team_report(team_text)), report.parent), worksheet_text)
     if any(_PROMPT_ECHO_HEADING.match(line.strip()) or _PROMPT_ECHO_TEXT.search(line)
            for line in report_text.splitlines()):
