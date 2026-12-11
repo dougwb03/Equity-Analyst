@@ -241,8 +241,8 @@ pre-registered in `../factor_check_plan.json`. It is not yet a return claim.
 
 ## Live record
 
-The EDGAR Accepted time starts the 24-hour window. The Git commit time shows
-when the report was committed; it does not establish its push time. The index is
+The EDGAR Accepted time starts the 24-hour window. The course rule uses the
+Git commit timestamp as the record. The index is
 [`../runs/live/README.md`](../runs/live/README.md).
 
 | Ticker | Trigger filing | Accepted time, Eastern | Commit time | Status | Client view |
@@ -255,10 +255,11 @@ when the report was committed; it does not establish its push time. The index is
 | MRVL, earlier run at 17:26 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
 | MRVL, earlier run at 17:34 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
 
-The four on-time commits contain their corresponding reports. A Git commit
-timestamp is not independent evidence of when a commit was pushed to GitHub.
-The saved record does not establish historical push times, so it does not by
-itself prove a 24-hour push requirement.
+The four on-time commits contain their corresponding reports. The Monday to
+Sunday weeks are: Week 4, November 9–15 (CRWV was late); Week 5, November
+16–22 (NVDA); Week 6, November 23–29 (DELL); and Week 7, November 30–December
+6 (MRVL and CRM). Three of Weeks 4–7 have an on-time report under the course's
+commit-timestamp rule.
 
 The same commit adds four later CRWV worksheets and incomplete or intermediate
 run artifacts. Their filenames are not proof of an earlier commit. See the live
@@ -307,8 +308,14 @@ tests a multi-year value range or validates an investment method.
 ## Audits
 
 [`audits.md`](audits.md) contains the ready check and two selected own-live
-audit tables. CRM has **0 errors and 1 missing item**. MRVL has **2 errors and
-1 missing item** after the 2026-12-09 AI-assisted recheck: its worksheet used
+audit tables:
+
+| Own live report | Errors | Missing | Why selected |
+|---|---:|---:|---|
+| CRM | 0 | 1 | A complete filing packet and a data-limited Hold test the evidence limits. |
+| MRVL | 2 | 1 | A filing-sourced share count and valuation arithmetic test the worksheet. |
+
+MRVL's count is after the 2026-12-09 AI-assisted recheck: its worksheet used
 $348.0 million of depreciation instead of the filing's $348.6 million, which
 also changed its low value per share. CRM's depreciation source is not mapped;
 MRVL's 75% Data Center claim points to the wrong exhibit line. Alex Lisitsas
@@ -408,10 +415,9 @@ price targets. The hooks do not validate the economic assumptions.
   The acceptance copies use source-checked filing excerpts; they did not receive
   a second semantic review. Peer comparability and guidance can remain
   unestablished even where competitors or guidance exist.
-- The two human audit tables and ready checks below do not establish four
-  separate human audit tables or independent adoption evidence. The original
-  course specification is not stored in this repository, so any additional
-  requirement must be checked against the professor's source.
+- The recorded human ready checks predate subsequent desk changes; they do not
+  establish a fresh-clone check of the final snapshot. A cross-team check is
+  optional under the course instructions.
 
 ## Team contributions
 

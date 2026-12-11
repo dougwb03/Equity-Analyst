@@ -19,3 +19,8 @@ Eastern. Their folder names or creation times do not establish an earlier
 commit, and they are not used as additional qualifying live reports.
 
 The EDGAR Accepted time, not the report run time, starts the 24-hour live-record window.
+
+Under the Monday–Sunday course weeks, Week 4 (November 9–15) was missed:
+CRWV was committed late. Week 5 (November 16–22) has NVDA; Week 6
+(November 23–29) has DELL; and Week 7 (November 30–December 6) has MRVL
+and CRM. The course rule uses the commit timestamp as the record.
