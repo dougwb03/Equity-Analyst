@@ -120,6 +120,19 @@ def structured_guidance(text: str, accession: str, source: str = '8-K_exhibit_99
     lines = text.splitlines()
     starts = [i for i, line in enumerate(lines) if OUTLOOK_HEADING.fullmatch(line)]
     rows: list[dict[str, str]] = []
+    # A narrative may state a fiscal-year growth range outside a table. Only
+    # expand an FY abbreviation when the full year is also stated in an
+    # explicit fiscal-year heading; keep constant-currency growth distinct
+    # from reported revenue and from a currency-denominated revenue target.
+    fiscal_years = {m.group(1) for line in lines for m in [re.fullmatch(r'\s*Fiscal year\s+(20\d{2})\s*', line, re.I)] if m}
+    for index, line in enumerate(lines, 1):
+        match = re.search(r'\b(net sales|total revenue|net revenue)\s+for\s+FY(\d{2})\s+(?:are|is)\s+expected\s+to\s+grow\s+(\d+(?:\.\d+)?%\s+to\s+\d+(?:\.\d+)?%)', line, re.I)
+        if not match or '20' + match[2] not in fiscal_years:
+            continue
+        basis = 'constant currency' if re.search(r'constant.currency', line, re.I) else 'not explicitly stated'
+        rows.append({'period':'Fiscal year 20' + match[2], 'metric':match[1] + ' growth',
+                     'target':match[3], 'units':'percent', 'basis':basis, 'disclosure':' '.join(line.split()),
+                     'line':str(index), 'line_end':str(index), 'source_file':source, 'accession':accession})
     for start in starts:
         if re.search(r'the following table summarizes our guidance', ' '.join(lines[start + 1:start + 8]), re.I):
             continue  # Plain-text extraction loses the table's column alignment.

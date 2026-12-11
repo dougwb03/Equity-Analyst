@@ -14,6 +14,25 @@ SPEC.loader.exec_module(checker)
 
 
 class WorksheetHookTests(unittest.TestCase):
+    def test_adjusted_beta_is_checked_against_saved_prices_and_setting(self):
+        repo = Path(__file__).resolve().parents[2]
+        source = repo / 'runs/AVGO_2026-12-10_14-43-19_EST'
+        if not source.exists():
+            self.skipTest('Saved filing evidence unavailable')
+        spec = importlib.util.spec_from_file_location('beta_worksheet', repo / 'skills/filing-valuation-worksheet/scripts/worksheet.py')
+        worksheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(worksheet)
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / 'run'; shutil.copytree(source, run)
+            settings = repo / 'worksheet_settings.json'; market = run / 'market_data.json'
+            sheet = worksheet.build_worksheet(run, json.loads(settings.read_text()), None, market, {}, repo / 'worksheet_persona.md', 'test', 'Evidence is limited.')
+            packet = json.loads((run / 'forecast_valuation.json').read_text())
+            discount = packet['discount_evidence']
+            self.assertAlmostEqual(discount['adjusted_beta'], 2 * discount['beta'] / 3 + 1 / 3)
+            self.assertEqual(checker.verify(sheet, settings, market), [])
+            discount['adjusted_beta'] += .1
+            (run / 'forecast_valuation.json').write_text(json.dumps(packet))
+            self.assertTrue(checker.verify(sheet, settings, market))
+
     def test_source_line_number_does_not_hide_equal_unsupported_claim(self):
         self.assertEqual(checker.relevant_numbers('- Amount: 987654321; 10-K.txt, line 987654321.'), ['987654321'])
         with tempfile.TemporaryDirectory() as tmp:

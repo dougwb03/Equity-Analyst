@@ -26,6 +26,6 @@ For expansion capacity, use the annual operating cash flow and capital spending 
 
 ## Future Developments and Strategic Recommendations
 
-Write one brief cited paragraph about a management action from the provided packet. The existing downstream compiler handles this section. For this section only, use the saved line citation contract.
+Write up to three distinct, company-specific developments when the packet supports them. Cover existing strategic priorities, products, investment or capital allocation as relevant. For each, cite the disclosed fact, attribute plans or expectations to management, explain a conditional financial implication and execution risk, and identify a specific metric or event to monitor. Do not treat repurchases as the only development when other supported evidence is available. Use the saved line citation contract; do not invent announcements or numerical forecasts.
 
 Write three distinct standalone bold insight lines, each with source support, as required by the report contract. The compiler may derive each from the corresponding interpretation.

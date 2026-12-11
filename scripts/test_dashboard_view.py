@@ -10,6 +10,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DashboardDataTests(unittest.TestCase):
+    def test_annual_release_profile_uses_reconciled_current_and_prior(self):
+        from dashboard_view import latest_release_profile
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory)
+            concepts = {}
+            for key, val in [('total_revenue', 100), ('net_income', 20), ('cash_from_operations', 30), ('capex', 5), ('stock_compensation', 2)]:
+                concepts[key] = {'tag': key, 'current': {'start':'2024-01-01', 'end':'2024-12-31', 'val':val}}
+            (run/'facts.json').write_text(json.dumps({'concepts':concepts}))
+            annual = {'period_kind':'annual', 'period_end':'2025-12-31', 'prior_period_end':'2024-12-31',
+                      'total_revenue':[120,100], 'net_income':[25,20], 'cash_from_operations':[35,30], 'capex':[6,5], 'stock_compensation':[3,2]}
+            (run/'forecast_valuation.json').write_text(json.dumps({'status':'computed', 'interim_evidence':annual}))
+            self.assertEqual(latest_release_profile(run)['revenue'], 120)
+            self.assertEqual(latest_release_profile(run)['free_cash_flow_proxy'], 29)
+            rows = financial_statement(run, 'Income Statement')
+            self.assertEqual([r['Value'] for r in rows if r['Line item'] == 'Revenue'], [120, 100])
+            annual['total_revenue'][1] = 99
+            (run/'forecast_valuation.json').write_text(json.dumps({'status':'computed', 'interim_evidence':annual}))
+            self.assertEqual(latest_release_profile(run), {})
+
     def test_scenario_cards_use_saved_conditions_and_only_matching_values(self):
         run=ROOT/'runs/LULU_2026-12-09_15-36-14_EST'
         data=dashboard_data(run,run/'final_desk_report.md')

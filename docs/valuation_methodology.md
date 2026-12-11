@@ -17,6 +17,14 @@ It may omit investments, changes in financing, outstanding awards, and other
 claims or assets. It may not suit banks, insurers, companies with persistent
 losses, or companies with complex capital structures.
 
+When the annual share-compensation amount comes from a consolidated note, it
+may include subsidiary awards. Deducting the entire expense is a cash-flow
+proxy, not an estimate of dilution of the parent's shares. A dated filing may
+also disclose an as-converted share total only in rounded millions; that total
+can include convertible preferred shares and can predate the earnings release.
+Changes in share classes, conversion rights, preferred dividends and other
+claims can make the resulting per-share estimate less reliable.
+
 The default explicit forecast is 10 years. Initial growth comes from eligible
 reported revenue and, where supported, matching management guidance. For an
 eligible next-quarter outlook, the model compares its revenue target with the
@@ -42,7 +50,10 @@ relationship; its fixed base-period cash component does not grow forever.
 The default terminal growth assumption is 2.5%. The owner forecast uses a
 dated, independently checked historical market-beta estimate when available;
 otherwise it uses the configured 10% equity discount rate. The estimate uses
-unadjusted prices and an assumed 5% equity risk premium. Beta, the fallback
+unadjusted prices and an assumed 5% equity risk premium. The configured beta
+adjustment weights the historical estimate two-thirds and a market beta of one
+one-third. This reduces the influence of a noisy one-year estimate; it is an
+assumption and can increase or decrease the discount rate. Beta, the fallback
 rate, terminal growth, investment needs, and future conversion are uncertain.
 Small changes can materially change a value, particularly when continuing
 value is a large share of the estimate. The separate favorable reinvestment
@@ -87,6 +98,17 @@ newer release, and the owner forecast does not yet use first-quarter guidance
 after an annual release. Segment-specific economics, growth duration, beta
 noise, and the fixed base cash component require further review. Do not treat
 the AVGO result as a completed cross-company validation.
+
+The saved WMT and V acceptance runs illustrate two further limitations. WMT's
+owner forecast uses fiscal 2026 annual cash flow because the later release
+does not separately establish all comparable compensation inputs. Its base
+uses 4.73% initial revenue growth, a 10% discount rate and the stated capital
+spending and cash-conversion assumptions; the result is materially below the
+saved price even though the filing shows positive profitability and cash flow.
+V's bear and bull cases use different discount rates and observed average
+versus incremental cash conversion. The latter is sensitive to working-capital
+timing, which can widen the range without establishing a lasting change in unit
+economics. Neither difference proves that the market price is incorrect.
 
 The final development comparison used the saved filing-time evidence and
 prices for COST, NVDA, MSFT, AAPL, and AMZN. The deterministic worksheet and

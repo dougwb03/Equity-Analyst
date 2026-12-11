@@ -28,6 +28,9 @@ It must contain permanent GitHub links to the frozen project snapshot.
 - [x] The hit-rate and historical base-rate tables use current LSEG event-close calculations. The manual states their small-sample and one-day-reaction limits; it does not claim predictive accuracy.
 - [x] Each member confirmed their own role paragraph.
 - [x] Alex Lisitsas ran TOL from a fresh clone using VS Code on his Windows machine on 2026-12-09. The UI produced a report without help. The README Windows UI command is `& .\.venv\Scripts\python.exe -m streamlit run app.py`; the check is recorded in `checkpoint_4/audits.md`.
+- [ ] Confirm any required four audit tables and adoption evidence against the professor's original specification. The saved audit file contains two human audit tables; no separate adoption record was found.
+- [ ] Confirm whether a push within 24 hours is required. The saved record establishes commit timestamps, but not independent historical push timestamps.
+- [ ] If a ready check must cover the final snapshot, repeat it: both recorded human checks predate later changes.
 - [ ] Upload the frozen `Project_Ledger.md` to Brightspace.
 
 ## Submission steps

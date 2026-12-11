@@ -162,6 +162,10 @@ def concept_fact(facts: dict[str, Any], texts: dict[str, str], aliases: tuple[st
         item = concepts.get(name)
         current = item.get("current") if isinstance(item, dict) else None
         if current and current.get("val") is not None:
+            if item.get('tag') == 'filing:compensation_note_expense':
+                return current['val'], {'filing':'10-K.txt', 'section':'Share-based compensation expense table'}
+            if item.get('tag') == 'filing:cash_flow_depreciation':
+                return current['val'], {'filing':'10-K.txt', 'section':'Consolidated statements of cash flows'}
             return current["val"], source_for_accession(texts, current.get("accn"), item.get("label", name), current["val"])
     return None, None
 
@@ -351,6 +355,40 @@ def fourth_quarter_revenue_guidance(run_dir: Path, selection: dict, facts: dict,
         return None
 
 
+def recover_annual_depreciation(facts: dict, text: str, accession: str) -> dict:
+    """Recover matching annual depreciation from a dated cash-flow statement."""
+    existing = (facts.get('concepts', {}).get('depreciation') or {})
+    if (existing.get('current') or {}).get('val') is not None:
+        return facts
+    revenue = facts.get('concepts', {}).get('total_revenue') or {}
+    current, prior = revenue.get('current') or {}, revenue.get('prior') or {}
+    try:
+        if current.get('accn') != accession or prior.get('accn') != accession: return facts
+        dates = [dt.date.fromisoformat(x['end']) for x in (current, prior)]
+        candidates = []
+        for heading in re.finditer(r'(?im)^Consolidated Statements of Cash Flows\s*$', text):
+            part = text[heading.end():heading.end()+18000]
+            stop = re.search(r'(?im)^(?:cash flows from investing activities|investing activities)\s*:?\s*$', part)
+            if not stop: continue
+            body = part[:stop.start()]; head = ' '.join(body[:600].split())
+            if not re.search(r'(?i)\bin millions\b', head): continue
+            date_pattern = r'\b' + dates[0].strftime('%B') + r'\s+' + str(dates[0].day) + r'\s*,?'
+            if not re.search(date_pattern, head, re.I): continue
+            years = re.findall(r'\b20\d{2}\b', head)
+            if len(years) < 2 or list(map(int, years[:2])) != [d.year for d in dates]: continue
+            rows = list(re.finditer(r'(?im)^Depreciation and amortization\s*\n\s*\$?\s*([\d,]+)\s*\n\s*\$?\s*([\d,]+)\s*(?:\n|$)', body))
+            if len(rows) == 1:
+                candidates.append(tuple(int(rows[0][i].replace(',', ''))*1_000_000 for i in (1, 2)))
+        if len(candidates) != 1: return facts
+        result = {**facts, 'concepts':dict(facts['concepts'])}
+        result['concepts']['depreciation'] = {'label':'Depreciation and amortization', 'tag':'filing:cash_flow_depreciation',
+            'current':{'val':candidates[0][0], 'start':current['start'], 'end':current['end'], 'accn':accession},
+            'prior':{'val':candidates[0][1], 'start':prior['start'], 'end':prior['end'], 'accn':accession}}
+        return result
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return facts
+
+
 def recover_cashflow_compensation(facts: dict, text: str, accession: str) -> dict:
     """Map an unambiguous annual cash-flow stock-compensation row."""
     existing = (facts.get('concepts', {}).get('stock_compensation') or {})
@@ -375,9 +413,23 @@ def recover_cashflow_compensation(facts: dict, text: str, accession: str) -> dic
         if len(rows)!=1: continue
         scale=1000 if unit[1].lower()=='thousands' else 1_000_000
         candidates.append((int(rows[0][1].replace(',',''))*scale,int(rows[0][2].replace(',',''))*scale))
+    tag = 'filing:cash_flow_stock_compensation'
+    if not candidates:
+        # A compensation note can disclose the consolidated expense in a
+        # dated award-type table even when cash flows aggregate the adjustment.
+        dates = [dt.date.fromisoformat(x['end']) for x in (current, prior)]
+        for h in re.finditer(r'(?im)^The following table summarizes the Company.s share.based compensation expense by award type for all plans:\s*$', text):
+            part = text[h.end():h.end()+2500]
+            header = re.match(r'\s*Fiscal Years Ended\s+([A-Za-z]+)\s+(\d{1,2}),\s*\n\s*\(Amounts in millions\)\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n\s*(\d{4})', part, re.I)
+            if not header or [int(header[3]), int(header[4])] != [d.year for d in dates]: continue
+            if (header[1].lower(), int(header[2])) != (dates[0].strftime('%B').lower(), dates[0].day): continue
+            rows = list(re.finditer(r'(?im)^Share.based compensation expense\s*\n\s*\$?\s*([\d,]+)\s*\n\s*\$?\s*([\d,]+)\s*\n', part))
+            if len(rows) == 1:
+                candidates.append(tuple(int(rows[0][i].replace(',', '')) * 1_000_000 for i in (1, 2)))
+        tag = 'filing:compensation_note_expense'
     if len(candidates)!=1: return facts
     values=candidates[0]; result={**facts,'concepts':dict(facts['concepts'])}
-    result['concepts']['stock_compensation']={'label':'Stock-based compensation','tag':'filing:cash_flow_stock_compensation',
+    result['concepts']['stock_compensation']={'label':'Stock-based compensation','tag':tag,
         'current':{'val':values[0],'start':current['start'],'end':current['end'],'accn':accession},
         'prior':{'val':values[1],'start':prior['start'],'end':prior['end'],'accn':accession}}
     return result
@@ -443,6 +495,63 @@ def release_standard_cashflows(text: str, facts: dict, accepted: str) -> dict | 
         if kind == 'annual' and any(result[key][1] != facts['concepts'][key]['current']['val'] for key in ('total_revenue','cash_from_operations','capex','stock_compensation','net_income')):
             return None
         if any(min(result[key]) <= 0 for key in ('total_revenue','capex','stock_compensation')):
+            return None
+        return result
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def release_twelve_month_cashflows(text: str, facts: dict, accepted: str) -> dict | None:
+    """Read matching twelve-month columns in release operations and cash-flow tables."""
+    try:
+        sections = []
+        for kind in ('OPERATIONS', 'CASH FLOWS'):
+            heads = list(re.finditer(r'(?im)^.{0,80}Consolidated Statements of ' + kind + r'\s*\(unaudited\)\s*$', text))
+            if len(heads) != 1:
+                return None
+            part = text[heads[0].end():]
+            stop = re.search(r'(?im)^.{0,80}Consolidated Statements of ', part)
+            if stop:
+                part = part[:stop.start()]
+            if kind == 'CASH FLOWS':
+                end = re.search(r'(?im)^Supplemental Disclosure\s*$', part)
+                if end: part = part[:end.start()]
+            header = re.match(r'\s*(?:Three Months Ended\s*\n\s*[A-Za-z]+\s+\d{1,2},\s*\n\s*)?Twelve Months Ended\s*\n\s*([A-Za-z]+\s+\d{1,2}),\s*\n\s*((?:20\d{2}\s*\n\s*){2,4})\(in\s+millions[^\n]*\)', part, re.I)
+            if not header:
+                return None
+            years = re.findall(r'20\d{2}', header[2])
+            count = 4 if kind == 'OPERATIONS' else 2
+            if len(years) != count or (count == 4 and years[:2] != years[2:]):
+                return None
+            current, prior = (dt.datetime.strptime(header[1] + ' ' + y, '%B %d %Y').date() for y in years[-2:])
+            if prior.isoformat() != facts['fiscal_year_end'] or not 350 <= (current-prior).days <= 380 or current > dt.datetime.fromisoformat(accepted.replace('Z', '+00:00')).date():
+                return None
+            sections.append((current, prior, part[header.end():], count))
+        if sections[0][:2] != sections[1][:2]:
+            return None
+        def row(section, label):
+            matches = list(re.finditer(r'(?im)^' + label + r'\s*$', section[2]))
+            if len(matches) != 1:
+                raise ValueError('ambiguous release row')
+            values = []
+            for line in section[2][matches[0].end():].splitlines():
+                token = line.strip().lstrip('$').strip()
+                if not token: continue
+                if not re.fullmatch(r'\(?[\d,]+\)?', token): break
+                values.append(int(token.strip('()').replace(',', '')) * (-1 if token.startswith('(') else 1) * 1_000_000)
+                if len(values) == section[3]: return values[-2:]
+            raise ValueError('incomplete release row')
+        result = {'period_end': sections[0][0].isoformat(), 'prior_period_end': sections[0][1].isoformat(),
+                  'total_revenue': row(sections[0], r'Net revenue'),
+                  'cash_from_operations': row(sections[1], r'Net cash provided by \(used in\) operating activities'),
+                  'capex': [-x for x in row(sections[1], r'Purchases of property, equipment and technology')],
+                  'stock_compensation': row(sections[1], r'Share.based compensation'),
+                  'net_income': row(sections[1], r'Net income'),
+                  'source': '8-K_exhibit_99_1.txt', 'period_kind': 'annual'}
+        for key in ('total_revenue', 'cash_from_operations', 'capex', 'stock_compensation', 'net_income'):
+            if result[key][1] != facts['concepts'][key]['current']['val']:
+                return None
+        if any(min(result[key]) <= 0 for key in ('total_revenue', 'capex', 'stock_compensation')):
             return None
         return result
     except (KeyError, TypeError, ValueError, OverflowError):
@@ -813,6 +922,32 @@ def valuation_filing_texts(texts: dict[str, str], selected: dict[str, Any]) -> t
 
 
 def extract_shares(texts: dict[str, str], selection: dict | None = None) -> tuple[int | None, dict[str, str] | None]:
+    # For unequal share classes, use an explicitly disclosed as-converted
+    # total, never the sum of raw common shares. The table's reported total
+    # includes participating preferred classes and may be rounded.
+    if selection is not None:
+        for name in ('10-Q.txt', '10-K.txt'):
+            text = texts.get(name, '')
+            try:
+                filing = selection[name[:-4]]
+                if dt.datetime.fromisoformat(filing['accepted'].replace('Z', '+00:00')) > dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z', '+00:00')):
+                    continue
+                end = dt.date.fromisoformat(filing['report_period'])
+                for head in re.finditer(r'(?i)number of shares outstanding and the number of shares of class\s+a common stock on an as.converted basis were as follows\s*:', text):
+                    part = text[head.end():head.end()+3500]
+                    dates = re.match(r'\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*\n\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})', part)
+                    if not dates or dt.datetime.strptime(dates[1], '%B %d, %Y').date() != end:
+                        continue
+                    if not re.search(r'(?i)\(in millions, except conversion rate\)', part[:900]):
+                        continue
+                    body = part[:part.find('\nTotal\n')+1] if '\nTotal\n' in part else ''
+                    if not re.search(r'(?i)series\s+[a-z]\s+preferred stock', body) or not re.search(r'(?i)class\s+[a-z].{0,5}common stock', body):
+                        continue
+                    total = re.search(r'(?im)^Total\s*\n\s*([\d,]+)\s*\n\s*([\d,]+)\s*(?:\n|$)', part)
+                    if total and int(total[1].replace(',', '')) > 0:
+                        return int(total[1].replace(',', '')) * 1_000_000, {'filing': name, 'section': 'As-converted shares (reported in millions; rounded)'}
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
     # Some covers put the dated heading on one line and the count below it.
     heading = re.compile(r'number\s+of\s+shares\s+of\s+common\s+stock\s+outstanding\s+as\s+of\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2}),?\s+(\d{4})\s*\n\s*([0-9][0-9,]{2,})\s*(?:\n|$)', re.I)
     for name in sorted((n for n in texts if n in ('10-K.txt', '10-Q.txt')), key=lambda n: n != '10-Q.txt'):
@@ -1341,11 +1476,13 @@ def recommendation(price: float | None, low_value: float | None,
             elif stress is not None:
                 reason = ('The filing-time price exceeds the high scenario and the favorable reinvestment stress, but the gap to the stress is not large enough for the valuation-only Sell rule. The result is sensitive to investment returns.')
             else:
-                reason = 'The filing-time price exceeds the high scenario, but the policy conditions for Sell are not established.'
+                reason = ('The filing-time price exceeds the high scenario, but the policy conditions for Sell are not established. '
+                          'Reported financial strength supports the business; it does not prove the growth, cash conversion or investment returns required to justify the price.')
         elif price < low_value:
             reason = 'The filing-time price is below the low scenario, but the required margin, financial strength or demand conditions are not all established for Buy.'
         else:
-            reason = 'The filing-time price falls within the forecast range, so the valuation does not establish the required margin for a directional decision.'
+            reason = ('The filing-time price falls within the forecast range, so the valuation does not establish the required margin for a directional decision. '
+                      'The cases differ in growth, discount rates, capital spending and cash conversion; working-capital changes can distort the historical cash-flow relationship.')
         if demand_weak:
             reason += ' Reported revenue or source-matched guidance indicates demand deterioration.'
         return ('Hold', reason + ' The scenarios are estimates, not price targets.')
@@ -1514,6 +1651,10 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
         valuation_texts, excluded_valuation_filings = valuation_filing_texts(texts, selection)
         if '10-K' not in excluded_valuation_filings:
             facts = recover_cashflow_compensation(facts, valuation_texts.get('10-K.txt', ''), (selection.get('10-K') or {}).get('accession', ''))
+            facts = recover_annual_depreciation(facts, valuation_texts.get('10-K.txt', ''), (selection.get('10-K') or {}).get('accession', ''))
+            recovered_depreciation, recovered_source = concept_fact(facts, valuation_texts, ('depreciation',))
+            if recovered_depreciation is not None:
+                depreciation, depreciation_source = recovered_depreciation, recovered_source
     annual_balance = {}
     if settings['valuation']['method'] == 'forecast_dcf' and '10-K' not in excluded_valuation_filings:
         from scripts.release_balance_sheet import extract_annual_balance
@@ -1574,6 +1715,7 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
             release_text = valuation_texts.get('8-K_exhibit_99_1.txt', '')
             release_accepted = (selection.get('8-K') or {}).get('accepted', '')
             interim_cash = (release_annual_cashflows(release_text, facts, release_accepted)
+                            or release_twelve_month_cashflows(release_text, facts, release_accepted)
                             or release_five_column_annual_cashflows(release_text, facts, release_accepted)
                             or release_standard_cashflows(release_text, facts, release_accepted)
                             or release_ascending_trailing_cashflows(release_text, facts, release_accepted)
@@ -1592,6 +1734,14 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                                              settings['valuation'].get('equity_risk_premium', .05), price['date'],
                                              str((selection.get('8-K') or {}).get('accepted', '')))
                 if discount_evidence:
+                    weight = settings['valuation'].get('beta_adjustment_weight', 0)
+                    if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or not 0 <= weight <= 1:
+                        raise ValueError('beta adjustment weight is invalid')
+                    if weight:
+                        adjusted = (1-weight)*discount_evidence['beta'] + weight
+                        discount_evidence['beta_adjustment_weight'] = weight
+                        discount_evidence['adjusted_beta'] = adjusted
+                        discount_evidence['cost_of_equity'] = discount_evidence['risk_free_percent']/100 + adjusted*discount_evidence['equity_risk_premium']
                     candidate = discount_evidence['cost_of_equity']
                     cfg = settings['valuation']['forecast']
                     if candidate - max(float(cfg['discount_spread']), .01) <= float(cfg['terminal_growth']):
@@ -1761,7 +1911,8 @@ def build_worksheet(run_dir: Path, settings: dict[str, Any], registry: Path | No
                 lines.append(f"- Initial base growth assumption: {forecast['initial_growth']*100:.2f}%; base equity discount rate: {forecast['scenarios']['base']['discount_rate']*100:.2f}%; terminal growth assumption: {settings['valuation']['forecast']['terminal_growth']*100:.2f}%.")
                 if forecast.get('discount_evidence'):
                     rates = forecast['discount_evidence']
-                    lines.append(f"- Discount-rate basis: a historical market beta of {rates['beta']:.2f} over {rates['observations']} daily returns against SPY, a {rates['risk_free_percent']:.2f}% Treasury yield dated {rates['risk_free_date']}, and an assumed {rates['equity_risk_premium']*100:.2f}% equity risk premium. Prices are unadjusted; this is a noisy sensitivity, not a validated future cost of equity. Sources: saved LSEG daily closes and Federal Reserve DGS10 via ALFRED, using a prior-day vintage.")
+                    adjustment = (f" The beta is adjusted toward one with a {rates['beta_adjustment_weight']*100:.2f}% weight, producing an adjusted beta of {rates['adjusted_beta']:.2f}." if rates.get('beta_adjustment_weight') else '')
+                    lines.append(f"- Discount-rate basis: a historical market beta of {rates['beta']:.2f} over {rates['observations']} daily returns against SPY, a {rates['risk_free_percent']:.2f}% Treasury yield dated {rates['risk_free_date']}, and an assumed {rates['equity_risk_premium']*100:.2f}% equity risk premium.{adjustment} Prices are unadjusted; this is a noisy sensitivity, not a validated future cost of equity. Sources: saved LSEG daily closes and Federal Reserve DGS10 via ALFRED, using a prior-day vintage.")
                 else:
                     lines.append('- Discount-rate basis: the declared common rate is used because a complete dated benchmark and Treasury observation was unavailable or unsuitable; it is an assumption, not a company-specific estimate.')
                 terminal_fraction = forecast['scenarios']['base']['terminal_present_value'] / (forecast['mid'] * forecast['shares'])

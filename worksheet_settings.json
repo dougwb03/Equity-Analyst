@@ -4,6 +4,7 @@
     "method": "forecast_dcf",
     "automatic_component_scenarios": true,
     "equity_risk_premium": 0.05,
+    "beta_adjustment_weight": 0.3333333333333333,
     "forecast": {
       "discount_rate": 0.1,
       "terminal_growth": 0.025,

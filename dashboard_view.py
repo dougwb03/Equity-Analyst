@@ -274,11 +274,34 @@ STATEMENTS = {
 
 
 def financial_statement(run: Path, statement: str) -> list[dict]:
-    """Return only selected, saved annual XBRL facts with their own periods and sources."""
+    """Return selected annual filing facts and checked annual release inputs."""
     facts = packet(run / 'facts.json').get('concepts', {})
+    forecast = packet(run / 'forecast_valuation.json')
+    annual = forecast.get('interim_evidence') or {}
+    # The worksheet verifies this release packet before publishing a computed
+    # forecast. Reuse the same annual basis rather than showing an older 10-K
+    # as the current statement. Keep the 10-K value as the prior comparison.
+    release_keys = {'total_revenue', 'net_income', 'cash_from_operations', 'capex', 'stock_compensation'}
+    annual_ok = forecast.get('status') == 'computed' and annual.get('period_kind') == 'annual'
     result = []
     for label, key in STATEMENTS.get(statement, []):
         concept = facts.get(key) or {}
+        if annual_ok and key in release_keys and isinstance(annual.get(key), list) and len(annual[key]) == 2:
+            old = concept.get('current') or {}
+            try:
+                prior_end = date.fromisoformat(annual['prior_period_end'])
+                end = date.fromisoformat(annual['period_end'])
+                from datetime import timedelta
+                if old.get('end') == str(prior_end) and old.get('val') == annual[key][1] and 350 <= (end-prior_end).days <= 380:
+                    concept = {'tag':'earnings release, annual statement',
+                               'current':{'start':str(prior_end+timedelta(days=1)), 'end':str(end), 'val':annual[key][0], 'form':'8-K', 'accn':annual.get('source', '8-K_exhibit_99_1.txt')},
+                               'prior':old}
+            except (KeyError, TypeError, ValueError):
+                pass
+        if key == 'depreciation' and forecast.get('status') == 'computed':
+            recovered = (forecast.get('input_sources') or {}).get('depreciation') or {}
+            if recovered.get('tag') == 'filing:cash_flow_depreciation' and not (concept.get('current') or {}).get('val'):
+                concept = recovered
         for version in ('current', 'prior'):
             fact = concept.get(version)
             if not isinstance(fact, dict) or isinstance(fact.get('val'), bool) or not isinstance(fact.get('val'), (int, float)) or not math.isfinite(fact['val']):
@@ -340,6 +363,21 @@ def quarterly_income(run: Path) -> list[dict]:
     return rows
 
 
+def latest_release_profile(run: Path) -> dict:
+    """Use the same independently checked annual release as the worksheet."""
+    forecast = packet(run / 'forecast_valuation.json')
+    annual = forecast.get('interim_evidence') or {}
+    if forecast.get('status') != 'computed' or annual.get('period_kind') != 'annual':
+        return {}
+    rows = financial_statement(run, 'Income Statement') + financial_statement(run, 'Cash Flow Statement')
+    period = annual.get('period_end')
+    current = {r['Line item']: r['Value'] for r in rows if r['Period end'] == period and 'earnings release, annual statement' in r['Source']}
+    if 'Revenue' not in current or 'Operating cash flow' not in current or 'Capital expenditure' not in current:
+        return {}
+    return {'period':period, 'revenue':current['Revenue'], 'net_income':current.get('Net income'),
+            'free_cash_flow_proxy':current['Operating cash flow']-current['Capital expenditure']}
+
+
 def report_summary(run: Path, report_path: Path | None = None) -> str:
     """Condense saved research artifacts without producing a new recommendation."""
     data = dashboard_data(run, report_path)
@@ -361,6 +399,11 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
     selected_price = data['market'].get('valuation_price') or {}
     if isinstance(selected_price, dict) and isinstance(selected_price.get('close'), (int, float)):
         lines += ['', f"Filing-time reference close: {money(selected_price['close'])} on {selected_price.get('date', 'date not established')}. Source: saved LSEG market data."]
+    latest = latest_release_profile(run)
+    if latest:
+        lines += ['', '## Latest annual earnings release', f"Year ended {latest['period']}; source: saved earnings-release statements.", '',
+                  f"- **Revenue:** {money(latest['revenue'])}", f"- **Net income:** {money(latest['net_income'])}",
+                  f"- **Operating cash flow after capital spending:** {money(latest['free_cash_flow_proxy'])}"]
     annual = data['annual']
     metrics, derived = annual.get('metrics') or {}, annual.get('derived') or {}
     period = data['filings'].get('10-K', {}).get('report_period') or data['peer'].get('target', {}).get('fiscal_year_end')
@@ -539,6 +582,12 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
     cards = ''.join(f'<div class="card"><span>{clean(k)}</span><strong>{clean(v)}</strong></div>' for k,v in values if v != 'Not available')
     annual_period = (data['filings'].get('10-K') or {}).get('report_period') or (data['peer'].get('target') or {}).get('fiscal_year_end')
     annual_label = f"Annual filing, year ended {clean(annual_period)}." if annual_period else 'Annual filing; fiscal period not established.'
+    latest = latest_release_profile(run)
+    if latest:
+        values = [('Revenue', money(latest['revenue'])), ('Net income', money(latest['net_income'])),
+                  ('Cash after capital spending', money(latest['free_cash_flow_proxy']))]
+        cards = ''.join(f'<div class="card"><span>{clean(k)}</span><strong>{clean(v)}</strong></div>' for k,v in values if v != 'Not available')
+        annual_label = f"Annual earnings release, year ended {clean(latest['period'])}."
     annual_section = f'<section><h2>Annual financial profile</h2><div class="cards">{cards}</div><small>{annual_label} See the final report for sources.</small></section>' if cards else ''
     rows = price_rows(data['market'])
     price = f"Latest available daily close: {money(rows[-1]['close'])} · {rows[-1]['date']}" if rows else ''

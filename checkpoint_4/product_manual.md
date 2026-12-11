@@ -138,12 +138,15 @@ lower-of-current-or-average calculation.
 The owner-earnings base case uses a dated historical CAPM sensitivity when
 aligned LSEG stock and SPY closes and an eligible Federal Reserve Treasury
 yield are available. It uses a 5% assumed equity risk premium and the prior-day
-ALFRED vintage; the historical beta uses unadjusted prices and is not a
-validated future cost of equity. When those inputs are unavailable or unsuitable,
+ALFRED vintage; the historical beta uses unadjusted prices. The configured
+adjustment weights that beta two-thirds and a market beta of one one-third.
+This can increase or decrease the estimate and is not a validated future cost
+of equity. When those inputs are unavailable or unsuitable,
 it uses the configured 10% rate and states that limitation. The component
 model retains its configured rate. Terminal growth is 2.5%. Initial revenue
-growth is bounded and fades toward the terminal rate;
-source-matched full-year revenue guidance is used where available. The low and
+growth fades toward the terminal rate; the normalized owner forecast does not
+apply the older universal 25% initial growth cap. Source-matched full-year
+revenue guidance is used where available. The low and
 high cases vary growth and discount rates. The worksheet also shows a
 one-percentage-point discount-rate sensitivity. These are assumptions, not
 management forecasts or price targets. `forecast_valuation.json` records the
@@ -230,8 +233,8 @@ pre-registered in `../factor_check_plan.json`. It is not yet a return claim.
 
 ## Live record
 
-The EDGAR Accepted time starts the 24-hour window. The Git commit time decides
-whether a report is inside the window. The authoritative index is
+The EDGAR Accepted time starts the 24-hour window. The Git commit time shows
+when the report was committed; it does not establish its push time. The index is
 [`../runs/live/README.md`](../runs/live/README.md).
 
 | Ticker | Trigger filing | Accepted time, Eastern | Commit time | Status | Client view |
@@ -241,10 +244,13 @@ whether a report is inside the window. The authoritative index is
 | DELL | 8-K `0001571996-26-000050` | 2026-11-24 16:09:13 | `45609ee`, 2026-11-25 11:25:47 Eastern | Inside 24 hours. | Less than the price: low value 39.8356 versus price 295.28. |
 | MRVL | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `a01dc10`, 2026-12-01 17:43:04 Eastern | Inside 24 hours. | Less than the price: low value 12.1339 versus price 153.67. |
 | CRM | 8-K `0001108524-26-000258` | 2026-12-02 16:06:37 | `392c6c3`, 2026-12-03 09:08:23 Eastern | Inside 24 hours. | Hold: the filing packet did not establish both a share count and a low value per share. |
-
-
 | MRVL, earlier run at 17:26 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
 | MRVL, earlier run at 17:34 | 8-K `0001104659-26-133339` | 2026-12-01 16:06:11 | `6cfaa04`, 2026-12-08 14:37:32 Eastern | Outside 24 hours; late archival addition. | Not included in hit-rate sample. |
+
+The four on-time commits contain their corresponding reports. A Git commit
+timestamp is not independent evidence of when a commit was pushed to GitHub.
+The saved record does not establish historical push times, so it does not by
+itself prove a 24-hour push requirement.
 
 The same commit adds four later CRWV worksheets and incomplete or intermediate
 run artifacts. Their filenames are not proof of an earlier commit. See the live
@@ -386,6 +392,18 @@ price targets. The hooks do not validate the economic assumptions.
 - A Bull, Base, or Bear monitor is not a probability, forecast, or second client recommendation.
 - The current live-record sample cannot validate an investment method.
 - Human review is necessary for filing context and accounting definitions.
+- Latest releases and trailing figures are used only when the required inputs
+  can be matched. WMT's tested owner forecast still used the previous annual
+  cash-flow baseline. V's tested as-converted shares were rounded and predated
+  its earnings release; capital structure and financing can affect value.
+- The WMT and V fresh agents did not provide usable cited strategy paragraphs.
+  The acceptance copies use source-checked filing excerpts; they did not receive
+  a second semantic review. Peer comparability and guidance can remain
+  unestablished even where competitors or guidance exist.
+- The two human audit tables and ready checks below do not establish four
+  separate human audit tables or independent adoption evidence. The original
+  course specification is not stored in this repository, so any additional
+  requirement must be checked against the professor's source.
 
 ## Team contributions
 

@@ -232,7 +232,9 @@ discount rate from one year of aligned LSEG daily closes against SPY, a dated
 Federal Reserve ten-year Treasury yield, and a **5% assumed equity risk
 premium**. It uses the prior-day ALFRED vintage and only a Treasury observation
 published before the filing time. The prices are unadjusted and the beta can be
-unstable; the rate is a sensitivity, not a validated cost of equity. If the
+unstable. The configured adjustment weights the historical beta two-thirds
+and a market beta of one one-third; it can raise or lower the estimate. The
+rate is a sensitivity, not a validated cost of equity. If the
 inputs are unavailable or unsuitable, the desk discloses and uses the configured
 10% rate. The component model retains its configured assumptions. Sources:
 [Federal Reserve H.15](https://www.federalreserve.gov/releases/h15/) and
@@ -253,9 +255,13 @@ latest eligible annual and quarterly filings and matches annual facts to the
 selected accession. A later material event can still be saved separately, but
 it is excluded from the release-time research packet. A supplied conference
 call is also excluded until its publication time can be established. The
-current forecast uses annual balance-sheet amounts and does not yet construct
-a date-aligned release or later-quarter bridge. Other add-ons and peer inputs
-still require a full cutoff audit.
+owner forecast can use a complete newer annual release or a comparable trailing
+period when required inputs reconcile to the saved filings. Otherwise it uses
+an eligible earlier annual period or leaves the result not computed. The
+component forecast uses annual balance-sheet amounts and does not establish a
+complete later-quarter equity bridge. Peer selection, guidance parsing,
+segment economics and the consistency of all report periods remain limited by
+the available evidence and filing layouts.
 
 The desk leaves value not computed when it cannot establish every required
 input, and refuses a forecast when convertible debt requires a separate
@@ -547,11 +553,13 @@ scope. Human review remains necessary. Owner-earnings values are conditional
 approximations, not validated price targets; a data-limit Hold is not an
 affirmative investment judgment.
 
-The latest local regression run passed 295 script, 47 worksheet, 45 hook and
-26 spinoff tests. A saved LULU replay generated a report and brief and passed
-both hooks with semantic review explicitly unavailable. This was not a new
-live-provider run, browser check, human audit or fresh-clone ready check of the
-latest snapshot. The earlier team ready checks remain in the audit record.
+Fresh WMT and V runs completed the worksheet and final-report hooks. The later
+acceptance copies add source-checked strategic and guidance excerpts without a
+second semantic review. Their six-tab UI loaded in automated tests. These are
+not fresh-clone team ready checks of the final snapshot. The prior human ready
+checks and their dates remain in the audit record. The desk's verification
+checks evidence and arithmetic; they do not validate future valuation
+assumptions or prove that the forecast range is financially correct.
 
 AI assistance: The team used model-provider tools and Codex for drafting,
 analysis and development. SEC EDGAR, LSEG and Federal Reserve data via ALFRED

@@ -14,6 +14,13 @@ SPEC.loader.exec_module(guidance)
 
 
 class GuidanceMonitorTests(unittest.TestCase):
+    def test_narrative_fiscal_year_growth_requires_matching_full_year_heading(self):
+        line = 'Net sales for FY27 are expected to grow 4.9% to 5.2%, all in constant currency.'
+        rows = guidance.structured_guidance(line + '\nFiscal year 2027\n', 'saved')
+        self.assertEqual([(r['period'], r['metric'], r['target'], r['basis']) for r in rows],
+                         [('Fiscal year 2027', 'Net sales growth', '4.9% to 5.2%', 'constant currency')])
+        self.assertEqual(guidance.structured_guidance(line + '\nFiscal year 2026\n', 'saved'), [])
+
     def test_business_outlook_preserves_quarter_and_accounting_basis(self):
         text = ('First Quarter Fiscal Year 2027 Business Outlook\n'
                 '•\nFirst quarter revenue guidance of approximately $38.7 billion;\n'

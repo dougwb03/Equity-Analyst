@@ -12,7 +12,7 @@ from datetime import date, timedelta
 import altair as alt
 import pandas as pd
 from bs4 import BeautifulSoup
-from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, withhold_legacy_peer_conclusions, scenario_cards, investment_snapshot
+from dashboard_view import dashboard_data, price_rows, price_window, money, percent, safe_error, section, financial_statement, latest_release_profile, quarterly_income, quarterly_value, financial_markdown, packet, strategy_highlights, report_summary, investment_factsheet, verification_rows_for_display, withhold_legacy_peer_conclusions, scenario_cards, investment_snapshot
 from desk import sanitize_client_text
 import os
 import shlex
@@ -437,6 +437,12 @@ with dashboard_tab:
                     for item in items:
                         st.write(report_for_page(item))
         st.markdown("### Company snapshot")
+        latest = latest_release_profile(report.parent)
+        if latest:
+            st.caption(f"Latest annual earnings release · year ended {latest['period']}.")
+            latest_values = [('Revenue', money(latest['revenue'])), ('Net income', money(latest['net_income'])), ('Cash after capital spending', money(latest['free_cash_flow_proxy']))]
+            for col, (label, value) in zip(st.columns(len(latest_values)), latest_values):
+                col.metric(label, value)
         fperiod = data['filings'].get('10-K', {}).get('report_period') or peer.get('target', {}).get('fiscal_year_end')
         st.caption((f"Annual filing figures · year ended {fperiod}." if fperiod else 'Annual filing figures.') + ' Ratios are not current-quarter measures.')
         metrics = annual.get('metrics', {}); derived = annual.get('derived', {})

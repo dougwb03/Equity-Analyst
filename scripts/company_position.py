@@ -121,6 +121,29 @@ def build(run_dir: Path):
     annual = lines(run_dir / '10-K.txt')
     release = lines(run_dir / '8-K_exhibit_99_1.txt')
     business = pick(annual, [r'^our platform is .*powers .*cloud', r'^our company operates in .*lines of business', r'^the company designs?, manufactures? and markets?\b', r'^with .{0,100}\b(?:is|are)\b.{0,100}\bmanufacturer of\b', r'^we (?:offer|provide|sell|design|develop) (?:a |an |our )?(?:comprehensive |broad |global |number of |range of )?(?:line |portfolio |platform |products|services)', r'^we sell our platform', r'^we generate (?:net )?revenue'], max_len=700)
+    # Restrict issuer descriptions to Item 1. A risk disclosure elsewhere
+    # can contain the same business vocabulary but does not explain the model.
+    from scripts.peer_suitability import principal_business
+    annual_text = '\n'.join(annual)
+    sections = []
+    for heading in re.finditer(r'(?im)^\s*item\s*1\.?\s+business\.?\s*$', annual_text):
+        tail = annual_text[heading.end():heading.end()+35000]
+        end = re.search(r'(?im)^\s*item\s*1a\.?\s+risk factors\b', tail)
+        if end and end.start() >= 500:
+            sections.append(tail[:end.start()])
+    section = max(sections, key=len) if sections else principal_business(annual_text)
+    offset = annual_text.find(section) if section else -1
+    if offset >= 0:
+        for index, raw in enumerate(section.splitlines(), 1):
+            if business:
+                break
+            sentence = re.split(r'(?<!Inc\.)(?<!Corp\.)(?<=[.!?])\s+(?=[A-Z])', ' '.join(raw.split()))[0]
+            if (40 <= len(sentence) <= 450 and re.search(r'\bis\s+(?:a|an)\s+.{0,100}\b(?:retailer|manufacturer|provider|distributor|operator|platform|company)\b', sentence, re.I)
+                    and not re.search(r'\b(?:risk|failure|could|may|unable|uncertainty)\b', sentence, re.I)):
+                business = (annual_text.count('\n', 0, offset) + index, sentence)
+                break
+    if not business:
+        business = pick(annual, [r'^our platform is .*powers .*cloud', r'^our company operates in .*lines of business', r'^the company designs?, manufactures? and markets?\b', r'^with .{0,100}\b(?:is|are)\b.{0,100}\bmanufacturer of\b', r'^we (?:offer|provide|sell|design|develop) (?:a |an |our )?(?:comprehensive |broad |global |number of |range of )?(?:line |portfolio |platform |products|services)', r'^we sell our platform', r'^we generate (?:net )?revenue'], max_len=700)
     if not business:
         business = pick(annual, [r'^we operate membership warehouses and e.commerce'], max_len=2200)
     if not business:
@@ -418,6 +441,10 @@ def strategy_section(run_dir: Path) -> str:
     # Patterns select reported actions, not hypothetical risk-factor language.
     # Each class is independent, so an exit cannot crowd out other initiatives.
     categories = [
+        ('Investment priorities', [(annual, '10-K.txt', r'\b(?:continue to (?:heavily )?invest|investing in technology|investing in automation)\b')],
+         'The investment may support growth or lower costs, but the return depends on adoption, execution and spending discipline. Monitor the related revenue, operating margin and capital spending.'),
+        ('Acquisition', [(release, '8-K_exhibit_99_1.txt', r'\b(?:announced|signed)\b.{0,100}\b(?:agreement to acquire|acquisition of)\b')],
+         'The transaction may add products or customers, but its benefits depend on closing and integration. Monitor completion, revenue contribution and acquisition costs.'),
         ('Expansion', [(release, '8-K_exhibit_99_1.txt', r'\b(?:plans? to open|plans? to expand|expanded collaboration)\b'),
                        (annual, '10-K.txt', r'\b(?:we plan to open|we continue to seek opportunities to refranchise)\b')],
          'Expansion or channel changes may broaden distribution or revenue, but depend on execution and can require investment. Monitor the affected market or channel and its margins.'),

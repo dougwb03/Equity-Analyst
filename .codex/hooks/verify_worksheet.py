@@ -63,6 +63,30 @@ def filing_share_values(run_dir: Path, allowed_forms: set[str] | None = None) ->
         if allowed_forms is not None and not any(text_file.name.startswith(form) for form in allowed_forms):
             continue
         text = text_file.read_text(errors="replace")
+        if text_file.name in ('10-K.txt', '10-Q.txt'):
+            try:
+                selected = json.loads((run_dir / '02_step_2_output.json').read_text())
+                form = selected[text_file.stem]
+                accepted = dt.datetime.fromisoformat(form['accepted'].replace('Z', '+00:00'))
+                cutoff = dt.datetime.fromisoformat(selected['8-K']['accepted'].replace('Z', '+00:00'))
+                if accepted <= cutoff:
+                    end = dt.date.fromisoformat(form['report_period'])
+                    headings = re.finditer(r'(?i)number of shares outstanding and the number of shares of class\s+a common stock on an as.converted basis were as follows\s*:', text)
+                    for heading in headings:
+                        part = text[heading.end():heading.end()+3500]
+                        dates = re.match(r'\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})\s*\n\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})', part)
+                        if not dates or dt.datetime.strptime(dates[1], '%B %d, %Y').date() != end:
+                            continue
+                        if not re.search(r'(?i)\(in millions, except conversion rate\)', part[:900]):
+                            continue
+                        body = part[:part.find('\nTotal\n')+1] if '\nTotal\n' in part else ''
+                        if not re.search(r'(?i)series\s+[a-z]\s+preferred stock', body) or not re.search(r'(?i)class\s+[a-z].{0,5}common stock', body):
+                            continue
+                        total = re.search(r'(?im)^Total\s*\n\s*([\d,]+)\s*\n\s*([\d,]+)\s*(?:\n|$)', part)
+                        if total and int(total[1].replace(',', '')) > 0:
+                            values.add(float(int(total[1].replace(',', '')) * 1_000_000))
+            except (OSError, KeyError, TypeError, ValueError, OverflowError, json.JSONDecodeError):
+                pass
         # Independently verify dated, count-first cover disclosures. A count
         # dated after the filing or release cannot support a release-time view.
         if text_file.name in ('10-K.txt', '10-Q.txt'):
@@ -363,6 +387,8 @@ def checked_standard_cashflows(run_dir: Path, facts: dict, selection: dict) -> d
 def checked_release_annual_cashflows(run_dir: Path, facts: dict, selection: dict) -> dict:
     """Independently read and reconcile the full-year release statement columns."""
     text = (run_dir / '8-K_exhibit_99_1.txt').read_text()
+    if re.search(r'(?im)^.{0,80}Consolidated Statements of OPERATIONS\s*\(unaudited\)\s*\n\s*Three Months Ended\s*\n\s*[A-Za-z]+\s+\d{1,2},\s*\n\s*Twelve Months Ended', text):
+        return checked_twelve_month_release(text, facts, selection)
     sections = []
     five_column = bool(re.search(r'(?im)^CONDENSED CONSOLIDATED STATEMENTS OF OPERATIONS\s*[—–-]\s*UNAUDITED\s*$', text))
     for statement, count in (('OPERATIONS', 4), ('CASH FLOWS', 2)):
@@ -430,6 +456,50 @@ def checked_release_annual_cashflows(run_dir: Path, facts: dict, selection: dict
             raise ValueError('annual release does not reconcile to annual filing')
     if any(min(actual[key]) <= 0 for key in ('total_revenue', 'capex', 'stock_compensation')):
         raise ValueError('annual release inputs invalid')
+    return actual
+
+
+def checked_twelve_month_release(text: str, facts: dict, selection: dict) -> dict:
+    """Independently check matching twelve-month release statement columns."""
+    sections = []
+    for kind, count in (('OPERATIONS', 4), ('CASH FLOWS', 2)):
+        heads = list(re.finditer(r'(?im)^.{0,80}Consolidated Statements of ' + kind + r'\s*\(unaudited\)\s*$', text))
+        if len(heads) != 1: raise ValueError('release statement ambiguous')
+        part = text[heads[0].end():]
+        stop = re.search(r'(?im)^.{0,80}Consolidated Statements of ', part)
+        if stop: part = part[:stop.start()]
+        if kind == 'CASH FLOWS':
+            end = re.search(r'(?im)^Supplemental Disclosure\s*$', part)
+            if end: part = part[:end.start()]
+        header = re.match(r'\s*(?:Three Months Ended\s*\n\s*[A-Za-z]+\s+\d{1,2},\s*\n\s*)?Twelve Months Ended\s*\n\s*([A-Za-z]+\s+\d{1,2}),\s*\n\s*((?:20\d{2}\s*\n\s*){2,4})\(in\s+millions[^\n]*\)', part, re.I)
+        if not header: raise ValueError('release period missing')
+        years = re.findall(r'20\d{2}', header[2])
+        if len(years) != count or (count == 4 and years[:2] != years[2:]): raise ValueError('release columns invalid')
+        current, prior = (dt.datetime.strptime(header[1] + ' ' + y, '%B %d %Y').date() for y in years[-2:])
+        cutoff = dt.datetime.fromisoformat(selection['8-K']['accepted'].replace('Z', '+00:00')).date()
+        if prior.isoformat() != facts['fiscal_year_end'] or not 350 <= (current-prior).days <= 380 or current > cutoff: raise ValueError('release dates invalid')
+        sections.append((current, prior, part[header.end():], count))
+    if sections[0][:2] != sections[1][:2]: raise ValueError('release periods differ')
+    def row(section, label):
+        matches = list(re.finditer(r'(?im)^' + label + r'\s*$', section[2]))
+        if len(matches) != 1: raise ValueError('release row ambiguous')
+        values = []
+        for line in section[2][matches[0].end():].splitlines():
+            token = line.strip().lstrip('$').strip()
+            if not token: continue
+            if not re.fullmatch(r'\(?[\d,]+\)?', token): break
+            values.append(int(token.strip('()').replace(',', '')) * (-1 if token.startswith('(') else 1) * 1_000_000)
+            if len(values) == section[3]: return values[-2:]
+        raise ValueError('release row incomplete')
+    actual = {'period_end':sections[0][0].isoformat(), 'prior_period_end':sections[0][1].isoformat(),
+              'total_revenue':row(sections[0], r'Net revenue'),
+              'cash_from_operations':row(sections[1], r'Net cash provided by \(used in\) operating activities'),
+              'capex':[-x for x in row(sections[1], r'Purchases of property, equipment and technology')],
+              'stock_compensation':row(sections[1], r'Share.based compensation'),
+              'net_income':row(sections[1], r'Net income'), 'source':'8-K_exhibit_99_1.txt', 'period_kind':'annual'}
+    for key in ('total_revenue','cash_from_operations','capex','stock_compensation','net_income'):
+        if actual[key][1] != facts['concepts'][key]['current']['val']: raise ValueError('prior year differs from filing')
+    if any(min(actual[k]) <= 0 for k in ('total_revenue','capex','stock_compensation')): raise ValueError('release inputs invalid')
     return actual
 
 
@@ -546,10 +616,10 @@ def owner_filing_row_supported(filing: str, key: str, reported_label: str, curre
     patterns = {
         'total_revenue': r'(?:total\s+)?' + re.escape(reported_label or 'total revenue'),
         'cash_from_operations': r'(?:net cash (?:provided by|from)(?:\s*\(used in\))? (?:operating activities|operations)|cash generated by operating activities)',
-        'capex': r'(?:(?:purchases? (?:of|related to)|payments? (?:to acquire|for(?: acquisition of)?)|additions to)\s*(?:property (?:and|&) equipment|property, plant and equipment)(?: and intangible assets)?|capital expenditures)',
+        'capex': r'(?:(?:purchases? (?:of|related to)|payments? (?:to acquire|for(?: acquisition of)?)|additions to)\s*(?:property (?:and|&) equipment|property, plant and equipment|property, equipment and technology)(?: and intangible assets)?|capital expenditures)',
         'stock_compensation': r'(?:stock|share)[- ]based compensation(?: expense)?',
         'depreciation': r'(?:depreciation and amortization(?: of property and equipment and capitalized content costs, operating lease assets, and other)?|depreciation, amortization and accretion)',
-        'net_income': r'(?:net income(?: \(loss\))?|net earnings attributable to (?!non[ -]?controlling|minority)[^\n]{1,100})',
+        'net_income': r'(?:net income(?: \(loss\))?|(?:consolidated )?net (?:income|earnings) attributable to (?!non[ -]?controlling|minority)[^\n]{1,100})',
     }
     pattern = patterns[key]
     for scale in (1, 1000, 1_000_000, 1_000_000_000):
@@ -665,6 +735,20 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
         keys = ('total_revenue','cash_from_operations','capex','stock_compensation','net_income')
         for k in keys:
             source = packet['input_sources'][k]; saved = concepts.get(k) or {}
+            if k == 'stock_compensation' and ((saved.get('current') or {}).get('val') is None) and source.get('tag') == 'filing:compensation_note_expense':
+                filing = (run_dir/'10-K.txt').read_text(); revenue = concepts['total_revenue']; candidates = []
+                dates = [dt.date.fromisoformat(revenue[p]['end']) for p in ('current', 'prior')]
+                for h in re.finditer(r'(?im)^The following table summarizes the Company.s share.based compensation expense by award type for all plans:\s*$', filing):
+                    part = filing[h.end():h.end()+2500]
+                    header = re.match(r'\s*Fiscal Years Ended\s+([A-Za-z]+)\s+(\d{1,2}),\s*\n\s*\(Amounts in millions\)\s*\n\s*(\d{4})\s*\n\s*(\d{4})\s*\n\s*(\d{4})', part, re.I)
+                    if not header or [int(header[3]), int(header[4])] != [d.year for d in dates]: continue
+                    if (header[1].lower(), int(header[2])) != (dates[0].strftime('%B').lower(), dates[0].day): continue
+                    rows = list(re.finditer(r'(?im)^Share.based compensation expense\s*\n\s*\$?\s*([\d,]+)\s*\n\s*\$?\s*([\d,]+)\s*\n', part))
+                    if len(rows) == 1: candidates.append(tuple(int(rows[0][i].replace(',', '')) * 1_000_000 for i in (1, 2)))
+                if len(candidates) != 1: raise ValueError('compensation note missing or ambiguous')
+                saved = {'tag':'filing:compensation_note_expense'}
+                for i, period in enumerate(('current', 'prior')):
+                    saved[period] = {'val':candidates[0][i], 'start':revenue[period]['start'], 'end':revenue[period]['end'], 'accn':acc}
             if k=='stock_compensation' and ((saved.get('current') or {}).get('val') is None) and source.get('tag')=='filing:cash_flow_stock_compensation':
                 filing=(run_dir/'10-K.txt').read_text(); revenue=concepts['total_revenue']; candidates=[]
                 for h in re.finditer(r'(?im)^Consolidated Statements of Cash Flows\s*$',filing):
@@ -817,6 +901,14 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
         discount = packet.get('discount_evidence')
         if discount is not None:
             expected = checked_cost_of_equity(run_dir, market or {}, settings['valuation'].get('equity_risk_premium', .05))
+            weight = settings['valuation'].get('beta_adjustment_weight', 0)
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)) or not math.isfinite(weight) or not 0 <= weight <= 1:
+                raise ValueError('invalid beta adjustment weight')
+            if weight:
+                adjusted = (1-weight)*expected['beta'] + weight
+                expected['beta_adjustment_weight'] = weight
+                expected['adjusted_beta'] = adjusted
+                expected['cost_of_equity'] = expected['risk_free_percent']/100 + adjusted*expected['equity_risk_premium']
             if set(discount) != set(expected):
                 raise ValueError('discount evidence differs')
             for key, value in expected.items():
@@ -836,6 +928,8 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
         if guided is not None: supported.add(guided*100)
         if discount is not None:
             supported.update((discount['beta'], discount['observations'], discount['risk_free_percent'], discount['equity_risk_premium']*100))
+            if discount.get('beta_adjustment_weight'):
+                supported.update((discount['beta_adjustment_weight']*100, discount['adjusted_beta']))
         supported |= {v/1_000_000 for v in data.values()} | {v/1_000_000_000 for v in data.values()}
         current_revenue = ttm['total_revenue'] if interim else data['total_revenue_current']
         current_cfo = ttm['cash_from_operations'] if interim else data['cash_from_operations_current']
@@ -851,6 +945,25 @@ def independently_checked_owner(run_dir: Path, settings: dict, packet: dict, mar
             targets['low'] = max(prior_ratio,(current_ratio+prior_ratio)/2)
         terminal_capex = None
         dep = concepts.get('depreciation') or {}
+        source_dep = packet.get('input_sources', {}).get('depreciation') or {}
+        if ((dep.get('current') or {}).get('val') is None and source_dep.get('tag') == 'filing:cash_flow_depreciation'):
+            revenue_source = concepts['total_revenue']; dates = [dt.date.fromisoformat(revenue_source[p]['end']) for p in ('current', 'prior')]
+            candidates = []
+            for heading in re.finditer(r'(?im)^Consolidated Statements of Cash Flows\s*$', filing):
+                part = filing[heading.end():heading.end()+18000]
+                stop = re.search(r'(?im)^(?:cash flows from investing activities|investing activities)\s*:?\s*$', part)
+                if not stop: continue
+                body = part[:stop.start()]; head = ' '.join(body[:600].split())
+                if not re.search(r'(?i)\bin millions\b', head): continue
+                if not re.search(r'\b'+dates[0].strftime('%B')+r'\s+'+str(dates[0].day)+r'\s*,?', head, re.I): continue
+                header_years = re.findall(r'\b20\d{2}\b', head)
+                if len(header_years) < 2 or list(map(int, header_years[:2])) != [d.year for d in dates]: continue
+                rows = list(re.finditer(r'(?im)^Depreciation and amortization\s*\n\s*\$?\s*([\d,]+)\s*\n\s*\$?\s*([\d,]+)\s*(?:\n|$)', body))
+                if len(rows) == 1: candidates.append(tuple(int(rows[0][i].replace(',', ''))*1_000_000 for i in (1, 2)))
+            if len(candidates) != 1: raise ValueError('annual depreciation row ambiguous')
+            dep = {'tag':'filing:cash_flow_depreciation'}
+            for i, period in enumerate(('current', 'prior')):
+                dep[period] = {'val':candidates[0][i], 'start':revenue_source[period]['start'], 'end':revenue_source[period]['end'], 'accn':acc}
         dc, dp = dep.get('current') or {}, dep.get('prior') or {}
         if normalized and config.get('terminal_reinvestment'):
             amount, old = dc.get('val'), dp.get('val')

@@ -30,6 +30,46 @@ SETTINGS = {
 
 
 class WorksheetTests(unittest.TestCase):
+    def test_depreciation_recovery_uses_dated_annual_cash_flow_columns(self):
+        root = Path(__file__).resolve().parents[3]
+        for name, expected in [('WMT_2026-12-10_18-28-20_EST', 14_203_000_000), ('V_2026-12-10_18-34-31_EST', 1_220_000_000)]:
+            run = root / 'runs' / name
+            if not run.exists(): self.skipTest('Saved filing evidence unavailable')
+            facts = json.loads((run/'facts.json').read_text())
+            accession = facts['concepts']['total_revenue']['current']['accn']
+            recovered = worksheet.recover_annual_depreciation(facts, (run/'10-K.txt').read_text(), accession)
+            self.assertEqual(recovered['concepts']['depreciation']['current']['val'], expected)
+            self.assertIsNone(worksheet.recover_annual_depreciation(facts, (run/'10-K.txt').read_text(), 'wrong')['concepts']['depreciation']['current'])
+
+    def test_as_converted_shares_and_twelve_month_release_reconcile(self):
+        root = Path(__file__).resolve().parents[3]
+        run = root / 'runs/V_2026-12-10_18-34-31_EST'
+        if not run.exists(): self.skipTest('Saved filing evidence unavailable')
+        facts = json.loads((run/'facts.json').read_text())
+        selection = json.loads((run/'02_step_2_output.json').read_text())
+        texts = {name:(run/name).read_text() for name in ('10-Q.txt', '10-K.txt')}
+        shares, source = worksheet.extract_shares(texts, selection)
+        self.assertEqual(shares, 1_880_000_000)
+        self.assertIn('rounded', source['section'])
+        changed = dict(selection); changed['10-Q'] = dict(selection['10-Q'], report_period='2026-03-31')
+        self.assertNotEqual(worksheet.extract_shares(texts, changed)[0], shares)
+        release = (run/'8-K_exhibit_99_1.txt').read_text()
+        parsed = worksheet.release_twelve_month_cashflows(release, facts, selection['8-K']['accepted'])
+        self.assertEqual(parsed['period_end'], '2026-09-30')
+        self.assertEqual(parsed['total_revenue'], [45_903_000_000, 40_000_000_000])
+        self.assertIsNone(worksheet.release_twelve_month_cashflows(release.replace('40,000', '39,999'), facts, selection['8-K']['accepted']))
+
+    def test_share_compensation_note_requires_matching_years(self):
+        root = Path(__file__).resolve().parents[3]
+        run = root / 'runs/WMT_2026-12-10_18-28-20_EST'
+        if not run.exists(): self.skipTest('Saved filing evidence unavailable')
+        facts = json.loads((run/'facts.json').read_text())
+        text = (run/'10-K.txt').read_text()
+        accession = facts['concepts']['total_revenue']['current']['accn']
+        recovered = worksheet.recover_cashflow_compensation(facts, text, accession)
+        self.assertEqual(recovered['concepts']['stock_compensation']['current']['val'], 3_603_000_000)
+        self.assertIsNone(worksheet.recover_cashflow_compensation(facts, text, 'wrong')['concepts']['stock_compensation']['current'])
+
     def test_five_column_annual_release_reconciles_and_rejects_changes(self):
         root = Path(__file__).resolve().parents[3]
         run = root / 'runs/AVGO_2026-12-10_14-43-19_EST'
