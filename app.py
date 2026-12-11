@@ -384,9 +384,12 @@ with dashboard_tab:
                 st.markdown(report_for_page(f"**{money(shown_rows[-1]['close'])}** · daily close {shown_rows[-1]['date']}"))
             cols = st.columns([1, 3])
             cols[0].metric("Worksheet recommendation", recommendation.upper())
-            points = recommendation_reasons(data['rationale'].replace('\\$', '$'))
+            points = recommendation_reasons(data['rationale'].replace('\\$', '$'), data['worksheet'])
             cols[1].markdown('<div class="decision-copy"><p><strong>Why this view:</strong></p><ul>'
                              + ''.join('<li>' + html.escape(point) + '</li>' for point in points) + '</ul></div>', unsafe_allow_html=True)
+            reference = re.search(r'(?m)^- Price:\s*([\d,.]+) on (\d{4}-\d{2}-\d{2})', data['worksheet'])
+            if reference:
+                st.caption(f"Worksheet reference price: ${reference.group(1)} on {reference.group(2)}.")
             st.caption("This model-based research conclusion does not guarantee the estimated value or future return.")
             st.caption("Conviction: " + data['conviction'].split(';', 1)[0].rstrip('.'))
             if recommendation == 'Hold' and re.search(r'valuation.data limit|valuation.method limit|evidence limit|not computed|unavailable|unresolved equity.bridge|method is not validated', data['rationale'], re.I):

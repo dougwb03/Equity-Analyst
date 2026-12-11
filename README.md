@@ -250,10 +250,15 @@ that those assumptions are financially accurate. See
 the current assumptions, evidence limits, and validation results.
 
 The final report and Dashboard lead with **Investment Recommendation** and
-the worksheet's action and stated reasons. The complete worksheet remains the
+the worksheet's action and stated reasons, with conviction and the filing-time
+reference price when available. The report merges repeated research headings,
+places relative-value details with the peer comparison, and keeps the complete
+worksheet and verification record in its appendix. The complete worksheet remains the
 authoritative decision; filing inventory and verification details follow in
 the report's supporting sections. The display does not create new reasons or
 change the action when evidence is missing.
+Replaying a saved run rebuilds the presentation from its saved report and
+worksheet without changing the original filing evidence or client decision.
 
 Valuation facts and the filing-sourced share count must come from a filing
 accepted no later than the selected earnings release. The desk selects the

@@ -266,10 +266,19 @@ def safe_error(stage: str) -> str:
     return f'The desk could not complete the {stage} stage. The run is incomplete. Check the technical log, then retry.'
 
 
-def recommendation_reasons(rationale: str) -> list[str]:
+def recommendation_reasons(rationale: str, worksheet: str = '') -> list[str]:
     """Present the worksheet's own rationale in at most three points."""
     sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+(?=[A-Z])', rationale.strip())
                  if s.strip() and s.strip() != 'The scenarios are estimates, not price targets.']
+    if sentences and re.search(r'does not establish a filing.supported forecast range', rationale, re.I):
+        # The following worksheet sentences restate that one evidence limit.
+        # Use independently checked strength signals as a separate point only
+        # when the worksheet explicitly records both.
+        result = [sentences[0]]
+        strength = re.search(r'(?im)^- Financial-strength review:\s*Confirmed:\s*(.*?)(?:\.\s*Weaknesses:|$)', worksheet)
+        if strength and 'positive operating income' in strength.group(1).lower() and 'positive cash-flow proxy' in strength.group(1).lower():
+            result.append('The filing supports positive operating income and a positive cash-flow proxy; these do not establish a share value.')
+        return result
     if len(sentences) > 3:
         return sentences[:2] + [' '.join(sentences[2:])]
     return sentences
@@ -399,7 +408,8 @@ def report_summary(run: Path, report_path: Path | None = None) -> str:
     if semantic.get('status') != 'completed' or not (run / 'verified_report.md').exists() or not marks or unresolved:
         lines += ['', '**Evidence status:** The saved verification record is incomplete or contains unresolved marks. Review it before relying on this summary.']
     if data['recommendation']:
-        lines += ['', f"**{data['recommendation'].upper()}** — {data['rationale']}"]
+        lines += ['', f"**{data['recommendation'].upper()}**", '',
+                  *['- ' + point for point in recommendation_reasons(data['rationale'], data['worksheet'])]]
         lines += ['', 'This model-based research conclusion does not guarantee the estimated value or future return.']
         if data['conviction'] != 'Not established':
             lines += ['', 'Conviction: ' + data['conviction']]
@@ -580,7 +590,7 @@ def investment_factsheet(run: Path, report_path: Path | None = None) -> str:
     company = clean(data['manifest'].get('company') or data['manifest'].get('ticker') or 'Company')
     ticker = clean(data['manifest'].get('ticker') or '')
     decision = clean((data['recommendation'] or 'Not established').upper())
-    rationale = clean(data['rationale'] or 'The saved worksheet does not establish a recommendation.')
+    rationale = clean(' '.join(recommendation_reasons(data['rationale'], data['worksheet'])) or 'The saved worksheet does not establish a recommendation.')
     decision_class = str(data['recommendation'] or '').lower() if data['recommendation'] in ('Buy', 'Hold', 'Sell') else 'unknown'
     evidence_warning = '<p><strong>Evidence status:</strong> Review the saved verification record before relying on this brief.</p>' if '**Evidence status:**' in summary else ''
     annual = data['annual']; metrics, derived = annual.get('metrics') or {}, annual.get('derived') or {}

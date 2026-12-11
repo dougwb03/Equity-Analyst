@@ -12,6 +12,19 @@ SPEC.loader.exec_module(desk)
 
 
 class DeskTests(unittest.TestCase):
+    def test_report_consolidates_repeated_sections_and_uncited_multiple(self):
+        team = ('Filings read: 10-K\n## Overview\nFirst sourced fact.\n\n'
+                '## Market Positioning and Growth Outlook\nMarket fact.\n\n'
+                '## Overview\nSecond sourced fact.\n\n'
+                '## Investment Recommendation\n**Valuation limit:** P/E is around 48x.\n')
+        clean = desk.client_team_report(team)
+        main, appendix = desk.organized_team_sections(clean)
+        self.assertEqual(main.count('## Overview'), 1)
+        self.assertIn('First sourced fact.', main)
+        self.assertIn('Second sourced fact.', main)
+        self.assertNotIn('48x', main + appendix)
+        self.assertIn('Filings read: 10-K', appendix)
+
     def test_discount_fallback_requires_same_release_and_eligible_observations(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); run = root/'EXM_2'; old = root/'EXM_1'
@@ -220,7 +233,7 @@ class DeskTests(unittest.TestCase):
             self.assertEqual(text.count("View: less than the price."), 1)
             self.assertIn("sole authoritative client view", text)
             self.assertIn("- **Recommendation: Sell.** Supported low value is below the price.", text)
-            self.assertIn("### Current worksheet decision", text)
+            self.assertIn("**Recommendation: Sell.**", text)
             self.assertIn("## Peer-relative valuation", text)
             self.assertIn("## Guidance credibility monitor", text)
             self.assertIn("## Verification record", text)
@@ -230,7 +243,7 @@ class DeskTests(unittest.TestCase):
             self.assertIn("### Verification Marks", text)
             self.assertIn("### Verifier Semantic Check", text)
             self.assertGreater(text.index("### Verification Marks"), text.index("## Overview"))
-            self.assertIn("## Relative value analysis", text)
+            self.assertIn("### Relative value analysis", text)
             self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix", text)
             self.assertIn("## External analyst-consensus context", text)
             self.assertIn("required report section is missing", text)
@@ -240,8 +253,7 @@ class DeskTests(unittest.TestCase):
             self.assertTrue(brief.exists())
             self.assertIn("TEST investment brief", brief.read_text())
             self.assertIn("Semantic review</span><strong>Not established", brief.read_text())
-            recommendation_section = text.split("## Investment Recommendation", 2)[-1].split("## Peer-relative valuation", 1)[0]
-            self.assertIn("### Current worksheet decision", recommendation_section)
+            recommendation_section = text.split("## Investment Recommendation", 1)[-1].split("## Overview", 1)[0]
             self.assertIn("**Recommendation: Sell.**", recommendation_section)
             self.assertTrue(text.rstrip().endswith("Any remaining errors are my own."))
 
@@ -350,7 +362,7 @@ class DeskTests(unittest.TestCase):
             (run / "guidance_credibility.md").write_text("## Guidance credibility monitor\n", encoding="utf-8")
             (run / "bull_bear_thesis.md").write_text("## Filing-bounded Bull / Base / Bear thesis matrix\n\nMatrix view.\n", encoding="utf-8")
             text = desk.final_report(run, "TEST", {}).read_text()
-            self.assertIn("## Relative value analysis\n\nRelative view.", text)
+            self.assertIn("### Relative value analysis\nRelative view.", text)
             self.assertIn("**Recommendation: Hold.**", text)
             self.assertLess(text.index("## Relative value analysis"), text.index("## Worksheet — sole authoritative client view"))
             self.assertIn("## Filing-bounded Bull / Base / Bear thesis matrix\n\nMatrix view.", text)

@@ -72,7 +72,9 @@ class ReportSummaryTests(unittest.TestCase):
                 brief = investment_factsheet(run)
                 self.assertIn('## Investment decision', summary)
                 self.assertIn(data['recommendation'].upper(), summary)
-                self.assertIn(data['rationale'], summary)
+                from dashboard_view import recommendation_reasons
+                for reason in recommendation_reasons(data['rationale'], data['worksheet']):
+                    self.assertIn(reason, summary)
                 self.assertIn(data['recommendation'].upper(), brief)
                 self.assertIn('Annual financial profile', summary)
                 self.assertIn('not intrinsic value or a validated price target', summary.lower())

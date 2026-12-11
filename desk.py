@@ -167,14 +167,22 @@ def worksheet_decision(worksheet_text: str) -> str:
     return matches[-1]
 
 
-def recommendation_opening(decision: str) -> str:
+def recommendation_opening(decision: str, worksheet_text: str = '') -> str:
     """Format the authoritative worksheet action and its unaltered reasons."""
     from dashboard_view import recommendation_reasons
     match = re.fullmatch(r'- \*\*Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)', decision)
     if not match:
         raise ValueError('worksheet decision has an invalid format')
-    reasons = recommendation_reasons(match.group(2))
-    return '\n'.join([f"**Recommendation: {match.group(1)}.**", '', *[f'- {reason}' for reason in reasons]])
+    reasons = recommendation_reasons(match.group(2), worksheet_text)
+    conviction = re.search(r'(?im)^- Conviction:\s*([^;\n.]+)', worksheet_text)
+    price = re.search(r'(?m)^- Price:\s*([\d,.]+) on (\d{4}-\d{2}-\d{2})', worksheet_text)
+    details = []
+    if conviction: details.append('**Conviction:** ' + conviction.group(1).strip())
+    if price: details.append('**Reference price:** $' + price.group(1) + ' on ' + price.group(2))
+    result = [f"**Recommendation: {match.group(1)}.**"]
+    if details: result += ['', ' · '.join(details)]
+    if reasons: result += ['', *[f'- {reason}' for reason in reasons]]
+    return '\n'.join(result)
 
 def append_final_decision(report_path: Path, decision: str) -> None:
     """Make the checked worksheet decision visible at the end of the verified artifact."""
@@ -248,13 +256,55 @@ def client_team_report(text: str) -> str:
     discard = {
         "The saved evidence does not establish the model's numeric detail in this draft.",
         "Here is the revised output:",
+        "[No validated paragraph]",
     }
-    lines = [line for line in sanitize_client_text(text).splitlines() if line.strip() not in discard]
+    lines = [line for line in sanitize_client_text(text).splitlines()
+             if line.strip() not in discard
+             and not (re.search(r'\b(?:P/E|price.to.earnings)\b', line, re.I)
+                      and re.search(r'\d', line) and not re.search(r'\[source:', line, re.I))]
     cleaned = "\n".join(lines)
+    cleaned = re.sub(r'\*\*Reported evidence:\*\*\s*', '', cleaned)
+    cleaned = re.sub(r'\*\*Interpretation:\*\*\s*Analyst assessment\s*[—-]\s*', '**Analysis:** ', cleaned)
+    cleaned = re.sub(r'\*\*Analyst assessment:\*\*\s*', '**Analysis:** ', cleaned)
     # Source comments are invisible in rendered Markdown. Models sometimes
     # wrap them in parentheses, which leaves an empty "()" for the reader.
     cleaned = re.sub(r"\(\s*((?:<!--\s*\[source:.*?\]\s*-->\s*)+)\)", r"\1", cleaned)
     return cleaned.strip()
+
+
+def organized_team_sections(report: str) -> tuple[str, str]:
+    """Merge repeated section headings while retaining source-gated text."""
+    parts = re.split(r'(?m)^(## [^\n]+)\s*$', report)
+    preamble = parts[0].strip()
+    groups = {}
+    order = []
+    for heading, content in zip(parts[1::2], parts[2::2]):
+        title = heading.removeprefix('## ').strip()
+        if title not in groups:
+            groups[title] = []
+            order.append(title)
+        content = content.strip()
+        if content and content not in groups[title]:
+            groups[title].append(content)
+    main_titles = ('Overview', 'Market Positioning and Growth Outlook', 'Valuation Insights',
+                   'Future Developments and Strategic Recommendations')
+    def unique_blocks(items):
+        seen = set(); result = []
+        for item in items:
+            for block in re.split(r'\n\s*\n', item):
+                block = block.strip()
+                if block and block not in seen:
+                    seen.add(block); result.append(block)
+        return '\n\n'.join(result)
+    main = '\n\n'.join('## ' + title + '\n\n'
+                       + ('Cited company statements are from the saved filings; analysis is identified separately.\n\n' if title == 'Overview' else '')
+                       + unique_blocks(groups.pop(title)) for title in main_titles if title in groups)
+    appendix = [preamble] if preamble else []
+    for title in order:
+        if title in groups:
+            appendix.append('### ' + ('Research team investment context' if title == 'Investment Recommendation' else title)
+                            + '\n\n' + '\n\n'.join(groups[title]))
+    return main, '\n\n'.join(appendix)
 
 def verifier_evidence(verified_text: str) -> str:
     """Return the verifier record that precedes the report narrative.
@@ -313,7 +363,7 @@ def add_worksheet_valuation(team_report: str, worksheet_text: str) -> str:
                 '- Scenario assumptions ', '- Automatic scenario basis:', '- Terminal value is ',
                 '- Discount-rate sensitivity,', '- Implied upside or downside ', '- Price:',
                 '- Forecast inputs,', '- not computed:')
-    selected = [line for line in match.group(1).splitlines() if line.startswith(prefixes)]
+    selected = list(dict.fromkeys(line for line in match.group(1).splitlines() if line.startswith(prefixes)))
     if not selected:
         return team_report
     price_value = re.search(r'(?m)^- Price:\s*([\d,.]+) on (\d{4}-\d{2}-\d{2})', match.group(1))
@@ -419,10 +469,10 @@ def readable_financial_facts(report: str, run_dir: Path) -> str:
         if not item or float(raw.replace(',', '')) != item[0] or item[2] not in suffix:
             return match.group(0)
         value = item[0]
-        scale, unit = (1e9, 'billion') if abs(value) >= 1e9 else (1e6, 'million')
+        scale, unit = (1e9, 'B') if abs(value) >= 1e9 else (1e6, 'M')
         if abs(value) < 1e6:
             return match.group(0)
-        return f'- {label}: {value / scale:,.2f} {unit} (year ended {item[1]}).{suffix}'
+        return f'- {label}: ${value / scale:,.2f}{unit} (year ended {item[1]}).{suffix}'
     result = re.sub(r'(?m)^- (Revenue|Operating income|Net income|Cash from operations|Capital spending): ([\d,]+)\.(.*)$', format_line, report)
     if result != report:
         result = result.replace('Financial facts and ratios below are produced from saved SEC facts and deterministic calculations.',
@@ -485,6 +535,9 @@ def write_client_brief(run_dir: Path, ticker: str, worksheet_text: str, verified
     decision_match = re.search(r"Recommendation: (Buy|Hold|Sell)\.\*\*\s*(.*)$", decision_line)
     action = decision_match.group(1) if decision_match else "Hold"
     rationale = decision_match.group(2) if decision_match else "See the saved worksheet for the supported decision."
+    if decision_match:
+        from dashboard_view import recommendation_reasons
+        rationale = ' '.join(recommendation_reasons(rationale, worksheet_text))
     value_section = re.search(r'(?ms)^## Price, value, and liquidity\s*\n(.*?)(?=^## |\Z)', worksheet_text)
     value_lines = value_section.group(1).splitlines() if value_section else []
     valuation_summary = [line[2:] for line in value_lines if line.startswith(('- Low value per share:', '- Implied upside or downside', '- Initial base growth assumption:', '- Growth basis:', '- Base operating assumptions:', '- Long-term capital spending:', '- Growth horizon:', '- not computed:', '- Discount-rate sensitivity,', '- Favorable reinvestment stress:', '- Latest trailing cash flow,'))]
@@ -628,7 +681,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     team_report = investment.read_text(encoding="utf-8") if investment.exists() else verified.read_text(encoding="utf-8")
     team_report = readable_financial_facts(readable_overview(client_team_report(team_report)), run_dir)
     team_report = add_worksheet_valuation(team_report, body)
-    team_report = add_current_decision(team_report, decision)
+    team_report, team_appendix = organized_team_sections(team_report)
     evidence = verifier_evidence(verified.read_text(encoding="utf-8"))
     relative = run_dir / "relative_value.md"
     relative_text = relative.read_text(encoding="utf-8") if relative.exists() else (
@@ -642,6 +695,7 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
     saved_peers, saved_target = saved_relative.get('peers', []), saved_relative.get('target', {})
     peer_relative = withhold_legacy_peer_conclusions(peer_relative, saved_peers, saved_target)
     relative_text = withhold_legacy_peer_conclusions(relative_text, saved_peers, saved_target)
+    relative_text = re.sub(r'(?m)^## Relative value analysis\s*$', '### Relative value analysis', relative_text, count=1)
     synthesis = withhold_legacy_peer_conclusions(synthesis, saved_peers, saved_target)
     analyst_context = saved_section("analyst_consensus.md", "External analyst-consensus context")
     monitor = ''
@@ -676,11 +730,12 @@ def final_report(run_dir: Path,ticker:str,timings:dict[str,float]) -> Path:
             monitor = (f"- What could change the view: compare the next annual revenue and operating margin with "
                        f"the year ended {revenue[1]} baseline of {money(revenue[0])} and {operating[0]/revenue[0]:.1%}. "
                        f"A sustained improvement or deterioration in both could change the worksheet assessment. {revenue[2]} {operating[2]}")
-    text=[f"# Final desk report: {ticker}","", "## Investment Recommendation", recommendation_opening(decision), "",
+    text=[f"# Final desk report: {ticker}","", "## Investment Recommendation", recommendation_opening(decision, body), "",
           "This model-based research conclusion does not guarantee the estimated value or future return.", monitor, "",
-          "## Verified team report", team_report.rstrip(), "", peer_relative.rstrip(), "", guidance.rstrip(),
-          "", thesis.rstrip(), "", relative_text.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
+          team_report.rstrip(), "", peer_relative.rstrip(), "", relative_text.rstrip(), "", guidance.rstrip(),
+          "", thesis.rstrip(), "", synthesis.rstrip(), "", analyst_context.rstrip(),
           "", "## Appendix — verification and methodology", "", f"Filings read: {filings_read(run_dir)}", "",
+          team_appendix, "",
           *( ["## Peer suitability audit", peer_audit.strip(), ""] if peer_audit else [] ),
           "## Verification record", evidence or "- No verifier evidence was saved for this run.", "", "## Pipeline timing"]
     text += [f"- {part}: {seconds:.1f} seconds" for part,seconds in timings.items()]

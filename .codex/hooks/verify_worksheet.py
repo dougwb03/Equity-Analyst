@@ -1724,7 +1724,7 @@ def verify_final_report(report: Path, worksheet: Path, settings_path: Path, mark
         if expected_inventory not in lines or not expected_inventory.removeprefix('Filings read:').strip():
             return ['refused: final report filing inventory does not match saved evidence']
         try:
-            opening = '## Investment Recommendation\n' + recommendation_opening(worksheet_decision(worksheet_text))
+            opening = '## Investment Recommendation\n' + recommendation_opening(worksheet_decision(worksheet_text), worksheet_text)
         except (ValueError, RuntimeError):
             return ['refused: worksheet recommendation cannot be displayed']
         lead = '\n'.join(lines[1:]).lstrip()
